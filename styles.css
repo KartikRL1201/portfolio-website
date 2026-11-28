@@ -17,9 +17,20 @@
   --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
   --ease:cubic-bezier(.22,1,.36,1);
   color-scheme:light;
-  scrollbar-color:#98a0b6 #f4f5f8;
   caret-color:var(--blue);
   font-variant-numeric:tabular-nums;
+}
+
+@supports selector(::-webkit-scrollbar){
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-track{background:#111520}
+  ::-webkit-scrollbar-thumb{background:#3a4769;border-radius:9999px;border:2px solid #111520}
+  ::-webkit-scrollbar-thumb:hover{background:var(--cover)}
+  ::-webkit-scrollbar-thumb:active{background:var(--yellow)}
+  ::-webkit-scrollbar-corner{background:#111520}
+}
+@supports not selector(::-webkit-scrollbar){
+  :root{scrollbar-width:thin;scrollbar-color:#3a4769 #111520}
 }
 
 *{box-sizing:border-box}
