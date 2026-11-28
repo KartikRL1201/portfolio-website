@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181408">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="description" content="A React, Express and MySQL admissions portal by Kartik Latthe for tracking applications and enforcing college seat quotas.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="College Admission System — Kartik Latthe">
+  <meta property="og:description" content="A React, Express and MySQL admissions portal by Kartik Latthe for tracking applications and enforcing college seat quotas.">
+  <meta name="twitter:card" content="summary">
+  <title>College Admission System — Kartik Latthe</title>
+  <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../assets/vendor/lenis.css">
+  <link rel="stylesheet" href="../assets/motion/motion.css">
+  <link rel="stylesheet" href="case-study.css">
+  <link rel="stylesheet" href="../assets/typography.css">
+  <script>try{if(sessionStorage.getItem('kl-route-transition'))document.documentElement.classList.add('is-curtain-entering');}catch{}</script>
+  <script src="../assets/vendor/gsap.min.js" defer></script>
+  <script src="../assets/vendor/ScrollTrigger.min.js" defer></script>
+  <script src="../assets/vendor/lenis.min.js" defer></script>
+  <script src="../assets/motion/transition.js" defer></script>
+  <script src="case-study.js" defer></script>
+</head>
+<body class="cs-body" data-case="admissions">
+  <div class="scroll-progress" aria-hidden="true"></div>
+  <div class="cursor" aria-hidden="true"></div>
+  <a class="skip" href="#project">Skip to project</a>
+
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="ne" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="left" viewBox="0 0 24 24"><path d="M21 12H4m7 7-7-7 7-7"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  </svg>
+
+  <header class="mast" data-nav-theme="light">
+    <div class="wrap mast-frame">
+      <div class="mast-bar">
+        <div class="cs-mast-left">
+          <a class="identity" href="../index.html#projects" data-transition="home" data-return-slug="admissions" aria-label="Kartik Latthe, return to portfolio">
+            <img src="../assets/mark.svg" width="29" height="29" alt="">
+            <span>Kartik Latthe</span>
+          </a>
+          <span class="cs-crumb">03 / College Admission System</span>
+        </div>
+        <div class="cs-mast-actions">
+          <a class="cs-back" href="../index.html#projects" data-transition="home" data-return-slug="admissions">
+            <svg class="icon" aria-hidden="true"><use href="#left"/></svg>
+            <span>Selected work</span>
+          </a>
+          <a class="cs-repo" href="https://github.com/KartikRL1201/Admission-System-Project" data-magnetic>
+            <span>GitHub</span>
+            <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="project" class="cs-main">
+    <section class="cs-hero" style="--case-stage-bg:#181408">
+      <div class="wrap">
+        <div class="cs-hero-head">
+          <div>
+            <h1 class="cs-title">College Admission System</h1>
+            <p class="cs-dateline">Full-Stack ACID Portal · May–Jun 2026</p>
+          </div>
+          <p class="cs-thesis">Full-stack React, Express, and MySQL admissions workflow enforcing department seat quotas directly inside database triggers and cursors — preventing concurrent double-booking at the storage layer.</p>
+        </div>
+
+        <dl class="cs-meta-row">
+          <div class="cs-meta-item"><dt>Stack &amp; Auth</dt><dd>React · Node.js / Express · REST APIs · JWT RBAC</dd></div>
+          <div class="cs-meta-item"><dt>Database Engine</dt><dd>MySQL ACID triggers, procedures &amp; cursors</dd></div>
+          <div class="cs-meta-item"><dt>Guarantee</dt><dd>Zero concurrent quota over-allocation</dd></div>
+        </dl>
+
+        <figure class="cs-stage">
+          <div class="cs-stage-visual">
+            <svg class="cs-stage-svg" viewBox="0 0 880 390" role="img" aria-label="Interactive concurrent SQL seat quota race visualizer">
+              <rect width="880" height="390" fill="#181408"/>
+              <!-- Transaction boundary dividers -->
+              <g stroke="#ffffff14" stroke-width="1" stroke-dasharray="3 5" aria-hidden="true">
+                <path d="M292 34v322M588 34v322"/>
+              </g>
+
+              <!-- Pipeline conduits -->
+              <g stroke="#5a4c20" stroke-width="2" fill="none" stroke-dasharray="6 6">
+                <path d="M200 116 H658"/>
+                <path d="M442 116 V164"/>
+                <path d="M200 254 H358"/>
+              </g>
+
+              <!-- Architectural Nodes -->
+              <g font-family="'JetBrains Mono', monospace" font-size="13" text-anchor="middle">
+                <g transform="translate(56 80)">
+                  <rect width="144" height="72" rx="12" fill="#251f0d" stroke="#facc15" stroke-width="1.5"/>
+                  <text x="72" y="34" fill="#fff">Req A</text>
+                  <text x="72" y="53" font-size="11" fill="#eab308">POST /allocate</text>
+                </g>
+                <g transform="translate(56 218)">
+                  <rect width="144" height="72" rx="12" fill="#251f0d" stroke="#facc15" stroke-width="1.5"/>
+                  <text x="72" y="34" fill="#fff">Req B</text>
+                  <text x="72" y="53" font-size="11" fill="#eab308">POST /allocate</text>
+                </g>
+
+                <g id="mysql-lock-badge" transform="translate(358 164)">
+                  <rect width="168" height="136" rx="14" fill="#1e293b" stroke="#60a5fa" stroke-width="2"/>
+                  <text x="84" y="36" fill="#93c5fd" font-weight="700">MySQL TRIGGER</text>
+                  <text x="84" y="62" fill="#f8fafc" font-size="12">BEFORE INSERT</text>
+                  <text x="84" y="88" fill="#facc15" font-size="12">CHECK quota &gt; 0</text>
+                  <text x="84" y="114" fill="#94a3b8" font-size="11">Row-level ACID lock</text>
+                </g>
+
+                <g transform="translate(658 69)">
+                  <rect width="166" height="94" rx="14" fill="#14291d" stroke="#4ade80" stroke-width="1.8"/>
+                  <text x="83" y="40" fill="#dcfce7" font-weight="700">Department Table</text>
+                  <text data-race-seats x="83" y="67" fill="#facc15" font-size="15" font-weight="700">1 seat</text>
+                </g>
+              </g>
+
+              <!-- Moving Transaction Packets -->
+              <g id="race-pkt-a" transform="translate(194 101)">
+                <rect width="62" height="30" rx="15" fill="#4ade80"/>
+                <text x="31" y="19" text-anchor="middle" fill="#052e16" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700">TX A</text>
+              </g>
+              <g id="race-pkt-b" transform="translate(194 239)">
+                <rect width="62" height="30" rx="15" fill="#fda4af"/>
+                <text x="31" y="19" text-anchor="middle" fill="#4c0519" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700">TX B</text>
+              </g>
+            </svg>
+          </div>
+          <figcaption class="cs-stage-caption">
+            <span class="cs-caption-seq"><span>Req A · <strong>COMMIT</strong></span><span class="cs-caption-sep" aria-hidden="true">/</span><span>Req B · <span class="cs-caption-rollback">ROLLBACK</span></span></span>
+            <span class="cs-caption-note">MySQL ACID trigger row lock</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <article class="cs-article">
+      <div class="wrap">
+        <section class="cs-section" aria-labelledby="s-problem">
+          <h2 id="s-problem" class="cs-section-label">Problem</h2>
+          <p class="cs-prose" data-scrub-statement>An admissions portal has two jobs: make it clear to follow an application through review, and make sure the last remaining seat can never be assigned twice when two requests arrive together.</p>
+        </section>
+
+        <section class="cs-section" aria-labelledby="s-contrib">
+          <h2 id="s-contrib" class="cs-section-label">My contribution</h2>
+          <ul class="cs-contrib-list">
+            <li class="cs-contrib-row">
+              <span class="cs-contrib-idx">01</span>
+              <p>Developed the full-stack application and review portal in React, Node.js, and Express with automated SQL migrations and real-time department enrollment views in Recharts.</p>
+            </li>
+            <li class="cs-contrib-row">
+              <span class="cs-contrib-idx">02</span>
+              <p>Implemented JWT authentication and role-based access control to keep applicant submissions isolated from administrative review decisions.</p>
+            </li>
+          </ul>
+        </section>
+
+        <section class="cs-section" aria-labelledby="s-decision">
+          <h2 id="s-decision" class="cs-section-label">Key decision</h2>
+          <div class="cs-decision-quote">
+            <p class="cs-decision-headline">Enforce seat quotas inside MySQL triggers and cursors rather than optimistic API checks.</p>
+            <p class="cs-prose">Validating capacity inside storage-layer <code>BEFORE INSERT</code> triggers and stored procedures prevents simultaneous registration requests from reading stale counts and over-allocating the final seat.</p>
+          </div>
+        </section>
+
+        <section class="cs-section" aria-labelledby="s-tools">
+          <h2 id="s-tools" class="cs-section-label">Stack &amp; tools</h2>
+          <div class="cs-tools-list">
+            <span class="cs-tool-tag">JavaScript</span>
+            <span class="cs-tool-tag">SQL (MySQL)</span>
+            <span class="cs-tool-tag">REST APIs</span>
+            <span class="cs-tool-tag">Node.js</span>
+            <span class="cs-tool-tag">Express.js</span>
+            <span class="cs-tool-tag">React.js</span>
+            <span class="cs-tool-tag">ACID Triggers &amp; Procedures</span>
+            <span class="cs-tool-tag">JWT RBAC</span>
+          </div>
+        </section>
+      </div>
+    </article>
+  </main>
+
+  <footer class="cs-next-band">
+    <div class="wrap">
+      <a class="cs-next-link" href="../index.html#projects" data-transition="origin">
+        <div>
+          <span class="cs-next-kicker">End of case studies · Return</span>
+          <div class="cs-next-title">
+            <span>Back to Home</span>
+            <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
+          </div>
+          <p class="cs-next-meta">Return to the exact spot in Selected work where you entered.</p>
+        </div>
+        <div class="cs-next-thumb" aria-hidden="true">
+          <img src="../assets/mark.svg" alt="" width="120" height="120" style="object-fit:contain;padding:24px;background:#244fe4;">
+        </div>
+      </a>
+    </div>
+  </footer>
+</body>
+</html>

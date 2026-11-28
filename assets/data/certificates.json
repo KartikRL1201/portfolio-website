@@ -1,0 +1,90 @@
+{
+  "sectionId": "certificates",
+  "title": "Credentials",
+  "certificates": [
+    {
+      "id": "nptel-cloud-computing",
+      "title": "Cloud Computing",
+      "issuedDetail": "NPTEL · IIT Kharagpur · Jul–Oct 2026 (12 weeks)",
+      "merit": "Elite + Gold · Top 5% · 91%",
+      "credentialId": "NPTEL26CS150S652105525",
+      "verifyUrl": "https://nptel.ac.in/verify/NOC-BZVR-RQY5-2K839",
+      "recordNote": null,
+      "skills": "Cloud Computing · Docker",
+      "width": 1440,
+      "height": 1019,
+      "image": "assets/certs/nptel-cloud-computing.webp",
+      "alt": "NPTEL Elite + Gold certificate awarded to Kartik Ravindra Latthe for Cloud Computing with a 91% consolidated score from IIT Kharagpur"
+    },
+    {
+      "id": "udemy-data-science-bootcamp",
+      "title": "Complete Data Science, Machine Learning, DL, NLP Bootcamp",
+      "issuedDetail": "Udemy · Krish Naik · Oct 22, 2026",
+      "merit": "101.5 hours · ML, DL & NLP",
+      "credentialId": "UC-faf2b707-0de3-48ab-bca2-278ef39877dc",
+      "verifyUrl": "https://ude.my/UC-faf2b707-0de3-48ab-bca2-278ef39877dc",
+      "recordNote": null,
+      "skills": "Data Science · Machine Learning · Deep Learning · NLP",
+      "width": 1440,
+      "height": 1071,
+      "image": "assets/certs/udemy-data-science-bootcamp.webp",
+      "alt": "Udemy certificate of completion awarded to Kartik Latthe for Complete Data Science, Machine Learning, DL, NLP Bootcamp spanning 101.5 hours"
+    },
+    {
+      "id": "ibm-bob-hackathon",
+      "title": "IBM Bob 2.0 Hackathon",
+      "issuedDetail": "lablab.ai · NativelyAI · Sep 25–27, 2026",
+      "merit": "Antigravity · Watsonx · AIML",
+      "credentialId": "CMULAQQWI01PHS601RSSE2B4I",
+      "verifyUrl": null,
+      "recordNote": "Issued hackathon credential · ID recorded on certificate",
+      "skills": "IBM Watsonx Assistant · AI/ML API · AIML",
+      "width": 1019,
+      "height": 1440,
+      "image": "assets/certs/ibm-bob-hackathon.webp",
+      "alt": "lablab.ai certificate of completion awarded to Kartik Latthe for submitting a solution in the IBM Bob 2.0 Hackathon using Antigravity and IBM Watsonx Assistant"
+    },
+    {
+      "id": "coursera-fastapi-backend",
+      "title": "Introduction to FastAPI and Backend Development Fundamentals",
+      "issuedDetail": "Coursera · Packt · Aug 29, 2026",
+      "merit": "Verified identity · Packt",
+      "credentialId": "NCLYIM9AQVAS",
+      "verifyUrl": "https://coursera.org/verify/NCLYIM9AQVAS",
+      "recordNote": null,
+      "skills": "FastAPI · REST APIs",
+      "width": 1440,
+      "height": 1113,
+      "image": "assets/certs/coursera-fastapi-backend.webp",
+      "alt": "Coursera and Packt course certificate awarded to Kartik Ravindra Latthe for Introduction to FastAPI and Backend Development Fundamentals"
+    },
+    {
+      "id": "freecodecamp-responsive-web-design",
+      "title": "Responsive Web Design Developer Certification",
+      "issuedDetail": "freeCodeCamp · Jul 25, 2026",
+      "merit": "~300 hours · HTML5 & CSS",
+      "credentialId": "fcca699ab39-6f6b-4ba9-af05-b37ba0fbb43d",
+      "verifyUrl": "https://freecodecamp.org/certification/fcca699ab39-6f6b-4ba9-af05-b37ba0fbb43d/responsive-web-design-v9",
+      "recordNote": null,
+      "skills": "HTML5 · CSS3 · Responsive Design",
+      "width": 1278,
+      "height": 859,
+      "image": "assets/certs/freecodecamp-responsive-web-design.webp",
+      "alt": "freeCodeCamp Responsive Web Design Developer Certification awarded to Kartik Latthe on July 25, 2026"
+    },
+    {
+      "id": "simplilearn-javascript-beginners",
+      "title": "JavaScript for Beginners",
+      "issuedDetail": "Simplilearn SkillUP · Jul 25, 2026",
+      "merit": "Online course completion",
+      "credentialId": "10511060",
+      "verifyUrl": null,
+      "recordNote": "Certificate code recorded on issued PDF",
+      "skills": "JavaScript",
+      "width": 1440,
+      "height": 1019,
+      "image": "assets/certs/simplilearn-javascript-beginners.webp",
+      "alt": "Simplilearn SkillUP certificate of completion awarded to Kartik Latthe for JavaScript for Beginners"
+    }
+  ]
+}

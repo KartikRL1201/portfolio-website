@@ -1,0 +1,21 @@
+# Local tooling, AI inspection artifacts & scratch files
+.impeccable/
+DESIGN.md
+*.log
+*.zip
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+
+# Confidential / local export & sync artifacts
+Profile.pdf
+img.jpeg
+assets/data/profile-sync.json
+.env
+.env.*
+*.local
+
+# Dependencies & deployment artifacts
+node_modules/
+.vercel/

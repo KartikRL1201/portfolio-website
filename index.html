@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#244fe4">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="description" content="Kartik Latthe — Computer Science student in Bengaluru focused on software development, backend engineering with FastAPI, and machine learning.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Kartik Latthe — Portfolio">
+  <meta property="og:description" content="Computer Science student in Bengaluru focused on software development, backend engineering with FastAPI, and machine learning.">
+  <meta name="twitter:card" content="summary">
+  <title>Kartik Latthe</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/kartik-cutout.webp" as="image" type="image/webp">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="assets/vendor/lenis.css">
+  <link rel="stylesheet" href="assets/motion/motion.css">
+  <link rel="stylesheet" href="assets/certificates.css">
+  <link rel="stylesheet" href="assets/typography.css">
+  <script>try{if(sessionStorage.getItem('kl-route-transition'))document.documentElement.classList.add('is-curtain-entering');}catch{}</script>
+  <script src="assets/vendor/gsap.min.js" defer></script>
+  <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
+  <script src="assets/vendor/Draggable.min.js" defer></script>
+  <script src="assets/vendor/lenis.min.js" defer></script>
+  <script src="assets/vendor/three-kl.min.js" defer></script>
+  <script src="assets/motion/transition.js" defer></script>
+  <script src="assets/motion/terrain.js" defer></script>
+  <script src="assets/motion/kl-stamp.js" defer></script>
+  <script src="assets/motion/motion.js" defer></script>
+  <script src="assets/motion/certificates.js" defer></script>
+  <script src="portfolio.js" defer></script>
+</head>
+<body id="top">
+  <div class="scroll-progress" aria-hidden="true"></div>
+  <div class="cursor" aria-hidden="true"></div>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="ne" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></symbol>
+    <symbol id="up" viewBox="0 0 24 24"><path d="M12 21V4m-7 7 7-7 7 7"/></symbol>
+    <symbol id="left" viewBox="0 0 24 24"><path d="M21 12H4m7 7-7-7 7-7"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h4"/></symbol>
+  </svg>
+
+  <header class="mast" data-nav-theme="cover">
+    <div class="wrap mast-frame">
+      <div class="mast-bar">
+        <a class="identity" href="#top" aria-label="Kartik Latthe, home">
+          <img src="assets/mark.svg" width="32" height="32" alt="">
+          <span>Kartik Latthe</span>
+        </a>
+        <nav class="mast-nav" aria-label="Main navigation">
+          <a class="mast-link" href="#projects" data-hover="underline">Work</a>
+          <a class="mast-link mast-cv" href="Kartik_CV.pdf" download="Kartik_Latthe_CV.pdf" data-hover="underline">CV <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+          <noscript><a class="mast-link" href="#notebook">Notebook</a><a class="mast-link" href="#certificates">Credentials</a><a class="mast-link" href="#contact">Contact</a></noscript>
+          <button class="index-trigger" type="button" hidden aria-expanded="false" aria-controls="site-index" aria-haspopup="dialog" data-magnetic>
+            <span class="index-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+            <span>Index</span>
+          </button>
+        </nav>
+      </div>
+      <div class="index-backdrop" hidden></div>
+      <div id="site-index" class="index-panel" role="dialog" aria-modal="false" aria-label="Portfolio navigation" data-preview="portrait" hidden>
+        <div class="index-panel-inner">
+          <div class="index-bar">
+            <span class="index-panel-title">01 — 05</span>
+            <button class="index-close" type="button" aria-label="Close index">
+              <svg class="icon" aria-hidden="true"><use href="#close"/></svg>
+            </button>
+          </div>
+          <ul class="index-list">
+            <li>
+              <a class="index-dest" href="#top" data-dest="portrait" data-current="true">
+                <span class="index-num">01</span>
+                <span class="index-name">Portrait</span>
+                <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
+              </a>
+            </li>
+            <li>
+              <a class="index-dest" href="#notebook" data-dest="notebook">
+                <span class="index-num">02</span>
+                <span class="index-name">Notebook</span>
+                <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
+              </a>
+            </li>
+            <li>
+              <a class="index-dest" href="#projects" data-dest="work">
+                <span class="index-num">03</span>
+                <span class="index-name">Selected work</span>
+                <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
+              </a>
+            </li>
+            <li>
+              <a class="index-dest" href="#certificates" data-dest="certificates">
+                <span class="index-num">04</span>
+                <span class="index-name">Credentials</span>
+                <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
+              </a>
+            </li>
+            <li>
+              <a class="index-dest" href="#contact" data-dest="contact">
+                <span class="index-num">05</span>
+                <span class="index-name">Contact</span>
+                <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
+              </a>
+            </li>
+          </ul>
+
+          <div class="index-preview" aria-hidden="true">
+            <div class="preview-scene" data-scene="portrait" data-active="true">
+              <span>01 · Bengaluru · Backend &amp; ML</span>
+            </div>
+            <div class="preview-scene" data-scene="notebook">
+              <span>02 · JSSATE ’28 · FastAPI · ML · 90+ DSA</span>
+            </div>
+            <div class="preview-scene" data-scene="work">
+              <span>03 · TerraSentinel · IntelliType · Admissions</span>
+            </div>
+            <div class="preview-scene" data-scene="certificates">
+              <span>04 · NPTEL Gold · Coursera · Udemy</span>
+            </div>
+            <div class="preview-scene" data-scene="contact">
+              <span>05 · kartiklatthe9@gmail.com</span>
+            </div>
+          </div>
+
+          <div class="index-foot">
+            <button class="motion-switch" type="button" hidden aria-label="Motion effects" aria-pressed="true">
+              <svg viewBox="0 0 24 18" aria-hidden="true"><path d="M1 9h3l3-6 5 12 5-12 3 6h3"/></svg>
+              <span>Motion: On</span>
+            </button>
+            <div class="index-foot-links">
+              <a href="Kartik_CV.pdf" download="Kartik_Latthe_CV.pdf">CV</a>
+              <a href="https://github.com/KartikRL1201">GitHub</a>
+              <a href="https://www.linkedin.com/in/kartik-latthe-02568632b/">LinkedIn</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="cover" data-nav-theme="cover" aria-labelledby="name">
+      <div class="wrap cover-grid">
+        <div class="cover-copy">
+          <h1 id="name" aria-label="Kartik Latthe"><span class="name-window" aria-hidden="true"><span class="name-ink">Kartik</span></span><span class="name-window" aria-hidden="true"><span class="name-ink">Latthe<span class="name-stop">.</span></span></span></h1>
+          <p class="cover-intro">I’m a computer science student in Bengaluru focused on software development, backend engineering, and machine learning — turning models and APIs into complete apps.</p>
+          <div class="cover-actions">
+            <a class="button paper" href="#notebook" data-hover="roll" data-magnetic><span data-roll-label>Explore notebook</span> <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+            <a class="cv" href="Kartik_CV.pdf" download="Kartik_Latthe_CV.pdf" data-hover="underline">Download CV <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+          </div>
+        </div>
+        <div class="portrait">
+          <div class="orbit-depth"><div class="orbit-lean"><img class="plot" src="assets/portrait-plot.svg" alt="" width="600" height="540"><svg class="orbit-signal" viewBox="0 0 600 540" width="600" height="540" aria-hidden="true"><g class="portrait-register"><circle cx="305" cy="298" r="198" pathLength="100" stroke-dasharray=".18 1.82"/><circle cx="305" cy="298" r="208" pathLength="100" stroke-dasharray="17 32 8 43"/></g><g transform="rotate(-31 305 298)"><ellipse class="orbit-arc" cx="305" cy="298" rx="257" ry="96" pathLength="100"/><g class="satellite" transform="translate(562 298) rotate(31)"><circle r="17"/><circle r="12"/><text text-anchor="middle" y="4">01</text></g></g></svg></div></div>
+          <div class="photo-depth"><div class="photo-lean"><img class="cutout" src="assets/kartik-cutout.webp" width="422" height="571" alt="Kartik Latthe wearing a blue suit and red tie" fetchpriority="high"></div></div>
+          <span class="location"><svg class="icon" aria-hidden="true"><use href="#pin"/></svg><span>Bengaluru, India</span></span>
+        </div>
+      </div>
+      <span class="edition">2026</span>
+      <div class="cover-cue" aria-hidden="true"><span class="cover-cue-line"></span></div>
+    </section>
+
+    <section class="notebook-band" id="notebook" aria-labelledby="notebook-title" data-nav-theme="light">
+      <div class="notebook-track">
+        <div class="notebook-pin">
+          <div class="wrap notebook-spread">
+            <div class="notebook-left">
+              <h2 id="notebook-title" data-split-reveal>Notebook</h2>
+              <p class="notebook-lead" data-scrub-statement>B.E. CSE student at JSSATE Bengaluru — learning by building complete applications across Python, FastAPI backends, databases, and practical ML.</p>
+
+              <div class="stamp-console">
+                <div class="stamp-stage" data-stamp-mode="fallback" role="region" aria-label="3D KL mark">
+                  <canvas class="stamp-canvas" aria-hidden="true"></canvas>
+                  <div class="stamp-fallback" aria-hidden="true">
+                    <div class="stamp-fallback-mark">
+                      <svg viewBox="3 8 44 32" width="136" height="100">
+                        <g stroke="#244fe4" stroke-width="2" stroke-linejoin="round" fill="#facc15">
+                          <path d="M9 12h6v10l8-10h8L20.3 25 28 36h-8l-5-8v8H9z"/>
+                          <path d="M30 12h6v18h6v6H30z"/>
+                        </g>
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="stamp-tabs" role="tablist" aria-label="Notebook topics">
+                  <span class="stamp-indicator" aria-hidden="true"></span>
+                  <button id="study-tab" class="stamp-tab" type="button" role="tab" aria-selected="true" aria-controls="study-panel" data-pos="0">
+                    <span class="tab-num">01</span>
+                    <span>Study</span>
+                  </button>
+                  <button id="build-tab" class="stamp-tab" type="button" role="tab" aria-selected="false" aria-controls="build-panel" tabindex="-1" data-pos="1">
+                    <span class="tab-num">02</span>
+                    <span>Build</span>
+                  </button>
+                  <button id="practice-tab" class="stamp-tab" type="button" role="tab" aria-selected="false" aria-controls="practice-panel" tabindex="-1" data-pos="2">
+                    <span class="tab-num">03</span>
+                    <span>Practice</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="notebook-right">
+              <div class="notebook-deck">
+                <article id="study-panel" class="sheet sheet-study" data-sheet="0" data-active="true">
+                  <header class="sheet-head">
+                    <h3>JSS Academy of Technical Education</h3>
+                    <span class="sheet-code">B.E. CSE · 2028</span>
+                  </header>
+                  <p class="sheet-summary">B.E. in Computer Science and Engineering (VTU, Bengaluru) · Expected July 2028 · GPA 8.61/10</p>
+                  <dl class="sheet-facts">
+                    <div><dt>Academic track</dt><dd>KCET Rank 17,995 (Top ~6% statewide) · PUC II 90.83% · Class X 95.68%</dd></div>
+                    <div><dt>Coursework</dt><dd>Data Structures &amp; Algorithms, Design &amp; Analysis of Algorithms, DBMS, Operating Systems, Computer Networks, OOP</dd></div>
+                    <div><dt>Highlights</dt><dd>NPTEL Cloud Computing (IIT Kharagpur · Elite + Gold, 91%) · 6 verified credentials listed below</dd></div>
+                  </dl>
+                  <div class="sheet-links">
+                    <a class="quiet-link" href="Kartik_CV.pdf" download="Kartik_Latthe_CV.pdf" data-hover="underline">Download CV <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+                    <a class="quiet-link" href="#certificates" data-hover="underline">View credentials <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+                  </div>
+                </article>
+
+                <article id="build-panel" class="sheet sheet-build" data-sheet="1" data-active="false">
+                  <header class="sheet-head">
+                    <h3>Backend, ML &amp; tooling</h3>
+                    <span class="sheet-code">Models → APIs → SQL</span>
+                  </header>
+                  <p class="sheet-summary">Turning data science, data analysis, and ML pipelines into complete applications — FastAPI REST APIs, SQL and MongoDB databases, and reproducible workflows on Linux, Git, and Docker.</p>
+                  <svg class="build-conduit-svg" viewBox="0 0 600 44" aria-hidden="true">
+                    <path class="conduit-track" d="M12 22 H462"/>
+                    <path class="conduit-trace" d="M12 22 H462"/>
+                    <g fill="#244fe4">
+                      <circle cx="12" cy="22" r="4.5"/><circle cx="162" cy="22" r="4.5"/><circle cx="312" cy="22" r="4.5"/><circle cx="462" cy="22" r="4.5"/>
+                    </g>
+                    <circle class="conduit-pulse" cx="12" cy="22" r="6" fill="#facc15" stroke="#17191e" stroke-width="1.8"/>
+                  </svg>
+                  <div class="build-diagram" role="list" aria-label="Architecture pipeline">
+                    <div class="diag-node" role="listitem">
+                      <strong>Data &amp; ML</strong>
+                      <span>Scikit-Learn · TensorFlow · Deep Learning · NLP</span>
+                    </div>
+                    <div class="diag-node" role="listitem">
+                      <strong>Backend &amp; APIs</strong>
+                      <span>FastAPI · REST APIs · Python · OOP</span>
+                    </div>
+                    <div class="diag-node" role="listitem">
+                      <strong>Databases</strong>
+                      <span>SQL · MongoDB · Schema &amp; Queries</span>
+                    </div>
+                    <div class="diag-node" role="listitem">
+                      <strong>Cloud &amp; Tooling</strong>
+                      <span>Cloud Computing · Docker · Linux · Git · GitHub</span>
+                    </div>
+                  </div>
+                  <p class="sheet-stack">Languages &amp; Web: Python · C · C++ · Java · JavaScript · HTML5 · CSS · SQL</p>
+                </article>
+
+                <article id="practice-panel" class="sheet sheet-practice" data-sheet="2" data-active="false">
+                  <header class="sheet-head">
+                    <h3>Algorithmic practice</h3>
+                    <span class="sheet-code">LeetCode · DSA</span>
+                  </header>
+                  <p class="sheet-summary">Sharpening problem-solving through Data Structures, Algorithms, and OOP on LeetCode — pairing pattern practice with projects rather than stopping at tutorials.</p>
+                  <svg class="practice-constellation" viewBox="0 0 560 92" aria-hidden="true">
+                    <g class="constellation-edges" fill="none" stroke="#244fe4" stroke-width="1.6" opacity=".45">
+                      <path d="M56 32 L188 64 L348 28 L494 60"/>
+                      <path d="M56 32 L188 18 L348 28"/>
+                      <path d="M188 64 L348 68 L494 60"/>
+                    </g>
+                    <g font-family="'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#17191e">
+                      <circle cx="56" cy="32" r="5" fill="#facc15" stroke="#17191e" stroke-width="1.6"/>
+                      <text x="56" y="54" text-anchor="middle">Trees</text>
+                      <circle cx="188" cy="64" r="4.5" fill="#244fe4"/>
+                      <text x="188" y="84" text-anchor="middle">Stacks</text>
+                      <circle cx="348" cy="28" r="5" fill="#244fe4"/>
+                      <text x="348" y="16" text-anchor="middle">BFS / DFS</text>
+                      <circle cx="494" cy="60" r="5" fill="#facc15" stroke="#17191e" stroke-width="1.6"/>
+                      <text x="494" y="80" text-anchor="middle">DP</text>
+                    </g>
+                  </svg>
+                  <dl class="sheet-facts">
+                    <div><dt>LeetCode</dt><dd>90+ problems solved · Trees, Monotonic Stacks, BFS/DFS &amp; Dynamic Programming</dd></div>
+                    <div><dt>Core foundations</dt><dd>Data Structures · Algorithms · Object-Oriented Programming (Python, C++, Java)</dd></div>
+                  </dl>
+                  <div class="sheet-links">
+                    <a class="quiet-link" href="https://leetcode.com/u/KartikRL1201/" data-hover="underline">LeetCode profile <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="work-band" id="projects" aria-labelledby="work-title" data-nav-theme="dark">
+      <div class="work-curtain">
+        <div class="wrap work-curtain-inner">
+          <div class="section-head work-head">
+            <h2 id="work-title" data-split-reveal>Selected work</h2>
+            <a class="quiet-link dark-link" href="https://github.com/KartikRL1201" aria-label="Kartik’s GitHub profile" data-hover="underline">
+              <span>GitHub<span class="profile-word"> profile</span></span>
+              <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
+            </a>
+          </div>
+
+          <div class="work-stage" data-selected="0">
+            <!-- PROJECTS:START -->
+            <article class="work-entry project project-terra" data-entry="0" data-slug="terrasentinel" data-active="true" data-theme-bg="#102f2b" data-theme-accent="#ffdb55" data-theme-sub="Geospatial ML">
+              <span class="work-bg-num" aria-hidden="true">01</span>
+
+              <figure class="plate terrain-plate">
+                <div class="plate-art">
+                  <img src="assets/terrasentinel.svg" data-parallax-art alt="Illustrated relief model of a mountain ridge" width="780" height="370">
+                  <canvas class="relief" data-parallax-art aria-hidden="true" hidden></canvas>
+                  <span class="plate-sheen" aria-hidden="true"></span>
+                </div>
+                <figcaption class="plate-bar terrain-bar">
+                  <span class="terrain-flow">Rainfall + terrain → Landslide risk</span>
+                  <span class="sample">Elevation sweep</span>
+                  <span class="terrain-progress" aria-hidden="true"></span>
+                </figcaption>
+              </figure>
+
+              <div class="work-entry-body">
+                <a class="project-link work-entry-trigger" href="projects/terrasentinel.html" data-project aria-labelledby="terra-title">
+                  <div class="work-entry-top">
+                    <span class="work-num">01</span>
+                    <span class="work-domain">Geospatial ML · SIH 2026</span>
+                  </div>
+                  <div class="project-line">
+                    <h3 id="terra-title">TerraSentinel</h3>
+                    <span class="round-arrow" aria-hidden="true" data-magnetic><svg class="icon"><use href="#ne"/></svg></span>
+                  </div>
+                  <p>Landslide risk ML pipeline trained on 11,716 GSI records and served via async FastAPI REST APIs.</p>
+                </a>
+                <div class="work-entry-foot">
+                  <span class="work-tools">Python · XGBoost · FastAPI · PostGIS</span>
+                  <a class="repo-link" href="https://github.com/KartikRL1201/TerraSentinel" data-hover="underline">GitHub <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
+                </div>
+              </div>
+            </article>
+
+            <article class="work-entry project project-type" data-entry="1" data-slug="intellitype" data-active="false" data-theme-bg="#26111c" data-theme-accent="#f9a8d4" data-theme-sub="Probabilistic decoding">
+              <span class="work-bg-num" aria-hidden="true">02</span>
+
+              <div class="work-entry-body">
+                <a class="project-link work-entry-trigger" href="projects/intellitype.html" data-project aria-labelledby="type-title">
+                  <div class="work-entry-top">
+                    <span class="work-num">02</span>
+                    <span class="work-domain">Probabilistic decoding · 2026</span>
+                  </div>
+                  <div class="project-line">
+                    <h3 id="type-title">IntelliType</h3>
+                    <span class="round-arrow" aria-hidden="true" data-magnetic><svg class="icon"><use href="#ne"/></svg></span>
+                  </div>
+                  <p>Python touchscreen decoder balancing 2D Gaussian tap likelihood with a 50,000-word trie.</p>
+                </a>
+                <div class="work-entry-foot">
+                  <span class="work-tools">Python · NumPy · Beam Search · Trie</span>
+                  <a class="repo-link" href="https://github.com/KartikRL1201/IntelliType" data-hover="underline">GitHub <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
+                </div>
+              </div>
+
+              <figure class="plate type-plate">
+                <div class="plate-art">
+                  <img src="assets/intellitype.svg" data-parallax-art alt="Four raised keycaps spelling TYPE" width="780" height="370">
+                  <span class="plate-sheen" aria-hidden="true"></span>
+                </div>
+                <figcaption class="plate-bar type-bar">
+                  <span class="type-pair">
+                    <samp class="kl-raw">hel<em>k</em>o</samp>
+                    <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
+                    <samp class="kl-ctx">hel<strong>l</strong>o</samp>
+                  </span>
+                  <span class="plate-tag">Bayesian spatial beam</span>
+                </figcaption>
+              </figure>
+            </article>
+
+            <article class="work-entry project project-admissions" data-entry="2" data-slug="admissions" data-active="false" data-theme-bg="#181408" data-theme-accent="#facc15" data-theme-sub="ACID MySQL portal">
+              <span class="work-bg-num" aria-hidden="true">03</span>
+
+              <figure class="plate admit-plate">
+                <div class="plate-art">
+                  <img src="assets/admissions.svg" data-parallax-art alt="An admissions folder with an application record and enrollment chart" width="780" height="370">
+                  <span class="plate-sheen" aria-hidden="true"></span>
+                </div>
+                <figcaption class="plate-bar admit-bar">
+                  <div class="admit-slips">
+                    <span class="admit-slip" data-outcome="assigned">Req A · Assigned</span>
+                    <span class="admit-slip" data-outcome="blocked">Req B · Blocked</span>
+                  </div>
+                  <strong class="seat-counter">0 seats</strong>
+                </figcaption>
+              </figure>
+
+              <div class="work-entry-body">
+                <a class="project-link work-entry-trigger" href="projects/admissions.html" data-project aria-labelledby="admit-title">
+                  <div class="work-entry-top">
+                    <span class="work-num">03</span>
+                    <span class="work-domain">Full-stack portal · 2026</span>
+                  </div>
+                  <div class="project-line">
+                    <h3 id="admit-title">College Admission System</h3>
+                    <span class="round-arrow" aria-hidden="true" data-magnetic><svg class="icon"><use href="#ne"/></svg></span>
+                  </div>
+                  <p>React and Express admissions portal backed by ACID MySQL triggers preventing race over-booking.</p>
+                </a>
+                <div class="work-entry-foot">
+                  <span class="work-tools">React · Express · MySQL · REST APIs · JWT</span>
+                  <a class="repo-link" href="https://github.com/KartikRL1201/Admission-System-Project" data-hover="underline">GitHub <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
+                </div>
+              </div>
+            </article>
+            <!-- PROJECTS:END -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cert-band" id="certificates" aria-labelledby="certificates-title" data-nav-theme="light">
+      <div class="wrap">
+        <div class="section-head cert-head">
+          <h2 id="certificates-title" data-split-reveal>Credentials</h2>
+          <a class="quiet-link cert-head-link" href="https://www.linkedin.com/in/kartik-latthe-02568632b/" target="_blank" rel="noopener noreferrer" aria-label="Kartik’s LinkedIn profile" data-hover="underline">
+            <span>LinkedIn<span class="profile-word"> profile</span></span>
+            <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
+          </a>
+        </div>
+
+        <div class="cert-gallery" data-selected="0">
+          <div class="cert-stage" data-flick role="region" aria-roledescription="carousel" aria-label="Credential certificates deck">
+            <div class="cert-stack">
+              <!-- CERT_CARDS:START -->
+              <figure class="cert-card" data-cert="0" data-slug="nptel-cloud-computing" data-active="true">
+                <div class="cert-mat">
+                  <div class="cert-tilt">
+                    <img
+                      class="cert-img"
+                      src="assets/certs/nptel-cloud-computing.webp"
+                      width="1440"
+                      height="1019"
+                      alt="NPTEL Elite + Gold certificate awarded to Kartik Ravindra Latthe for Cloud Computing with a 91% consolidated score from IIT Kharagpur"
+                      decoding="async"
+                    >
+                  </div>
+                  <span class="cert-sheen" aria-hidden="true"></span>
+                </div>
+              </figure>
+
+              <figure class="cert-card" data-cert="1" data-slug="udemy-data-science-bootcamp" data-active="false">
+                <div class="cert-mat">
+                  <div class="cert-tilt">
+                    <img
+                      class="cert-img"
+                      src="assets/certs/udemy-data-science-bootcamp.webp"
+                      width="1440"
+                      height="1071"
+                      alt="Udemy certificate of completion awarded to Kartik Latthe for Complete Data Science, Machine Learning, DL, NLP Bootcamp spanning 101.5 hours"
+                      decoding="async"
+                    >
+                  </div>
+                  <span class="cert-sheen" aria-hidden="true"></span>
+                </div>
+              </figure>
+
+              <figure class="cert-card" data-cert="2" data-slug="ibm-bob-hackathon" data-active="false">
+                <div class="cert-mat">
+                  <div class="cert-tilt">
+                    <img
+                      class="cert-img cert-img-portrait"
+                      src="assets/certs/ibm-bob-hackathon.webp"
+                      width="1019"
+                      height="1440"
+                      alt="lablab.ai certificate of completion awarded to Kartik Latthe for submitting a solution in the IBM Bob 2.0 Hackathon using Antigravity and IBM Watsonx Assistant"
+                      loading="lazy"
+                      decoding="async"
+                    >
+                  </div>
+                  <span class="cert-sheen" aria-hidden="true"></span>
+                </div>
+              </figure>
+
+              <figure class="cert-card" data-cert="3" data-slug="coursera-fastapi-backend" data-active="false">
+                <div class="cert-mat">
+                  <div class="cert-tilt">
+                    <img
+                      class="cert-img"
+                      src="assets/certs/coursera-fastapi-backend.webp"
+                      width="1440"
+                      height="1113"
+                      alt="Coursera and Packt course certificate awarded to Kartik Ravindra Latthe for Introduction to FastAPI and Backend Development Fundamentals"
+                      loading="lazy"
+                      decoding="async"
+                    >
+                  </div>
+                  <span class="cert-sheen" aria-hidden="true"></span>
+                </div>
+              </figure>
+
+              <figure class="cert-card" data-cert="4" data-slug="freecodecamp-responsive-web-design" data-active="false">
+                <div class="cert-mat">
+                  <div class="cert-tilt">
+                    <img
+                      class="cert-img"
+                      src="assets/certs/freecodecamp-responsive-web-design.webp"
+                      width="1278"
+                      height="859"
+                      alt="freeCodeCamp Responsive Web Design Developer Certification awarded to Kartik Latthe on July 25, 2026"
+                      loading="lazy"
+                      decoding="async"
+                    >
+                  </div>
+                  <span class="cert-sheen" aria-hidden="true"></span>
+                </div>
+              </figure>
+
+              <figure class="cert-card" data-cert="5" data-slug="simplilearn-javascript-beginners" data-active="false">
+                <div class="cert-mat">
+                  <div class="cert-tilt">
+                    <img
+                      class="cert-img"
+                      src="assets/certs/simplilearn-javascript-beginners.webp"
+                      width="1440"
+                      height="1019"
+                      alt="Simplilearn SkillUP certificate of completion awarded to Kartik Latthe for JavaScript for Beginners"
+                      decoding="async"
+                    >
+                  </div>
+                  <span class="cert-sheen" aria-hidden="true"></span>
+                </div>
+              </figure>
+              <!-- CERT_CARDS:END -->
+            </div>
+          </div>
+
+          <div class="cert-ledger">
+            <div class="cert-controls">
+              <div class="cert-index" role="tablist" aria-label="Select credential">
+                <!-- CERT_TABS:START -->
+                <button id="cert-tab-0" class="cert-tab" type="button" role="tab" aria-selected="true" aria-controls="cert-record-0" data-cert-tab="0" tabindex="0">01</button>
+                <button id="cert-tab-1" class="cert-tab" type="button" role="tab" aria-selected="false" aria-controls="cert-record-1" data-cert-tab="1" tabindex="-1">02</button>
+                <button id="cert-tab-2" class="cert-tab" type="button" role="tab" aria-selected="false" aria-controls="cert-record-2" data-cert-tab="2" tabindex="-1">03</button>
+                <button id="cert-tab-3" class="cert-tab" type="button" role="tab" aria-selected="false" aria-controls="cert-record-3" data-cert-tab="3" tabindex="-1">04</button>
+                <button id="cert-tab-4" class="cert-tab" type="button" role="tab" aria-selected="false" aria-controls="cert-record-4" data-cert-tab="4" tabindex="-1">05</button>
+                <button id="cert-tab-5" class="cert-tab" type="button" role="tab" aria-selected="false" aria-controls="cert-record-5" data-cert-tab="5" tabindex="-1">06</button>
+                <!-- CERT_TABS:END -->
+              </div>
+              <div class="cert-arrows">
+                <button class="cert-nav-btn" type="button" data-cert-prev aria-label="Previous credential">
+                  <svg class="icon" aria-hidden="true"><use href="#left"/></svg>
+                </button>
+                <button class="cert-nav-btn" type="button" data-cert-next aria-label="Next credential">
+                  <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
+                </button>
+                <button class="cert-nav-btn cert-expand-btn" type="button" data-cert-open aria-label="View active certificate fullscreen">
+                  <svg class="icon" aria-hidden="true"><use href="#expand"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="cert-records" aria-live="polite">
+              <!-- CERT_RECORDS:START -->
+              <article id="cert-record-0" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-0" data-cert="0" data-slug="nptel-cloud-computing" data-active="true">
+                <div class="cert-caption-head">
+                  <h3 class="cert-caption-title">Cloud Computing</h3>
+                  <span class="cert-caption-merit">Elite + Gold · Top 5% · 91%</span>
+                </div>
+                <dl class="cert-details">
+                  <div><dt>Issued</dt><dd>NPTEL · IIT Kharagpur · Jul–Oct 2026 (12 weeks)</dd></div>
+                  <div><dt>Credential ID</dt><dd><code>NPTEL26CS150S652105525</code></dd></div>
+                  <div><dt>Skills</dt><dd>Cloud Computing · Docker</dd></div>
+                </dl>
+                <div class="cert-actions">
+                  <a
+                    class="cert-verify"
+                    href="https://nptel.ac.in/verify/NOC-BZVR-RQY5-2K839"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-magnetic
+                  >
+                    <span>Verify credential</span>
+                    <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
+                  </a>
+                </div>
+              </article>
+
+              <article id="cert-record-1" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-1" data-cert="1" data-slug="udemy-data-science-bootcamp" data-active="false">
+                <div class="cert-caption-head">
+                  <h3 class="cert-caption-title">Complete Data Science, Machine Learning, DL, NLP Bootcamp</h3>
+                  <span class="cert-caption-merit">101.5 hours · ML, DL &amp; NLP</span>
+                </div>
+                <dl class="cert-details">
+                  <div><dt>Issued</dt><dd>Udemy · Krish Naik · Oct 22, 2026</dd></div>
+                  <div><dt>Credential ID</dt><dd><code>UC-faf2b707-0de3-48ab-bca2-278ef39877dc</code></dd></div>
+                  <div><dt>Skills</dt><dd>Data Science · Machine Learning · Deep Learning · NLP</dd></div>
+                </dl>
+                <div class="cert-actions">
+                  <a
+                    class="cert-verify"
+                    href="https://ude.my/UC-faf2b707-0de3-48ab-bca2-278ef39877dc"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-magnetic
+                  >
+                    <span>Verify credential</span>
+                    <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
+                  </a>
+                </div>
+              </article>
+
+              <article id="cert-record-2" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-2" data-cert="2" data-slug="ibm-bob-hackathon" data-active="false">
+                <div class="cert-caption-head">
+                  <h3 class="cert-caption-title">IBM Bob 2.0 Hackathon</h3>
+                  <span class="cert-caption-merit">Antigravity · Watsonx · AIML</span>
+                </div>
+                <dl class="cert-details">
+                  <div><dt>Issued</dt><dd>lablab.ai · NativelyAI · Sep 25–27, 2026</dd></div>
+                  <div><dt>Credential ID</dt><dd><code>CMULAQQWI01PHS601RSSE2B4I</code></dd></div>
+                  <div><dt>Skills</dt><dd>IBM Watsonx Assistant · AI/ML API · AIML</dd></div>
+                </dl>
+                <div class="cert-actions">
+                  <p class="cert-record-note">Issued hackathon credential · ID recorded on certificate</p>
+                </div>
+              </article>
+
+              <article id="cert-record-3" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-3" data-cert="3" data-slug="coursera-fastapi-backend" data-active="false">
+                <div class="cert-caption-head">
+                  <h3 class="cert-caption-title">Introduction to FastAPI and Backend Development Fundamentals</h3>
+                  <span class="cert-caption-merit">Verified identity · Packt</span>
+                </div>
+                <dl class="cert-details">
+                  <div><dt>Issued</dt><dd>Coursera · Packt · Aug 29, 2026</dd></div>
+                  <div><dt>Credential ID</dt><dd><code>NCLYIM9AQVAS</code></dd></div>
+                  <div><dt>Skills</dt><dd>FastAPI · REST APIs</dd></div>
+                </dl>
+                <div class="cert-actions">
+                  <a
+                    class="cert-verify"
+                    href="https://coursera.org/verify/NCLYIM9AQVAS"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-magnetic
+                  >
+                    <span>Verify credential</span>
+                    <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
+                  </a>
+                </div>
+              </article>
+
+              <article id="cert-record-4" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-4" data-cert="4" data-slug="freecodecamp-responsive-web-design" data-active="false">
+                <div class="cert-caption-head">
+                  <h3 class="cert-caption-title">Responsive Web Design Developer Certification</h3>
+                  <span class="cert-caption-merit">~300 hours · HTML5 &amp; CSS</span>
+                </div>
+                <dl class="cert-details">
+                  <div><dt>Issued</dt><dd>freeCodeCamp · Jul 25, 2026</dd></div>
+                  <div><dt>Credential ID</dt><dd><code>fcca699ab39-6f6b-4ba9-af05-b37ba0fbb43d</code></dd></div>
+                  <div><dt>Skills</dt><dd>HTML5 · CSS3 · Responsive Design</dd></div>
+                </dl>
+                <div class="cert-actions">
+                  <a
+                    class="cert-verify"
+                    href="https://freecodecamp.org/certification/fcca699ab39-6f6b-4ba9-af05-b37ba0fbb43d/responsive-web-design-v9"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-magnetic
+                  >
+                    <span>Verify credential</span>
+                    <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
+                  </a>
+                </div>
+              </article>
+
+              <article id="cert-record-5" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-5" data-cert="5" data-slug="simplilearn-javascript-beginners" data-active="false">
+                <div class="cert-caption-head">
+                  <h3 class="cert-caption-title">JavaScript for Beginners</h3>
+                  <span class="cert-caption-merit">Online course completion</span>
+                </div>
+                <dl class="cert-details">
+                  <div><dt>Issued</dt><dd>Simplilearn SkillUP · Jul 25, 2026</dd></div>
+                  <div><dt>Credential ID</dt><dd><code>10511060</code></dd></div>
+                  <div><dt>Skills</dt><dd>JavaScript</dd></div>
+                </dl>
+                <div class="cert-actions">
+                  <p class="cert-record-note">Certificate code recorded on issued PDF</p>
+                </div>
+              </article>
+              <!-- CERT_RECORDS:END -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="contact-band" id="contact" aria-labelledby="contact-title" data-nav-theme="light">
+      <div class="wrap contact-closing">
+        <div class="contact-main">
+          <h2 id="contact-title" data-split-reveal data-reg-slip>Get in touch<span>.</span></h2>
+          <p class="contact-lead">Open to software development, backend, and ML internships — always happy to connect.</p>
+          <a class="email" href="mailto:kartiklatthe9@gmail.com" data-hover="underline">
+            <span>kartiklatthe9@gmail.com</span>
+            <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
+          </a>
+          <div class="contact-actions">
+            <button class="copy" type="button" hidden data-magnetic><svg class="icon" aria-hidden="true"><use href="#copy"/></svg> <span>Copy email</span></button>
+            <a class="quiet-link" href="Kartik_CV.pdf" download="Kartik_Latthe_CV.pdf" data-hover="underline">Download CV <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+          </div>
+        </div>
+
+        <button class="contact-seal" type="button" aria-label="KL closing emblem" data-magnetic>
+          <svg class="contact-trace" viewBox="0 0 120 120" width="132" height="132" aria-hidden="true">
+            <rect x="8" y="8" width="104" height="104" rx="22" class="seal-pad"/>
+            <g transform="translate(27 29) scale(1.3)" class="seal-letters">
+              <path d="M9 12h6v10l8-10h8L20.3 25 28 36h-8l-5-8v8H9z"/>
+              <path d="M30 12h6v18h6v6H30z"/>
+            </g>
+          </svg>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" data-nav-theme="light">
+    <div class="wrap footer-row" data-footer-parallax>
+      <span>© 2026 Kartik Latthe</span>
+      <div class="social">
+        <a href="https://github.com/KartikRL1201" data-hover="underline">GitHub</a>
+        <a href="https://www.linkedin.com/in/kartik-latthe-02568632b/" data-hover="underline">LinkedIn</a>
+        <a href="https://leetcode.com/u/KartikRL1201/" data-hover="underline">LeetCode</a>
+      </div>
+      <a class="back-top" href="#top" data-hover="underline">Top <svg class="icon" aria-hidden="true"><use href="#up"/></svg></a>
+    </div>
+  </footer>
+
+  <div class="cert-lightbox" id="cert-lightbox" role="dialog" aria-modal="true" aria-labelledby="cert-lb-title" hidden>
+    <div class="cert-lb-backdrop" data-cert-lb-close></div>
+    <div class="cert-lb-dialog">
+      <div class="cert-lb-top">
+        <span class="cert-lb-counter" aria-live="polite">01 / 06</span>
+        <div class="cert-lb-actions">
+          <button class="cert-lb-btn" type="button" data-cert-lb-prev aria-label="Previous certificate">
+            <svg class="icon" aria-hidden="true"><use href="#left"/></svg>
+          </button>
+          <button class="cert-lb-btn" type="button" data-cert-lb-next aria-label="Next certificate">
+            <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
+          </button>
+          <button class="cert-lb-btn cert-lb-close" type="button" data-cert-lb-close aria-label="Close fullscreen certificate">
+            <span class="cert-lb-close-label">Close</span>
+            <svg class="icon" aria-hidden="true"><use href="#close"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="cert-lb-stage">
+        <div class="cert-lb-frame">
+          <img class="cert-lb-img" src="assets/certs/nptel-cloud-computing.webp" alt="" decoding="async">
+        </div>
+      </div>
+
+      <div class="cert-lb-foot">
+        <div class="cert-lb-meta">
+          <h3 id="cert-lb-title" class="cert-lb-title">Cloud Computing</h3>
+          <p class="cert-lb-sub"></p>
+        </div>
+        <a class="cert-lb-verify" href="#" target="_blank" rel="noopener noreferrer" hidden>
+          <span>Verify credential</span>
+          <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
+        </a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

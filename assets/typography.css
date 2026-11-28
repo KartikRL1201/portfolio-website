@@ -1,0 +1,735 @@
+/* ==========================================================================
+   Editorial Typography System — Kartik Latthe Portfolio
+   Pairing: Bricolage Grotesque (Display) + Onest (Body) + JetBrains Mono (Mono)
+   Cascades cleanly after styles.css, motion.css, certificates.css, and projects/case-study.css.
+   ========================================================================== */
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("fonts/bricolage-grotesque.woff2") format("woff2");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Onest";
+  src: url("fonts/onest.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Metric-matched local fallbacks to minimize layout shift before font swap */
+@font-face {
+  font-family: "Bricolage Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica Neue");
+  size-adjust: 100%;
+  ascent-override: 93%;
+  descent-override: 27%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Onest Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica Neue");
+  size-adjust: 100%;
+  ascent-override: 95%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --display: "Bricolage Grotesque", "Bricolage Fallback", Arial, sans-serif;
+  --body: "Onest", "Onest Fallback", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Fluid typographic scale (16px mobile -> 18px desktop body floor) */
+  --type-body: clamp(1rem, 0.96rem + 0.25vw, 1.125rem);
+  --type-lead: clamp(1.125rem, 1.04rem + 0.48vw, 1.375rem);
+  --type-prose: clamp(1.0625rem, 1rem + 0.36vw, 1.25rem);
+  --type-ui: clamp(0.9375rem, 0.9rem + 0.16vw, 1rem);
+  --type-meta: clamp(0.8125rem, 0.78rem + 0.12vw, 0.875rem);
+
+  --leading-body: 1.65;
+  --leading-prose: 1.68;
+  --tracking-display: -0.035em;
+}
+
+/* Base reading floor & editorial headings */
+body {
+  font-family: var(--body);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  font-weight: 400;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-optical-sizing: auto;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+p,
+dd,
+li {
+  text-wrap: pretty;
+}
+
+/* Split-line & name entrance masks: generous descender clearance + zero horizontal clipping */
+.name-window,
+.split-line-mask {
+  display: block;
+  max-width: 100%;
+  overflow: clip;
+  line-height: 1.12;
+  padding-block: 0.12em;
+  margin-block: -0.12em;
+}
+
+.name-ink,
+.split-line-ink {
+  display: block;
+  max-width: 100%;
+}
+
+.cover h1 .name-window {
+  line-height: 1.02;
+  padding-block: 0.1em;
+  margin-block: -0.1em;
+}
+
+/* Buttons & inline editorial actions */
+.button {
+  min-height: 50px;
+  padding: 0 26px;
+  font-size: var(--type-ui);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.cv {
+  font-size: var(--type-ui);
+  font-weight: 600;
+}
+
+.quiet-link {
+  font-size: var(--type-ui);
+  font-weight: 650;
+}
+
+/* Floating Adaptive Header & Index Panel */
+.identity {
+  font-family: var(--display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.0625rem, 1rem + 0.24vw, 1.2rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.mast-nav {
+  font-size: clamp(0.9375rem, 0.9rem + 0.12vw, 1rem);
+  font-weight: 600;
+}
+
+.index-trigger {
+  font-size: clamp(0.875rem, 0.85rem + 0.12vw, 0.9375rem);
+  font-weight: 650;
+}
+
+.index-panel {
+  width: 382px;
+}
+
+.index-panel-inner {
+  width: 380px;
+}
+
+.index-panel-title {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: #9ba6c4;
+}
+
+.index-num {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: #9ba6c4;
+}
+
+.index-name {
+  font-family: var(--display);
+  font-optical-sizing: auto;
+  font-size: 18.5px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.preview-scene {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: #c7d1eb;
+}
+
+.index-foot {
+  font-size: 13.5px;
+}
+
+.motion-switch {
+  min-height: 32px;
+  padding: 0 12px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+/* Chapter 01: Cobalt Blueprint Cover */
+.cover h1 {
+  font-size: clamp(4.5rem, 7.8vw, 6.75rem);
+  line-height: 0.96;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.cover-intro {
+  max-width: 43ch;
+  margin-top: 24px;
+  font-size: var(--type-lead);
+  line-height: 1.58;
+  font-weight: 450;
+  color: #f4f7ff;
+}
+
+.location {
+  font-size: 13.5px;
+  padding: 10px 15px;
+}
+
+.edition {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+}
+
+/* Chapter 02: Editorial Notebook */
+.notebook-left h2 {
+  font-size: clamp(2.5rem, 1.8rem + 3.3vw, 4.45rem);
+  line-height: 0.98;
+  font-weight: 800;
+  letter-spacing: -0.038em;
+}
+
+.notebook-lead {
+  font-size: clamp(1.125rem, 1.04rem + 0.42vw, 1.3125rem);
+  line-height: 1.62;
+  max-width: 44ch;
+  color: #1f2430;
+}
+
+.stamp-tab {
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.stamp-tab .tab-num {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: #4a5266;
+}
+
+.sheet h3 {
+  font-size: clamp(1.45rem, 1.25rem + 1.05vw, 1.95rem);
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.sheet-code {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.sheet-summary {
+  margin-top: 16px;
+  font-size: clamp(1.0625rem, 1rem + 0.28vw, 1.1875rem);
+  line-height: 1.64;
+  color: #1f2430;
+}
+
+.sheet-facts dt {
+  font-size: clamp(0.9rem, 0.87rem + 0.14vw, 0.96875rem);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sheet-facts dd {
+  font-size: clamp(0.96875rem, 0.93rem + 0.22vw, 1.0625rem);
+  line-height: 1.58;
+  color: #363d4e;
+}
+
+.diag-node strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.diag-node span {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #363d4e;
+}
+
+.sheet-stack {
+  font-family: var(--mono);
+  font-size: 13.5px;
+  color: #363d4e;
+}
+
+.practice-constellation g[font-family] {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+/* Chapter 03: Dark Selected Work Curtain (compensated light-on-dark typography) */
+.work-band h2 {
+  font-size: clamp(2.3rem, 1.65rem + 3vw, 4.35rem);
+  line-height: 1.02;
+  font-weight: 800;
+  letter-spacing: -0.036em;
+}
+
+.work-num,
+.work-domain {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+.work-num {
+  color: #a6b2d0;
+}
+
+.work-domain {
+  color: #b0bcd8;
+}
+
+.work-entry h3 {
+  font-size: clamp(1.48rem, 1.2rem + 1.15vw, 2.15rem);
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.work-entry-trigger p {
+  margin-top: 12px;
+  font-size: clamp(1rem, 0.96rem + 0.2vw, 1.09375rem);
+  line-height: 1.64;
+  letter-spacing: 0.005em;
+  font-weight: 420;
+  color: #c8d2e8;
+  max-width: 44ch;
+}
+
+.work-tools {
+  font-family: var(--mono);
+  font-size: clamp(0.78125rem, 0.76rem + 0.12vw, 0.84375rem);
+  line-height: 1.5;
+  color: #a7b4d2;
+}
+
+.repo-link {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #e6ecf8;
+}
+
+.plate-bar {
+  font-size: 14.5px;
+}
+
+.sample,
+.plate-tag,
+.admit-slip,
+.seat-counter {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.type-pair samp {
+  font-family: var(--mono);
+  font-size: 16.5px;
+}
+
+/* Chapter 04: Contact & Footer */
+.contact-main h2 {
+  font-size: clamp(2.5rem, 1.8rem + 3.3vw, 4.5rem);
+  line-height: 1.02;
+  font-weight: 800;
+  letter-spacing: -0.038em;
+}
+
+.contact-lead {
+  margin-top: 14px;
+  max-width: 46ch;
+  font-size: clamp(1.125rem, 1.05rem + 0.36vw, 1.3125rem);
+  line-height: 1.6;
+  color: #363d4e;
+}
+
+.email {
+  font-family: var(--display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.18rem, 0.85rem + 2.15vw, 2.65rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.copy {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 14.5px;
+}
+
+.footer-row {
+  font-size: 15px;
+  color: #3a4050;
+}
+
+/* Route Transition Curtain */
+.page-curtain-num {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.page-curtain-title {
+  font-family: var(--display);
+  font-optical-sizing: auto;
+  font-size: clamp(2rem, 4.5vw, 3.6rem);
+  letter-spacing: -0.035em;
+}
+
+.page-curtain-sub {
+  font-family: var(--mono);
+  font-size: 14px;
+}
+
+/* Case Studies (projects/*.html) */
+.cs-crumb {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: #474e61;
+}
+
+.cs-back {
+  font-size: 14.5px;
+}
+
+.cs-repo {
+  font-size: 14px;
+}
+
+.cs-dateline {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+.cs-title {
+  font-family: var(--display);
+  font-optical-sizing: auto;
+  font-size: clamp(2.4rem, 1.7rem + 3.6vw, 4.7rem);
+  line-height: 0.98;
+  font-weight: 800;
+  letter-spacing: -0.038em;
+}
+
+.cs-thesis {
+  font-size: var(--type-lead);
+  line-height: 1.62;
+  color: #1f2430;
+}
+
+.cs-meta-item dt {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  letter-spacing: 0.07em;
+  color: #474e61;
+}
+
+.cs-meta-item dd {
+  margin-top: 5px;
+  font-size: clamp(0.96875rem, 0.93rem + 0.2vw, 1.0625rem);
+  line-height: 1.48;
+  font-weight: 650;
+}
+
+.cs-stage-caption {
+  font-family: var(--mono);
+  font-size: 13.5px;
+}
+
+.cs-shap-label {
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+.cs-stage-svg g[font-family*="Bricolage"],
+.cs-stage-svg text[font-family*="Bricolage"] {
+  font-family: var(--display);
+}
+
+.cs-stage-svg g[font-family*="JetBrains"],
+.cs-stage-svg text[font-family*="JetBrains"] {
+  font-family: var(--mono);
+}
+
+.cs-section-label {
+  font-family: var(--display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.25rem, 1.1rem + 0.65vw, 1.55rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.cs-prose {
+  font-size: var(--type-prose);
+  line-height: var(--leading-prose);
+  max-width: 65ch;
+  color: #1f2430;
+}
+
+.cs-contrib-idx {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.cs-contrib-row p {
+  font-size: clamp(1.0625rem, 1.01rem + 0.28vw, 1.1875rem);
+  line-height: var(--leading-prose);
+  max-width: 65ch;
+  color: #1f2430;
+}
+
+.cs-decision-headline {
+  font-family: var(--display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.35rem, 1.15rem + 1vw, 1.85rem);
+  line-height: 1.32;
+  letter-spacing: -0.025em;
+}
+
+.cs-tool-tag {
+  min-height: 36px;
+  padding: 4px 14px;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.cs-next-kicker {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.cs-next-title {
+  font-family: var(--display);
+  font-optical-sizing: auto;
+  font-size: clamp(2rem, 1.4rem + 2.8vw, 3.6rem);
+  letter-spacing: -0.035em;
+}
+
+.cs-next-meta {
+  font-size: clamp(1rem, 0.96rem + 0.22vw, 1.125rem);
+  line-height: 1.6;
+  color: #c8d2e8;
+}
+
+/* Certificates Section (#certificates) */
+#certificates h2 {
+  font-family: var(--display);
+  font-optical-sizing: auto;
+  font-size: clamp(2.35rem, 1.65rem + 3.2vw, 4.35rem);
+  line-height: 1.02;
+  font-weight: 800;
+  letter-spacing: -0.036em;
+  text-wrap: balance;
+}
+
+#certificates .cert-tab {
+  font-family: var(--mono);
+  font-size: var(--type-meta);
+  font-weight: 700;
+}
+
+#certificates .cert-caption-title {
+  font-family: var(--display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.32rem, 1.12rem + 0.85vw, 1.76rem);
+  line-height: 1.18;
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+#certificates .cert-details dt {
+  font-family: var(--body);
+  font-size: var(--type-meta);
+  font-weight: 700;
+}
+
+#certificates .cert-details dd {
+  font-family: var(--body);
+  font-size: clamp(0.95rem, 0.92rem + 0.16vw, 1.04rem);
+  line-height: 1.54;
+  color: #363c4b;
+  text-wrap: pretty;
+}
+
+#certificates code,
+#certificates .cert-caption-merit,
+#certificates .cert-record-note {
+  font-family: var(--mono);
+  font-size: var(--type-meta);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+#certificates .cert-verify,
+#certificates .cert-head-link {
+  font-family: var(--body);
+  font-size: var(--type-ui);
+  font-weight: 700;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 920px) {
+  .cover h1 {
+    font-size: clamp(3.4rem, 7.6vw, 4.9rem);
+  }
+}
+
+@media (max-width: 700px) {
+  .identity {
+    font-size: 16.5px;
+  }
+
+  .mast-nav {
+    font-size: 14.5px;
+  }
+
+  .index-trigger {
+    font-size: 13.5px;
+  }
+
+  .index-panel {
+    width: auto;
+  }
+
+  .index-panel-inner {
+    width: 100%;
+  }
+
+  .index-name {
+    font-size: 18px;
+  }
+
+  .cover h1 {
+    font-size: clamp(2.35rem, 10.8vw, 4.2rem);
+    line-height: 0.96;
+  }
+
+  .cover-intro {
+    font-size: 1.0625rem;
+    line-height: 1.58;
+  }
+
+  .location {
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+
+  .notebook-left h2 {
+    font-size: clamp(2.25rem, 9.4vw, 3.1rem);
+  }
+
+  .stamp-tab {
+    font-size: 14px;
+  }
+
+  .stamp-tab .tab-num {
+    font-size: 12px;
+  }
+
+  .work-band h2 {
+    font-size: clamp(2.15rem, 8.6vw, 2.9rem);
+  }
+
+  .plate-bar {
+    font-size: 13.5px;
+  }
+
+  .sample,
+  .plate-tag,
+  .admit-slip,
+  .seat-counter {
+    font-size: 12.5px;
+  }
+
+  .footer-row {
+    font-size: 14px;
+  }
+
+  .cs-stage-caption {
+    font-size: 12.5px;
+  }
+
+  .cs-tool-tag {
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 480px) {
+  .mast-nav {
+    gap: 10px;
+    font-size: 14px;
+  }
+
+  .button {
+    min-height: 46px;
+    padding-inline: 18px;
+    font-size: 15px;
+  }
+
+  .cv {
+    font-size: 14.5px;
+  }
+
+  /* Match homepage mobile masthead cleanliness on case study pages at <=480px */
+  .cs-body .identity span {
+    display: none;
+  }
+
+  .cs-back {
+    padding: 0 10px;
+    font-size: 13.5px;
+  }
+
+  .cs-repo {
+    padding: 0 12px;
+    font-size: 13px;
+  }
+}

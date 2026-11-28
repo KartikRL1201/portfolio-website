@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#26111c">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="description" content="Kartik Latthe’s probabilistic touchscreen keyboard decoder, built from scratch in Python.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="IntelliType — Kartik Latthe">
+  <meta property="og:description" content="Kartik Latthe’s probabilistic touchscreen keyboard decoder, built from scratch in Python.">
+  <meta name="twitter:card" content="summary">
+  <title>IntelliType — Kartik Latthe</title>
+  <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../assets/vendor/lenis.css">
+  <link rel="stylesheet" href="../assets/motion/motion.css">
+  <link rel="stylesheet" href="case-study.css">
+  <link rel="stylesheet" href="../assets/typography.css">
+  <script>try{if(sessionStorage.getItem('kl-route-transition'))document.documentElement.classList.add('is-curtain-entering');}catch{}</script>
+  <script src="../assets/vendor/gsap.min.js" defer></script>
+  <script src="../assets/vendor/ScrollTrigger.min.js" defer></script>
+  <script src="../assets/vendor/lenis.min.js" defer></script>
+  <script src="../assets/motion/transition.js" defer></script>
+  <script src="case-study.js" defer></script>
+</head>
+<body class="cs-body" data-case="intellitype">
+  <div class="scroll-progress" aria-hidden="true"></div>
+  <div class="cursor" aria-hidden="true"></div>
+  <a class="skip" href="#project">Skip to project</a>
+
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="ne" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="left" viewBox="0 0 24 24"><path d="M21 12H4m7 7-7-7 7-7"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  </svg>
+
+  <header class="mast" data-nav-theme="light">
+    <div class="wrap mast-frame">
+      <div class="mast-bar">
+        <div class="cs-mast-left">
+          <a class="identity" href="../index.html#projects" data-transition="home" data-return-slug="intellitype" aria-label="Kartik Latthe, return to portfolio">
+            <img src="../assets/mark.svg" width="29" height="29" alt="">
+            <span>Kartik Latthe</span>
+          </a>
+          <span class="cs-crumb">02 / IntelliType</span>
+        </div>
+        <div class="cs-mast-actions">
+          <a class="cs-back" href="../index.html#projects" data-transition="home" data-return-slug="intellitype">
+            <svg class="icon" aria-hidden="true"><use href="#left"/></svg>
+            <span>Selected work</span>
+          </a>
+          <a class="cs-repo" href="https://github.com/KartikRL1201/IntelliType" data-magnetic>
+            <span>GitHub</span>
+            <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="project" class="cs-main">
+    <section class="cs-hero" style="--case-stage-bg:#26111c">
+      <div class="wrap">
+        <div class="cs-hero-head">
+          <div>
+            <h1 class="cs-title">IntelliType</h1>
+            <p class="cs-dateline">Probabilistic Decoding · Jul–Aug 2026</p>
+          </div>
+          <p class="cs-thesis">Modeling touchscreen keystrokes as continuous 2D Gaussian hitboxes instead of hard characters — uniting spatial uncertainty with a 50,000-word trie via 4-branch beam search.</p>
+        </div>
+
+        <dl class="cs-meta-row">
+          <div class="cs-meta-item"><dt>Scoring</dt><dd>Bayesian spatial-language posterior</dd></div>
+          <div class="cs-meta-item"><dt>Decoder</dt><dd>4-branch beam search · 50k Trie + LRU cache</dd></div>
+          <div class="cs-meta-item"><dt>Resilience</dt><dd>Recovers 50%+ words under 40% noise</dd></div>
+        </dl>
+
+        <figure class="cs-stage">
+          <div class="cs-stage-visual">
+            <svg class="cs-stage-svg" viewBox="0 0 880 390" role="img" aria-label="Interactive Bayesian spatial tap and beam search graph">
+              <defs>
+                <radialGradient id="touch-glow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#facc15" stop-opacity=".72"/>
+                  <stop offset="55%" stop-color="#f472b6" stop-opacity=".22"/>
+                  <stop offset="100%" stop-color="#26111c" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <rect width="880" height="390" fill="#26111c"/>
+              <!-- 2D Gaussian likelihood sigma contours around tap region -->
+              <g fill="none" stroke="#f472b6" stroke-opacity=".18" stroke-dasharray="4 5" aria-hidden="true">
+                <circle cx="525" cy="196" r="68"/>
+                <circle cx="525" cy="196" r="118"/>
+              </g>
+
+              <!-- Beam search trie arcs -->
+              <g fill="none" stroke-width="2.2" stroke-linecap="round">
+                <path class="beam-path" d="M120 112 C210 112 240 162 325 162 C380 162 425 196 472 196" stroke="#f472b6"/>
+                <path class="beam-path" d="M120 112 C220 112 250 162 325 162 C415 162 480 196 576 196 C660 196 680 124 765 124" stroke="#facc15"/>
+                <path class="beam-path" d="M410 272 C535 272 620 218 765 124" stroke="#60a5fa" stroke-dasharray="5 5"/>
+              </g>
+
+              <!-- Spatial Gaussian hitbox -->
+              <circle id="gaussian-touch" cx="525" cy="196" r="44" fill="url(#touch-glow)"/>
+
+              <!-- Keycaps -->
+              <g font-family="'Bricolage Grotesque', Arial, sans-serif" font-weight="800" font-size="22" text-anchor="middle">
+                <g class="keycap-unit" transform="translate(88 80)">
+                  <g class="keycap-face">
+                    <rect width="64" height="64" rx="12" fill="#3a1c2c" stroke="#f472b6" stroke-width="1.5"/>
+                    <text x="32" y="40" fill="#fce7f3">H</text>
+                  </g>
+                </g>
+                <g class="keycap-unit" transform="translate(293 130)">
+                  <g class="keycap-face">
+                    <rect width="64" height="64" rx="12" fill="#3a1c2c" stroke="#f472b6" stroke-width="1.5"/>
+                    <text x="32" y="40" fill="#fce7f3">E</text>
+                  </g>
+                </g>
+                <g id="keycap-k" class="keycap-unit is-lit" transform="translate(440 164)">
+                  <g class="keycap-face">
+                    <rect width="64" height="64" rx="12" fill="#3a1c2c" stroke="#f472b6" stroke-width="1.5"/>
+                    <text x="32" y="40" fill="#fce7f3">K</text>
+                  </g>
+                </g>
+                <g id="keycap-l" class="keycap-unit is-lit" transform="translate(544 164)">
+                  <g class="keycap-face">
+                    <rect width="64" height="64" rx="12" fill="#3a1c2c" stroke="#f472b6" stroke-width="1.5"/>
+                    <text x="32" y="40" fill="#fce7f3">L</text>
+                  </g>
+                </g>
+                <g class="keycap-unit" transform="translate(733 92)">
+                  <g class="keycap-face">
+                    <rect width="64" height="64" rx="12" fill="#3a1c2c" stroke="#f472b6" stroke-width="1.5"/>
+                    <text x="32" y="40" fill="#fce7f3">O</text>
+                  </g>
+                </g>
+                <g id="keycap-space" class="keycap-unit" transform="translate(312 246)">
+                  <g class="keycap-face">
+                    <rect width="196" height="52" rx="12" fill="#3a1c2c" stroke="#f472b6" stroke-width="1.5"/>
+                    <text x="98" y="33" font-size="14" fill="#fce7f3" font-family="'JetBrains Mono', monospace">SPACE</text>
+                  </g>
+                </g>
+              </g>
+            </svg>
+          </div>
+          <figcaption class="cs-stage-caption">
+            <span>h·e·l·[k/l]·o → <strong>hello</strong></span>
+            <span class="cs-caption-note">2D Gaussian hitbox · 50k Trie beam</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <article class="cs-article">
+      <div class="wrap">
+        <section class="cs-section" aria-labelledby="s-problem">
+          <h2 id="s-problem" class="cs-section-label">Problem</h2>
+          <p class="cs-prose" data-scrub-statement>A tap between two adjacent touchscreen keys is evidence for both letters. Waiting for a post-hoc dictionary lookup discards spatial touch uncertainty and lets early typos cascade through the word.</p>
+        </section>
+
+        <section class="cs-section" aria-labelledby="s-contrib">
+          <h2 id="s-contrib" class="cs-section-label">My contribution</h2>
+          <ul class="cs-contrib-list">
+            <li class="cs-contrib-row">
+              <span class="cs-contrib-idx">01</span>
+              <p>Built a touchscreen keystroke decoder from scratch in Python, modeling each key as a continuous 2D Gaussian hitbox with Bayesian spatial-language posterior scoring.</p>
+            </li>
+            <li class="cs-contrib-row">
+              <span class="cs-contrib-idx">02</span>
+              <p>Implemented a 4-branch beam search decoder (substitution, deletion, insertion, and missing spacebar injection) backed by a 50,000-word trie, LRU caching, and an adaptive OOV learner with a 2-strike grace period (recovering over 50% of intended words under 40% keystroke noise in tests).</p>
+            </li>
+          </ul>
+        </section>
+
+        <section class="cs-section" aria-labelledby="s-decision">
+          <h2 id="s-decision" class="cs-section-label">Key decision</h2>
+          <div class="cs-decision-quote">
+            <p class="cs-decision-headline">Carry continuous touch likelihood straight into trie traversal instead of snapping taps to nearest keys.</p>
+            <p class="cs-prose">Scoring 2D Gaussian probabilities alongside prefix frequencies across all four edit branches keeps ambiguous middle characters alive until context resolves them, while an LRU cache bounds beam-search latency.</p>
+          </div>
+        </section>
+
+        <section class="cs-section" aria-labelledby="s-tools">
+          <h2 id="s-tools" class="cs-section-label">Stack &amp; tools</h2>
+          <div class="cs-tools-list">
+            <span class="cs-tool-tag">Python</span>
+            <span class="cs-tool-tag">NumPy</span>
+            <span class="cs-tool-tag">Data Structures</span>
+            <span class="cs-tool-tag">Algorithms</span>
+            <span class="cs-tool-tag">Beam Search</span>
+            <span class="cs-tool-tag">Trie &amp; LRU Cache</span>
+            <span class="cs-tool-tag">Bayesian Inference</span>
+            <span class="cs-tool-tag">Tkinter</span>
+          </div>
+        </section>
+      </div>
+    </article>
+  </main>
+
+  <footer class="cs-next-band">
+    <div class="wrap">
+      <a class="cs-next-link" href="admissions.html" data-transition="case" data-target-case="admissions">
+        <div>
+          <span class="cs-next-kicker">Next case study · 03</span>
+          <div class="cs-next-title">
+            <span>College Admission System</span>
+            <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
+          </div>
+          <p class="cs-next-meta">React and Express admissions portal backed by ACID MySQL triggers preventing race over-booking.</p>
+        </div>
+        <div class="cs-next-thumb">
+          <img src="../assets/admissions.svg" alt="" width="300" height="150">
+        </div>
+      </a>
+    </div>
+  </footer>
+</body>
+</html>

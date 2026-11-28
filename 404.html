@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#244fe4">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Page not found — Kartik Latthe</title>
+  <link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/assets/typography.css">
+  <style>
+    html, body.nf-page, .nf-inner {
+      background: #244fe4;
+      color: #ffffff;
+    }
+    .nf-page {
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: clamp(32px, 6vw, 72px) max(16px, 4.6vw);
+    }
+    .nf-inner {
+      width: min(100%, 660px);
+      display: grid;
+      gap: 22px;
+      justify-items: start;
+    }
+    .nf-inner h1 {
+      font-size: clamp(2.8rem, 6vw, 4.4rem);
+      font-weight: 800;
+      line-height: 1.02;
+      color: #ffffff;
+    }
+    .nf-inner p {
+      color: #e6ecff;
+      max-width: 44ch;
+    }
+  </style>
+</head>
+<body class="nf-page">
+  <main class="nf-inner">
+    <h1>404 — Page not found.</h1>
+    <p>The page may have moved or the URL was typed incorrectly. Head back to the portfolio index to browse projects and credentials.</p>
+    <a class="button" href="/">Return to portfolio</a>
+  </main>
+</body>
+</html>

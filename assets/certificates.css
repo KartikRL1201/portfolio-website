@@ -1,0 +1,657 @@
+/* Chapter 04: Credentials 3D Fanned Physical Archive Deck + Specimen Ledger */
+.cert-band {
+  background: var(--paper);
+  color: var(--ink);
+  padding: clamp(92px, 8.5vw, 122px) max(16px, 4.6vw);
+  border-bottom: 1px solid var(--line);
+  overflow: clip;
+}
+
+.cert-band > .wrap {
+  width: min(100%, 1320px);
+}
+
+.cert-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: clamp(32px, 4vw, 52px);
+}
+
+.cert-band h2 {
+  font-size: clamp(2.55rem, 4.5vw, 4.1rem);
+  font-weight: 800;
+  line-height: 1.02;
+  color: var(--ink);
+}
+
+.cert-gallery {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: clamp(32px, 4.6vw, 76px);
+  align-items: center;
+}
+
+.cert-stage {
+  position: relative;
+  padding: 18px 0 38px;
+  touch-action: pan-y;
+}
+
+.cert-stack {
+  position: relative;
+  width: clamp(250px, 74%, 470px);
+  aspect-ratio: 4 / 3;
+  margin-inline: auto;
+  perspective: 1600px;
+  transform-style: preserve-3d;
+  cursor: grab;
+  user-select: none;
+}
+
+.cert-stack.is-dragging {
+  cursor: grabbing;
+}
+
+.cert-card {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.cert-card[data-active="false"] {
+  cursor: pointer;
+}
+
+.cert-card[data-active="true"] {
+  cursor: zoom-in;
+}
+
+.cert-mat {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: clamp(14px, 1.9vw, 22px);
+  background: var(--notebook);
+  border: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 18px 34px -10px rgba(17, 21, 32, 0.16), 0 3px 10px rgba(17, 21, 32, 0.06);
+  transition: background-color 200ms var(--ease), box-shadow 200ms var(--ease);
+}
+
+.cert-card[data-active="true"] .cert-mat {
+  background: #ffffff;
+  box-shadow: 0 24px 44px -10px rgba(17, 21, 32, 0.18), 0 0 0 1.5px rgba(36, 79, 228, 0.34);
+}
+
+.cert-tilt {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  will-change: transform;
+}
+
+.cert-img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 4px;
+  pointer-events: none;
+  box-shadow: 0 6px 16px rgba(23, 25, 30, 0.1);
+}
+
+.cert-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 42%), rgba(255, 255, 255, 0.56), transparent 62%);
+  transition: opacity 220ms var(--ease);
+}
+
+.cert-card[data-active="true"]:hover .cert-sheen {
+  opacity: 0.72;
+}
+
+/* Specimen Ledger Column */
+.cert-ledger {
+  min-width: 0;
+}
+
+.cert-controls {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.cert-index {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cert-tab {
+  min-width: 36px;
+  min-height: 40px;
+  padding: 0 8px 2px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  transition: border-color 180ms var(--ease), color 180ms var(--ease);
+}
+
+.cert-tab:hover {
+  color: var(--ink);
+}
+
+.cert-tab[aria-selected="true"] {
+  border-bottom-color: var(--cover);
+  color: var(--cover);
+}
+
+.cert-arrows {
+  display: inline-flex;
+  align-items: stretch;
+  flex: none;
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.cert-nav-btn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 36px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  transition: background-color 160ms var(--ease), color 160ms var(--ease);
+}
+
+.cert-nav-btn + .cert-nav-btn {
+  border-left: 1px solid var(--line);
+}
+
+.cert-nav-btn .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.cert-nav-btn:hover {
+  background: var(--notebook);
+  color: var(--cover);
+}
+
+.cert-nav-btn:active {
+  background: #e5eaf4;
+}
+
+.cert-records {
+  display: grid;
+  margin-top: 22px;
+  min-height: 280px;
+}
+
+.cert-record {
+  grid-area: 1 / 1;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 200ms var(--ease);
+}
+
+.cert-record[data-active="true"] {
+  position: relative;
+  z-index: 2;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+html[data-motion="on"] .cert-record {
+  transition: none;
+}
+
+.cert-caption-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.cert-caption-title {
+  font-size: clamp(1.28rem, 1.75vw, 1.6rem);
+  font-weight: 700;
+  line-height: 1.18;
+  color: var(--ink);
+  max-width: 34ch;
+}
+
+.cert-caption-merit {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--cover);
+  background: var(--notebook);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+
+.cert-details {
+  border-top: 1px solid var(--line);
+}
+
+.cert-details > div {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.cert-details dt {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.cert-details dd {
+  font-size: 14.5px;
+  line-height: 1.48;
+  color: var(--muted);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cert-details code {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink);
+  user-select: all;
+}
+
+.cert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.cert-verify {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 9999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 14px;
+  font-weight: 700;
+  transition: background-color 180ms var(--ease);
+}
+
+.cert-verify:hover {
+  background: var(--cover);
+}
+
+.cert-verify .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.cert-record-note {
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 920px) {
+  .cert-band {
+    padding: clamp(72px, 6.5vw, 88px) max(16px, 4.6vw);
+  }
+
+  .cert-gallery {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .cert-stack {
+    width: clamp(220px, 68%, 400px);
+  }
+
+  .cert-records {
+    min-height: 240px;
+  }
+}
+
+@media (max-width: 700px) {
+  .cert-band {
+    padding: 52px 16px 56px;
+  }
+
+  .cert-head {
+    margin-bottom: 22px;
+    align-items: center;
+  }
+
+  .cert-band h2 {
+    font-size: clamp(2.1rem, 8.8vw, 2.8rem);
+  }
+
+  .cert-stage {
+    padding: 12px 0 18px;
+  }
+
+  .cert-stack {
+    width: clamp(206px, 70%, 340px);
+  }
+
+  .cert-mat {
+    padding: 12px;
+    border-radius: 10px;
+  }
+
+  .cert-tab {
+    min-width: 34px;
+    min-height: 34px;
+    padding: 0 8px;
+  }
+
+  .cert-nav-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .cert-details > div {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+
+  .cert-records {
+    min-height: 0;
+  }
+
+  .cert-band[data-cert-ready="true"] .cert-record[data-active="false"] {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cert-mat,
+  .cert-tab,
+  .cert-nav-btn,
+  .cert-record,
+  .cert-verify,
+  .cert-sheen {
+    transition: none;
+  }
+}
+
+html[data-motion="off"] .cert-mat,
+html[data-motion="off"] .cert-tab,
+html[data-motion="off"] .cert-nav-btn,
+html[data-motion="off"] .cert-record,
+html[data-motion="off"] .cert-verify,
+html[data-motion="off"] .cert-sheen {
+  transition: none;
+}
+
+/* Fullscreen Shared-Element Certificate Lightbox */
+html.cert-lb-open {
+  overflow: hidden;
+}
+
+.cert-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 98;
+  display: grid;
+  place-items: center;
+  padding: clamp(16px, 3vw, 34px);
+}
+
+.cert-lightbox[hidden] {
+  display: none;
+}
+
+.cert-lb-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 14, 24, 0.94);
+  will-change: opacity;
+}
+
+.cert-lb-dialog {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: 44px minmax(0, 1fr) auto;
+  gap: 16px;
+  width: min(92vw, 1120px);
+  height: min(92dvh, 860px);
+  align-items: center;
+  justify-items: stretch;
+}
+
+.cert-lb-stage {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+
+.cert-lb-top,
+.cert-lb-foot {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  color: #f8fafc;
+}
+
+.cert-lb-counter {
+  font-family: var(--mono);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #b7c3dd;
+}
+
+.cert-lb-actions {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  background: #141a27;
+  overflow: hidden;
+}
+
+.cert-lb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 42px;
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #f8fafc;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: color 160ms var(--ease), background-color 160ms var(--ease);
+}
+
+.cert-lb-btn + .cert-lb-btn {
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.cert-lb-btn .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.cert-lb-btn:hover {
+  color: var(--ink);
+  background: var(--yellow);
+}
+
+.cert-lb-close {
+  padding-inline: 14px;
+}
+
+.cert-lb-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  max-width: 100%;
+  max-height: 100%;
+  padding: clamp(12px, 1.8vw, 22px);
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 32px 64px rgba(0, 0, 0, 0.5);
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+.cert-lb-img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(min(92dvh, 860px) - 184px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.cert-lb-foot {
+  flex-wrap: wrap;
+  min-height: 44px;
+}
+
+.cert-lb-meta {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cert-lb-title {
+  font-family: var(--display);
+  font-size: clamp(1.1rem, 1.4vw, 1.38rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: #ffffff;
+}
+
+.cert-lb-sub {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: #a7b4d2;
+  overflow-wrap: anywhere;
+}
+
+.cert-lb-verify {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 8px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  transition: transform 160ms var(--ease), background-color 160ms var(--ease);
+}
+
+.cert-lb-verify:hover {
+  background: #fde047;
+  transform: translateY(-1px);
+}
+
+.cert-lb-verify[hidden] {
+  display: none;
+}
+
+.cert-lb-verify .icon {
+  width: 13px;
+  height: 13px;
+}
+
+@media (max-width: 700px) {
+  .cert-lb-dialog {
+    width: min(94vw, 640px);
+    height: min(92dvh, 760px);
+    grid-template-rows: 40px minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+
+  .cert-lb-btn {
+    min-width: 36px;
+    height: 36px;
+    padding: 0 10px;
+  }
+
+  .cert-lb-close-label {
+    display: none;
+  }
+
+  .cert-lb-frame {
+    padding: 10px;
+    border-radius: 10px;
+  }
+
+  .cert-lb-img {
+    max-height: calc(min(92dvh, 760px) - 180px);
+  }
+}
