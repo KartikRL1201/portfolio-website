@@ -207,6 +207,7 @@ main{position:relative;z-index:2;background:var(--paper)}
   padding-top:12px;
   border-top:1px solid #242b3d;
   display:flex;
+  flex-wrap:wrap;
   align-items:center;
   justify-content:space-between;
   gap:10px;
@@ -595,6 +596,7 @@ main{position:relative;z-index:2;background:var(--paper)}
 
 /* Chapter 04: Contact & Sticky Footer Curtain */
 .contact-band{
+  position:relative;
   background:var(--notebook);
   color:var(--ink);
   padding:clamp(92px,8.5vw,122px) max(16px,4.6vw) clamp(62px,7vw,96px);

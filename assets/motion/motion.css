@@ -155,3 +155,222 @@ html[data-motion=off] .stamp-tab{transition:none}
   .orbit-signal{height:129%;top:58%}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* 3D Workstation Intro Portal & Controls */
+.cover-portal{
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+}
+.cover-portal > .cover{grid-area:1/1;z-index:1}
+.laptop-gate{
+  grid-area:1/1;
+  z-index:4;
+  position:relative;
+  min-height:100svh;
+  min-height:max(100svh,640px);
+  background:radial-gradient(74% 68% at 50% 42%,#1e3068 0%,#111520 74%);
+  overflow:hidden;
+  will-change:opacity;
+}
+.laptop-canvas{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+}
+.laptop-hud{
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:22px;
+  z-index:5;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:16px;
+  padding-inline:20px;
+  pointer-events:none;
+}
+.laptop-prompt{
+  font-family:var(--mono);
+  font-size:12px;
+  letter-spacing:.04em;
+  color:#c8d3ee;
+}
+.laptop-skip{
+  pointer-events:auto;
+  min-height:32px;
+  padding:0 13px;
+  border-radius:9999px;
+  border:1px solid rgba(250,204,21,.45);
+  background:rgba(17,21,32,.86);
+  color:#facc15;
+  font:600 12px/1 var(--mono);
+  transition:background-color 160ms var(--ease),color 160ms var(--ease),border-color 160ms var(--ease);
+}
+.laptop-skip:hover{background:#facc15;color:#111520;border-color:#facc15}
+
+@media(max-width:1020px),(prefers-reduced-motion:reduce){
+  .laptop-gate{display:none!important}
+}
+html[data-motion="off"] .laptop-gate,
+html.is-portal-bypassed .laptop-gate{display:none!important}
+
+/* Tucked Sound & Command Palette buttons in #site-index footer */
+.index-foot-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.sound-switch,.cmdk-trigger{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  min-height:30px;
+  padding:0 10px;
+  border:1px solid #2d3549;
+  border-radius:9999px;
+  background:#191f2e;
+  color:#c5cde2;
+  font:600 11.5px/1 var(--mono);
+  white-space:nowrap;
+  transition:border-color 160ms var(--ease),color 160ms var(--ease);
+}
+.sound-switch:hover,.cmdk-trigger:hover{border-color:var(--yellow);color:#fff}
+.sound-switch[aria-pressed="true"]{border-color:#244fe4;color:#facc15}
+
+/* Tactile 2D Physics Pile inside .contact-band */
+.contact-pile-layer{
+  position:absolute;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none;
+  z-index:3;
+}
+.pile-token{
+  position:absolute;
+  left:0;
+  top:0;
+  pointer-events:auto;
+  min-height:28px;
+  padding:0 12px;
+  border-radius:9999px;
+  font:700 11.5px/1 var(--mono);
+  border:1.5px solid #17191e;
+  cursor:pointer;
+  user-select:none;
+  will-change:transform;
+  box-shadow:0 4px 12px rgba(17,21,32,.14);
+}
+.pile-token.tone-dark{background:#111520;color:#f8fafc;border-color:#2d364d}
+.pile-token.tone-blue{background:#244fe4;color:#fff;border-color:#173499}
+.pile-token.tone-gold{background:#facc15;color:#111520;border-color:#111520}
+
+/* Clean ⌘K Quick Command Palette */
+.cmdk-backdrop{
+  position:fixed;
+  inset:0;
+  z-index:98;
+  display:grid;
+  place-items:start center;
+  padding:min(14vh,120px) 16px 24px;
+  background:rgba(12,15,24,.64);
+  backdrop-filter:blur(6px);
+}
+.cmdk-backdrop[hidden]{display:none}
+.cmdk-dialog{
+  width:min(560px,100%);
+  border-radius:16px;
+  background:#151822;
+  color:#f8fafc;
+  border:1px solid #2b3348;
+  box-shadow:0 28px 64px rgba(0,0,0,.48);
+  overflow:hidden;
+}
+.cmdk-head{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:12px 14px;
+  border-bottom:1px solid #242b3d;
+}
+.cmdk-badge{
+  padding:3px 7px;
+  border-radius:6px;
+  background:#244fe4;
+  color:#fff;
+  font:700 10.5px/1.2 var(--mono);
+  letter-spacing:.06em;
+}
+.cmdk-input{
+  flex:1;
+  min-width:0;
+  border:0;
+  background:transparent;
+  color:#fff;
+  font:500 14.5px/1.4 var(--sans);
+  outline:none;
+}
+.cmdk-input::placeholder{color:#7f8aa8}
+.cmdk-esc{
+  border:1px solid #2d3549;
+  border-radius:6px;
+  background:#1c2131;
+  color:#a8b3cf;
+  padding:4px 8px;
+  font:600 11px/1 var(--mono);
+}
+.cmdk-list{max-height:310px;overflow-y:auto;padding:8px;display:grid;gap:2px}
+.cmdk-item{
+  width:100%;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:9px 11px;
+  border:0;
+  border-radius:10px;
+  background:transparent;
+  color:#f8fafc;
+  text-align:left;
+  font-size:13.5px;
+}
+.cmdk-item[aria-selected="true"]{background:#20273a}
+.cmdk-group{font:600 11px/1 var(--mono);color:var(--yellow);min-width:86px}
+.cmdk-name{flex:1;font-weight:500}
+.cmdk-hint{font:600 11px/1 var(--mono);color:#7f8aa8}
+.cmdk-empty{padding:20px;text-align:center;color:#7f8aa8;font:500 13px var(--mono)}
+.cmdk-foot{
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  padding:9px 14px;
+  border-top:1px solid #242b3d;
+  font:500 11px/1 var(--mono);
+  color:#7f8aa8;
+}
+
+/* CAD Blueprint X-Ray inspection mode (toggled cleanly via ⌘K) */
+html[data-blueprint="on"] .wrap,
+html[data-blueprint="on"] .work-entry,
+html[data-blueprint="on"] .plate,
+html[data-blueprint="on"] .sheet,
+html[data-blueprint="on"] .cert-record{
+  outline:1px dashed rgba(36,79,228,.45);
+  outline-offset:2px;
+}
+html[data-blueprint="on"] .work-band .work-entry,
+html[data-blueprint="on"] .work-band .plate{
+  outline-color:rgba(250,204,21,.45);
+}
+html[data-blueprint="on"] .cover::after{
+  content:"PORTAL // BLUEPRINT GRID ACTIVE";
+  position:fixed;
+  left:14px;
+  bottom:14px;
+  z-index:92;
+  padding:5px 10px;
+  border-radius:6px;
+  background:#111520;
+  color:#facc15;
+  border:1px solid #244fe4;
+  font:600 11px/1 var(--mono);
+  pointer-events:none;
+}

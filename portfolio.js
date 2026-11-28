@@ -133,6 +133,12 @@ if (indexTrigger && indexPanel && indexClose) {
     });
   });
 
+  const cmdkTrigger = indexPanel.querySelector('.cmdk-trigger');
+  cmdkTrigger?.addEventListener('click', () => {
+    closeIndex({ returnFocus: false });
+    setTimeout(() => window.PortfolioFun?.openPalette?.(), 60);
+  });
+
   document.addEventListener('keydown', (e) => {
     if (!indexOpen) return;
     if (e.key === 'Escape') {
@@ -209,6 +215,7 @@ if (notebookSpread && stampTabs.length && notebookSheets.length) {
     window.PortfolioMotion?.moveStampTab?.(stampTabs[idx]);
     if (syncStamp) stampInstance?.select(idx, true);
     if (prev !== idx) {
+      if (!fromScroll) window.PortfolioSound?.tick?.();
       window.PortfolioMotion?.swapNotebookSheet?.(notebookSheets[prev], notebookSheets[idx]);
     }
   }
@@ -282,29 +289,36 @@ if (workStage && workEntries.length) {
     });
   });
 
-  // Restore returned project position synchronously before arrival curtain sweeps off
+  // Restore returned project position cleanly without native #hash jumping past saved coordinates
   window.PortfolioTransition?.revealArrival?.((token) => {
     if (!token) return;
     if (typeof token.returnScrollY === 'number') {
       try { sessionStorage.removeItem('kl-entry-origin'); } catch {}
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
       const idx = token.returnSlug ? workEntries.findIndex((e) => e.dataset.slug === token.returnSlug) : 0;
       if (idx >= 0) applyWorkSelection(idx);
       const restoreY = () => {
         window.PortfolioMotion?.scrollToY?.(token.returnScrollY);
       };
       restoreY();
-      document.fonts?.ready?.then(restoreY);
+      requestAnimationFrame(restoreY);
+      window.addEventListener('load', () => setTimeout(restoreY, 20), { once: true });
+      document.fonts?.ready?.then(() => setTimeout(restoreY, 20));
       return;
     }
     if (token.returnSlug) {
       const targetIdx = workEntries.findIndex((e) => e.dataset.slug === token.returnSlug);
       if (targetIdx >= 0) {
-        applyWorkSelection(targetIdx);
-        window.PortfolioMotion?.scrollToWork?.(targetIdx, false);
-        document.fonts?.ready?.then(() => {
+        if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+        const focusCard = () => {
           applyWorkSelection(targetIdx);
           window.PortfolioMotion?.scrollToWork?.(targetIdx, false);
-        });
+        };
+        focusCard();
+        requestAnimationFrame(focusCard);
+        window.addEventListener('load', () => setTimeout(focusCard, 20), { once: true });
+        document.fonts?.ready?.then(() => setTimeout(focusCard, 40));
       }
     }
   });

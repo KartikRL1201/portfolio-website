@@ -13,7 +13,7 @@
   const clamp = gsap.utils.clamp;
 
   let choice, stop, scroller, smoothHandle, active = false, introduced = false, surveyed = false;
-  let indexTl, tabTween, conduitTl, notebookTrigger;
+  let indexTl, tabTween, conduitTl, notebookTrigger, portalTrigger, laptopIntro, kickOrbitFn;
   try { choice = localStorage.getItem('portfolio-motion'); } catch { /* Storage is optional. */ }
 
   // Unified adaptive smooth wheel/trackpad scroll over native document scrollbar.
@@ -569,20 +569,84 @@
     const ctx = gsap.context(() => {
       attachEditorialTypography(disposers);
 
+      const portal = $('.cover-portal');
+      const gate = $('.laptop-gate');
+      const skipBtn = $('[data-skip-laptop]', gate || document);
+      portalTrigger?.kill();
+      portalTrigger = null;
+
+      if (portal && gate && desktopPinQuery.matches) {
+        laptopIntro = window.createLaptopIntro?.(gate) || null;
+        if (!laptopIntro) {
+          gate.style.display = 'none';
+        } else {
+          portalTrigger = ScrollTrigger.create({
+            trigger: portal,
+            start: 'top top',
+            end: () => `+=${Math.round(window.innerHeight * 1.35)}`,
+            pin: true,
+            scrub: true,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+            onUpdate(self) {
+              const p = self.progress;
+              laptopIntro?.setProgress?.(p);
+              const gateOpacity = p < 0.85 ? 1 : clamp(0, 1, 1 - (p - 0.85) / 0.14);
+              gate.style.opacity = gateOpacity.toFixed(3);
+              const done = p >= 0.99;
+              gate.style.pointerEvents = done ? 'none' : 'auto';
+              gate.style.visibility = gateOpacity <= 0.01 ? 'hidden' : 'visible';
+              if (skipBtn) skipBtn.tabIndex = done ? -1 : 0;
+              laptopIntro?.setActive?.(!done);
+            },
+            onLeave() { laptopIntro?.setActive?.(false); },
+            onEnterBack() { laptopIntro?.setActive?.(true); },
+          });
+          if (skipBtn) {
+            const onSkip = () => {
+              window.PortfolioSound?.tick?.();
+              const destY = (portalTrigger?.end ?? window.innerHeight) + 2;
+              if (smoothHandle?.scrollTo) smoothHandle.scrollTo(destY, { duration: .72 });
+              else window.scrollTo({ top: destY, behavior: 'smooth' });
+            };
+            skipBtn.addEventListener('click', onSkip, { signal });
+          }
+          disposers.push(() => {
+            portalTrigger?.kill();
+            portalTrigger = null;
+            laptopIntro?.dispose?.();
+            laptopIntro = null;
+            gate.style.removeProperty('opacity');
+            gate.style.removeProperty('pointer-events');
+            gate.style.removeProperty('visibility');
+            gate.style.removeProperty('display');
+            if (skipBtn) skipBtn.removeAttribute('tabindex');
+          });
+        }
+      }
+
       const orbit = { arrival: 0, travel: 0, hand: 0, note: .94 };
       const register = $('.portrait-register');
       function plotOrbit() { placeOrbit(orbit.note + orbit.arrival + orbit.travel + orbit.hand); }
+      kickOrbitFn = () => {
+        gsap.to(orbit, {
+          hand: orbit.hand + 1,
+          duration: 1.15,
+          ease: 'power3.out',
+          overwrite: 'auto',
+          onUpdate: plotOrbit,
+        });
+      };
+      disposers.push(() => { kickOrbitFn = null; });
       gsap.set(register, { svgOrigin: '305 298', rotation: 0 });
 
       // Cover intro + SVG architectural stroke drawIn + vertical scroll cue loop.
-      const regCircles = $$('circle', register);
       if (!introduced && (!location.hash || location.hash === '#top') && scrollY < cover.offsetHeight) {
         const intro = gsap.timeline({ defaults: { ease: 'power3.out' } });
         intro.from('.name-ink', { yPercent: 105, rotation: 2, transformOrigin: 'left bottom', duration: .68, stagger: .08 }, 0)
           .from('.cover-intro', { y: 16, opacity: 0, duration: .56 }, .14)
           .from('.cover-actions', { y: 14, opacity: 0, duration: .5 }, .22)
           .from(register, { rotation: -45, opacity: .15, duration: .88 }, .04)
-          .from(regCircles, { scale: .92, transformOrigin: '305px 298px', duration: .72, stagger: .08 }, .08)
           .from('.orbit-lean', { scale: .82, rotation: -7, duration: .85 }, 0)
           .from('.photo-lean', { y: 24, opacity: 0, duration: .76 }, .06)
           .from('.location', { rotation: -11, y: 10, opacity: 0, duration: .48 }, .38)
@@ -594,22 +658,32 @@
 
       const cueLine = $('.cover-cue-line');
       const dialTick = $('.portrait-register circle:first-child');
+      const dialArcs = $('.portrait-register circle + circle');
+      const nbAnchor = $('.notebook-band');
       const cueLoop = cueLine
         ? gsap.fromTo(cueLine, { yPercent: -100 }, { yPercent: 200, duration: 1.6, ease: 'power2.inOut', repeat: -1, paused: true })
         : null;
       const dialLoop = dialTick
-        ? gsap.to(dialTick, { rotation: 360, svgOrigin: '305 298', duration: 64, ease: 'none', repeat: -1, paused: true })
+        ? gsap.to(dialTick, { rotation: 360, svgOrigin: '305 298', duration: 32, ease: 'none', repeat: -1, paused: true })
         : null;
-      if (cueLoop || dialLoop) {
-        ScrollTrigger.create({
-          trigger: cover,
-          start: 'top bottom',
-          end: 'bottom top',
+      const arcLoop = dialArcs
+        ? gsap.to(dialArcs, { rotation: -360, svgOrigin: '305 298', duration: 54, ease: 'none', repeat: -1, paused: true })
+        : null;
+      if (cueLoop || dialLoop || arcLoop) {
+        const heroEndY = () => {
+          if (portalTrigger) return portalTrigger.end + (cover?.offsetHeight || window.innerHeight);
+          return nbAnchor ? nbAnchor.getBoundingClientRect().top + window.scrollY : (cover?.offsetHeight || window.innerHeight);
+        };
+        const heroLoopSt = ScrollTrigger.create({
+          start: 0,
+          end: heroEndY,
+          invalidateOnRefresh: true,
           onToggle: (self) => {
-            if (self.isActive) { cueLoop?.play(); dialLoop?.play(); }
-            else { cueLoop?.pause(); dialLoop?.pause(); }
+            if (self.isActive) { cueLoop?.play(); dialLoop?.play(); arcLoop?.play(); }
+            else { cueLoop?.pause(); dialLoop?.pause(); arcLoop?.pause(); }
           },
         });
+        if (heroLoopSt.isActive) { cueLoop?.play(); dialLoop?.play(); arcLoop?.play(); }
       }
 
       // Dynamic blueprint spotlight on Cover hover (`--mx`, `--my`).
@@ -624,15 +698,22 @@
         }, { signal });
       }
 
-      // Cover GPU-only exit parallax (`orbit-depth`, `photo-depth`, `cover-copy`).
+      // Cover GPU-only exit parallax (`orbit-depth`, `photo-depth`, `cover-copy`, subtle orbit sweep).
+      const nbSec = $('.notebook-band');
       const heroScroll = gsap.timeline({
         defaults: { ease: 'none' },
-        scrollTrigger: { trigger: cover, start: 'top top', end: 'bottom top', scrub: true },
+        scrollTrigger: {
+          trigger: nbSec || cover,
+          start: nbSec ? 'top bottom' : 'top top',
+          end: nbSec ? 'top top' : 'bottom top',
+          scrub: true,
+        },
       });
       heroScroll
         .to('.cover-copy', { yPercent: -10, opacity: .68 }, 0)
         .to('.orbit-depth', { yPercent: 20, rotation: 6 }, 0)
-        .to('.photo-depth', { yPercent: 9 }, 0);
+        .to('.photo-depth', { yPercent: 9 }, 0)
+        .to(orbit, { travel: .26, onUpdate: plotOrbit }, 0);
 
       // Top reading progress rule (`scrollProgress`).
       const rule = $('.scroll-progress');
@@ -733,11 +814,22 @@
         });
       }
 
-      // Smart floating header theme (`navTheme`), always accurate across uninterrupted sections.
+      // Smart floating header theme (`navTheme`), accounting cleanly for .cover-portal pin spacer.
       if (mast) {
         const line = () => mast.offsetHeight + 18;
         $$('[data-nav-theme]').forEach((sec) => {
           if (sec === mast) return;
+          if (sec.classList.contains('cover-portal')) {
+            ScrollTrigger.create({
+              start: 0,
+              end: () => Math.max(200, (portalTrigger?.end ?? 0) + (cover?.offsetHeight || window.innerHeight) - line()),
+              invalidateOnRefresh: true,
+              onToggle: (self) => {
+                if (self.isActive) mast.setAttribute('data-nav-theme', sec.dataset.navTheme);
+              },
+            });
+            return;
+          }
           ScrollTrigger.create({
             trigger: sec,
             start: () => `top ${line()}`,
@@ -855,6 +947,11 @@
       toggle.title = enabled ? 'Turn motion off' : 'Turn motion on';
       $('span', toggle).textContent = enabled ? 'Motion: On' : 'Motion: Off';
     }
+    const soundBtn = $('.sound-switch');
+    if (soundBtn) {
+      soundBtn.hidden = false;
+      window.PortfolioSound?.syncUi?.();
+    }
     terrain?.enable(enabled);
     window.PortfolioStamp?.enableMotion?.(enabled);
     const activeTab = $('.stamp-tab[aria-selected="true"]');
@@ -909,6 +1006,9 @@
     choice = active ? 'off' : 'on';
     try { localStorage.setItem('portfolio-motion', choice); } catch {}
     apply();
+  });
+  $('.sound-switch')?.addEventListener('click', () => {
+    window.PortfolioSound?.setEnabled?.(!window.PortfolioSound?.isEnabled?.());
   });
   system.addEventListener('change', () => {
     choice = null;
@@ -1027,6 +1127,13 @@
     indexClosed() { scroller?.start(); },
     lockScroll() { scroller?.stop(); },
     unlockScroll() { scroller?.start(); },
+    kickOrbit() { kickOrbitFn?.(); },
+    scrollToElement(el) {
+      if (!el) return;
+      const y = Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY - 24));
+      if (active && smoothHandle?.scrollTo) smoothHandle.scrollTo(y, { duration: .72 });
+      else window.scrollTo({ top: y, behavior: active ? 'smooth' : 'auto' });
+    },
     scrollToY(y) {
       scroller?.stop?.();
       window.scrollTo(0, y);

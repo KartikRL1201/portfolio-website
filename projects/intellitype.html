@@ -24,6 +24,7 @@
   <script src="../assets/vendor/ScrollTrigger.min.js" defer></script>
   <script src="../assets/vendor/lenis.min.js" defer></script>
   <script src="../assets/motion/transition.js" defer></script>
+  <script src="../assets/motion/sound.js" defer></script>
   <script src="case-study.js" defer></script>
 </head>
 <body class="cs-body" data-case="intellitype">
@@ -147,8 +148,14 @@
             </svg>
           </div>
           <figcaption class="cs-stage-caption">
-            <span>h·e·l·[k/l]·o → <strong>hello</strong></span>
-            <span class="cs-caption-note">2D Gaussian hitbox · 50k Trie beam</span>
+            <span><span data-type-raw>helko</span> → <strong data-type-decoded>hello · 92%</strong></span>
+            <div class="cs-stage-pills" role="group" aria-label="Sample noisy inputs">
+              <button class="cs-stage-btn is-active" type="button" data-typo="helko">helko</button>
+              <button class="cs-stage-btn" type="button" data-typo="tpyo">tpyo</button>
+              <button class="cs-stage-btn" type="button" data-typo="fasyapi">fasyapi</button>
+              <button class="cs-stage-btn" type="button" data-typo="pytohn">pytohn</button>
+              <span class="cs-caption-note cs-type-hint">Type A–Z</span>
+            </div>
           </figcaption>
         </figure>
       </div>

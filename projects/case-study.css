@@ -73,7 +73,7 @@
 .keycap-unit.is-lit rect{fill:#4c1d38;stroke:#facc15;stroke-width:2.2}
 .keycap-unit.is-lit text{fill:#facc15}
 
-/* Pure visual caption dock inside stage footer (no interactive controls) */
+/* Interactive telemetry dock inside stage footer */
 .cs-stage-caption{
   display:flex;
   align-items:center;
@@ -92,6 +92,21 @@
 .cs-caption-sep{color:#64748b}
 .cs-caption-rollback{color:#fda4af;font-weight:600}
 .cs-caption-note{color:#94a3b8}
+.cs-stage-control{display:inline-flex;align-items:center;gap:12px;color:#cbd5e1}
+.cs-rain-range{width:132px;accent-color:var(--yellow);cursor:ew-resize}
+.cs-stage-pills{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cs-stage-btn{
+  min-height:28px;
+  padding:0 11px;
+  border-radius:9999px;
+  border:1px solid #303a54;
+  background:#192033;
+  color:#e2e8f0;
+  font:600 11.5px/1 var(--mono);
+  transition:border-color 150ms var(--ease),background-color 150ms var(--ease),color 150ms var(--ease);
+}
+.cs-stage-btn:hover,.cs-stage-btn.is-active{border-color:var(--yellow);background:#facc15;color:#111520}
+.cs-type-hint{margin-left:4px;font-size:11px;opacity:.75}
 
 /* TerraSentinel SHAP feature driver bars */
 .cs-shap-strip{

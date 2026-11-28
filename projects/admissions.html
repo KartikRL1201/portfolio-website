@@ -24,6 +24,7 @@
   <script src="../assets/vendor/ScrollTrigger.min.js" defer></script>
   <script src="../assets/vendor/lenis.min.js" defer></script>
   <script src="../assets/motion/transition.js" defer></script>
+  <script src="../assets/motion/sound.js" defer></script>
   <script src="case-study.js" defer></script>
 </head>
 <body class="cs-body" data-case="admissions">
@@ -134,8 +135,8 @@
             </svg>
           </div>
           <figcaption class="cs-stage-caption">
-            <span class="cs-caption-seq"><span>Req A · <strong>COMMIT</strong></span><span class="cs-caption-sep" aria-hidden="true">/</span><span>Req B · <span class="cs-caption-rollback">ROLLBACK</span></span></span>
-            <span class="cs-caption-note">MySQL ACID trigger row lock</span>
+            <span class="cs-caption-seq"><span data-race-a>Req A · <strong>COMMIT</strong></span><span class="cs-caption-sep" aria-hidden="true">/</span><span data-race-b>Req B · <span class="cs-caption-rollback">ROLLBACK</span></span></span>
+            <button class="cs-stage-btn" type="button" data-race-fire>Trigger Race</button>
           </figcaption>
         </figure>
       </div>

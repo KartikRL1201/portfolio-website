@@ -24,6 +24,7 @@
   <script src="../assets/vendor/ScrollTrigger.min.js" defer></script>
   <script src="../assets/vendor/lenis.min.js" defer></script>
   <script src="../assets/motion/transition.js" defer></script>
+  <script src="../assets/motion/sound.js" defer></script>
   <script src="../assets/motion/terrain.js" defer></script>
   <script src="case-study.js" defer></script>
 </head>
@@ -85,8 +86,11 @@
             <canvas class="relief" aria-hidden="true" hidden></canvas>
           </div>
           <figcaption class="cs-stage-caption">
-            <span>Rainfall + terrain → <strong>Landslide risk</strong></span>
-            <span class="cs-caption-note">TreeSHAP · 64-slice elevation model</span>
+            <span>Rainfall + terrain → <strong data-rain-risk>Elevated (0.58)</strong></span>
+            <label class="cs-stage-control">
+              <span>Rain <strong data-rain-val>145 mm/hr</strong></span>
+              <input class="cs-rain-range" type="range" min="40" max="260" step="5" value="145" aria-label="Simulate monsoon rainfall intensity in millimeters per hour">
+            </label>
           </figcaption>
           <div class="cs-shap-strip" aria-label="Illustrative SHAP feature emphasis under precipitation scenario">
             <div class="cs-shap-item">

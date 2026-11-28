@@ -219,6 +219,11 @@
     if (kind === 'terrasentinel') {
       const fills = $$('.cs-shap-fill');
       const terrainPlate = $('.terrain-plate');
+      const rainInput = $('.cs-rain-range');
+      const rainVal = $('[data-rain-val]');
+      const rainRisk = $('[data-rain-risk]');
+      let lastRainSound = 0;
+
       if (fills.length) {
         gsap.from(fills, {
           scaleX: 0,
@@ -227,13 +232,42 @@
           ease: 'power3.out',
           scrollTrigger: { trigger: '.cs-shap-strip', start: 'top 95%', once: true },
         });
+        const applyRain = (mm) => {
+          const t = clamp((mm - 40) / 220, 0, 1);
+          const score = (0.24 + t * 0.71).toFixed(2);
+          const grade = t < 0.3 ? 'Low' : t < 0.6 ? 'Elevated' : t < 0.82 ? 'High' : 'Critical';
+          if (rainVal) rainVal.textContent = `${mm} mm/hr`;
+          if (rainRisk) rainRisk.textContent = `${grade} (${score})`;
+          const weights = [
+            clamp(0.28 + t * 0.66, 0.24, 0.96),
+            clamp(0.60 + t * 0.22, 0.24, 0.96),
+            clamp(0.56 - t * 0.14, 0.24, 0.96),
+            clamp(0.45 - t * 0.10, 0.24, 0.96),
+          ];
+          fills.forEach((fill, idx) => {
+            fill.style.transform = `scaleX(${weights[idx].toFixed(3)})`;
+          });
+        };
+        if (rainInput) {
+          rainInput.addEventListener('input', () => {
+            const mm = Number(rainInput.value) || 145;
+            applyRain(mm);
+            const now = performance.now();
+            if (now - lastRainSound > 70) {
+              lastRainSound = now;
+              window.PortfolioSound?.tick?.();
+            }
+          });
+        }
         if (terrainPlate) {
           const baseScales = [0.56, 0.68, 0.54, 0.42];
           terrainPlate.addEventListener('terrain:slice', (e) => {
             const r = e.detail?.ratio ?? 0.5;
+            const rainRatio = rainInput ? clamp((Number(rainInput.value) - 40) / 220, 0, 1) : 0.48;
             fills.forEach((fill, idx) => {
-              const mod = baseScales[idx] + (r - 0.5) * (idx % 2 === 0 ? 0.34 : -0.22);
-              fill.style.transform = `scaleX(${Math.max(0.22, Math.min(0.96, mod)).toFixed(3)})`;
+              const base = idx === 0 ? 0.28 + rainRatio * 0.66 : baseScales[idx];
+              const mod = base + (r - 0.5) * (idx % 2 === 0 ? 0.26 : -0.18);
+              fill.style.transform = `scaleX(${clamp(mod, 0.22, 0.96).toFixed(3)})`;
             });
           });
         }
@@ -247,6 +281,9 @@
       const spaceBeam = beams[2];
       const keyK = $('#keycap-k'), keyL = $('#keycap-l');
       const keysAll = $$('.keycap-unit');
+      const rawOut = $('[data-type-raw]');
+      const decodedOut = $('[data-type-decoded]');
+      const typoButtons = $$('[data-typo]');
       solidBeams.forEach((p) => { const len = p.getTotalLength?.() || 220; gsap.set(p, { strokeDasharray: len, strokeDashoffset: len }); });
       vizTl = gsap.timeline({ repeat: -1, repeatDelay: 1.4, paused: true });
       vizTl
@@ -265,8 +302,102 @@
 
       const centers = [[120, 112], [325, 162], [472, 196], [576, 196], [765, 124], [410, 272]];
       const facesAll = keysAll.map((el) => $('.keycap-face', el) || el);
-      const captionWord = $('.cs-stage-caption strong', stage);
       const svgEl = $('.cs-stage-svg', stage);
+
+      const VOCAB = [
+        'hello', 'help', 'hero', 'typo', 'type', 'fastapi', 'python', 'backend',
+        'trie', 'beam', 'search', 'kernel', 'model', 'graph', 'stack', 'trees',
+        'mysql', 'linux', 'cloud', 'docker', 'vector', 'cache', 'score', 'decode',
+      ];
+      const QWERTY = {};
+      ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].forEach((row, ry) => {
+        [...row].forEach((ch, rx) => { QWERTY[ch] = [rx + ry * 0.45, ry]; });
+      });
+
+      function spatialCost(a, b) {
+        const len = Math.max(a.length, b.length) || 1;
+        let cost = Math.abs(a.length - b.length) * 1.35;
+        const m = Math.min(a.length, b.length);
+        for (let i = 0; i < m; i++) {
+          const ca = a[i];
+          const cb = b[i];
+          if (ca === cb) continue;
+          if (i + 1 < m && a[i] === b[i + 1] && a[i + 1] === b[i]) {
+            cost += 0.45;
+            i += 1;
+            continue;
+          }
+          const pa = QWERTY[ca];
+          const pb = QWERTY[cb];
+          cost += pa && pb ? Math.min(1.6, Math.hypot(pa[0] - pb[0], pa[1] - pb[1]) * 0.85) : 1.5;
+        }
+        return cost / len;
+      }
+
+      function decodeSample(raw) {
+        const clean = raw.toLowerCase().replace(/[^a-z]/g, '');
+        if (!clean) return { word: 'hello', conf: 92 };
+        let best = VOCAB[0];
+        let bestScore = Infinity;
+        VOCAB.forEach((cand) => {
+          const s = spatialCost(clean, cand);
+          if (s < bestScore) { bestScore = s; best = cand; }
+        });
+        const conf = Math.round(clamp((1 - bestScore * 0.55) * 98, 54, 99));
+        return { word: best, conf };
+      }
+
+      let typed = '';
+      function applyDecode(inputText, activeButton = null) {
+        vizTl.pause();
+        const raw = inputText || 'helko';
+        const { word, conf } = decodeSample(raw);
+        if (rawOut) rawOut.textContent = raw;
+        if (decodedOut) decodedOut.textContent = `${word} · ${conf}%`;
+        typoButtons.forEach((b) => b.classList.toggle('is-active', b === activeButton));
+
+        const pickIdx = clamp(Math.floor(((raw.charCodeAt(raw.length - 1) || 104) % 5)), 0, 4);
+        const [cx, cy] = centers[pickIdx];
+        keysAll.forEach((el, idx) => {
+          const lit = idx === pickIdx || idx === (pickIdx + 1) % 5;
+          el.classList.toggle('is-lit', lit);
+          if (lit) gsap.fromTo(facesAll[idx], { y: 0 }, { y: 5, duration: .09, yoyo: true, repeat: 1, ease: 'power2.inOut', overwrite: 'auto' });
+        });
+        gsap.to(blob, { attr: { cx, cy, r: 58 }, duration: .25, ease: 'power2.out', overwrite: 'auto' });
+        gsap.to(beams, { opacity: .94, duration: .2 });
+      }
+
+      typoButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          typed = btn.dataset.typo || '';
+          window.PortfolioSound?.thock?.();
+          applyDecode(typed, btn);
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const t = e.target?.tagName;
+        if (t === 'INPUT' || t === 'TEXTAREA') return;
+        if (e.key === 'Backspace') {
+          typed = typed.slice(0, -1);
+          window.PortfolioSound?.thock?.();
+          applyDecode(typed || 'helko');
+        } else if (/^[a-zA-Z]$/.test(e.key)) {
+          typed = (typed + e.key.toLowerCase()).slice(-12);
+          window.PortfolioSound?.thock?.();
+          applyDecode(typed);
+        } else if (e.key === ' ' && typed) {
+          e.preventDefault();
+          const { word } = decodeSample(typed);
+          typed = '';
+          window.PortfolioSound?.ping?.();
+          if (rawOut) rawOut.textContent = word;
+          if (decodedOut) decodedOut.textContent = `${word} · locked`;
+          gsap.fromTo(facesAll[5], { y: 0 }, { y: 6, duration: .1, yoyo: true, repeat: 1 });
+        }
+      });
+
       if (svgEl) {
         svgEl.style.cursor = 'crosshair';
         svgEl.addEventListener('pointermove', (e) => {
@@ -287,8 +418,9 @@
             el.classList.toggle('is-lit', near);
             gsap.set(facesAll[idx], { y: near ? 4 : 0 });
           });
-          if (captionWord) {
-            captionWord.textContent = closestIdx === 2 && closestDist < 95 ? 'helko?' : 'hello';
+          if (!typed && rawOut && decodedOut) {
+            rawOut.textContent = closestIdx === 2 && closestDist < 95 ? 'helko' : 'hello';
+            decodedOut.textContent = 'hello · 92%';
           }
           gsap.to(beams, { opacity: .92, duration: .2 });
         });
@@ -296,21 +428,29 @@
       keysAll.forEach((kEl, i) => {
         kEl.style.cursor = 'pointer';
         const face = facesAll[i];
+        const letters = ['h', 'e', 'k', 'l', 'o'];
         const focusKey = () => {
           vizTl.pause();
-          const [cx, cy] = centers[i] || [525, 196];
+          window.PortfolioSound?.thock?.();
+          if (i < letters.length) {
+            typed = (typed + letters[i]).slice(-10);
+            applyDecode(typed);
+            return;
+          }
           keysAll.forEach((el) => el.classList.toggle('is-lit', el === kEl));
           gsap.fromTo(face, { y: 0 }, { y: 5, duration: .1, yoyo: true, repeat: 1, ease: 'power2.inOut', overwrite: 'auto' });
-          gsap.to(blob, { attr: { cx, cy, r: 56 }, duration: .32, ease: 'power2.out' });
-          if (captionWord) captionWord.textContent = i === 2 ? 'helko?' : 'hello';
+          gsap.to(blob, { attr: { cx: centers[i][0], cy: centers[i][1], r: 56 }, duration: .32, ease: 'power2.out' });
           gsap.to(beams, { opacity: .9, duration: .25 });
         };
         kEl.addEventListener('click', focusKey);
       });
       stage.addEventListener('pointerleave', () => {
         gsap.to(facesAll, { y: 0, duration: .24, ease: 'power2.out', clearProps: 'y' });
-        if (captionWord) captionWord.textContent = 'hello';
-        vizTl.resume();
+        if (!typed) {
+          if (rawOut) rawOut.textContent = 'helko';
+          if (decodedOut) decodedOut.textContent = 'hello · 92%';
+          vizTl.resume();
+        }
       });
     }
 
@@ -319,6 +459,11 @@
       const pktB = $('#race-pkt-b');
       const lockBadge = $('#mysql-lock-badge');
       const seats = $('[data-race-seats]');
+      const fireBtn = $('[data-race-fire]');
+      const outA = $('[data-race-a]');
+      const outB = $('[data-race-b]');
+      let aWins = true;
+
       vizTl = gsap.timeline({ repeat: -1, repeatDelay: 1.5, paused: true });
       vizTl
         .call(() => { if (seats) seats.textContent = '1 seat'; }, [], 0)
@@ -327,6 +472,31 @@
         .to(pktA, { x: 455, duration: .55, ease: 'power3.out' }, .7)
         .call(() => { if (seats) seats.textContent = '0 seats'; }, [], 1.2)
         .to(pktB, { x: 74, opacity: .55, duration: .42, ease: 'power2.inOut' }, .75);
+
+      function triggerManualRace() {
+        vizTl.pause();
+        const winnerPkt = aWins ? pktA : pktB;
+        const loserPkt = aWins ? pktB : pktA;
+        if (seats) seats.textContent = '1 seat';
+        window.PortfolioSound?.tick?.();
+
+        const race = gsap.timeline({
+          onComplete: () => { aWins = !aWins; },
+        });
+        race
+          .fromTo([pktA, pktB], { x: 0, opacity: 1 }, { x: 148, duration: .34, stagger: aWins ? .04 : -.04, ease: 'power2.out' }, 0)
+          .to(lockBadge, { scale: 1.08, duration: .14, yoyo: true, repeat: 1, transformOrigin: 'center' }, .34)
+          .call(() => {
+            window.PortfolioSound?.stamp?.();
+            if (seats) seats.textContent = '0 seats';
+            if (outA) outA.innerHTML = aWins ? 'Req A · <strong>COMMIT 201</strong>' : 'Req A · <span class="cs-caption-rollback">409 CONFLICT</span>';
+            if (outB) outB.innerHTML = aWins ? 'Req B · <span class="cs-caption-rollback">409 CONFLICT</span>' : 'Req B · <strong>COMMIT 201</strong>';
+          }, [], .48)
+          .to(winnerPkt, { x: 455, duration: .42, ease: 'power3.out' }, .48)
+          .to(loserPkt, { x: 54, opacity: .45, duration: .36, ease: 'power2.inOut' }, .50);
+      }
+
+      fireBtn?.addEventListener('click', triggerManualRace);
 
       const triggerEl = $('.cs-stage-svg', stage);
       if (triggerEl) {
@@ -339,7 +509,7 @@
           vizTl.pause().progress(p);
         });
         triggerEl.addEventListener('pointerleave', () => vizTl.play());
-        triggerEl.addEventListener('click', () => vizTl.restart());
+        triggerEl.addEventListener('click', triggerManualRace);
       }
     }
 
