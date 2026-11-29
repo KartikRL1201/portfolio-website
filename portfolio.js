@@ -214,6 +214,7 @@ if (notebookSpread && stampTabs.length && notebookSheets.length) {
     });
     window.PortfolioMotion?.moveStampTab?.(stampTabs[idx]);
     if (syncStamp) stampInstance?.select(idx, true);
+    window.PortfolioNotebookFX?.onSelect?.(idx);
     if (prev !== idx) {
       if (!fromScroll) window.PortfolioSound?.tick?.();
       window.PortfolioMotion?.swapNotebookSheet?.(notebookSheets[prev], notebookSheets[idx]);
@@ -247,6 +248,9 @@ if (notebookSpread && stampTabs.length && notebookSheets.length) {
     onSelect(idx) {
       manualLockUntil = performance.now() + 1100;
       selectNotebook(idx, { syncStamp: false });
+    },
+    onTelemetry(info) {
+      window.PortfolioNotebookFX?.onTelemetry?.(info);
     },
   });
   window.PortfolioStamp = stampInstance;
