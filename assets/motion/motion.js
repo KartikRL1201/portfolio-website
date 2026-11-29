@@ -818,7 +818,7 @@
       if (mast) {
         const line = () => mast.offsetHeight + 18;
         $$('[data-nav-theme]').forEach((sec) => {
-          if (sec === mast) return;
+          if (sec === mast || sec.classList.contains('site-footer')) return;
           if (sec.classList.contains('cover-portal')) {
             ScrollTrigger.create({
               start: 0,
@@ -830,10 +830,11 @@
             });
             return;
           }
+          const isContact = sec.classList.contains('contact-band');
           ScrollTrigger.create({
             trigger: sec,
             start: () => `top ${line()}`,
-            end: () => `bottom ${line()}`,
+            end: () => (isContact ? 'max' : `bottom ${line()}`),
             onToggle: (self) => {
               if (self.isActive) mast.setAttribute('data-nav-theme', sec.dataset.navTheme);
             },

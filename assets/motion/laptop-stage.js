@@ -1,7 +1,7 @@
 // Procedural "KL Precision Workstation" 3D intro stage powered by vendored KLThree.
-// Draws the crisp high-DPI Hero CanvasTexture snapshot (including Kartik cutout,
-// plot geometry, typography, and CTAs) ONCE on load/font-ready and drives scroll
-// zoom + hinge articulation strictly through lightweight GPU matrix/uniform updates.
+// Uses power-of-two non-mipmapped LinearFilter CanvasTexture (immune to Linux/Mesa
+// sRGB NPOT mipmap black-texture bugs), renders exact Hero artwork + cutout once on
+// load/font-ready, and runs a smooth scroll/visibility-gated ambient float loop.
 (() => {
   const BASE_W = 2.94;
   const BASE_D = 1.98;
@@ -67,10 +67,14 @@
   }
 
   function drawHeroScreen(canvas, { plotImg, cutoutImg } = {}) {
-    const w = canvas.width;
-    const h = canvas.height;
     const g = canvas.getContext('2d');
     if (!g) return;
+
+    // Virtual 1280x776 Hero coordinate space mapped onto safe 1024x512 POT backing canvas
+    const w = 1280;
+    const h = 776;
+    g.save();
+    g.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
 
     // 1. Exact Cobalt Hero background (#244fe4) & ambient warm glow
     g.fillStyle = '#244fe4';
@@ -82,27 +86,34 @@
     g.fillStyle = spot;
     g.fillRect(0, 0, w, h);
 
-    // Proportions mirror .wrap grid at 1360x820 desktop
     const padX = w * 0.052;
     const rightCx = w * 0.725;
     const rightCy = h * 0.52;
-
-    // 2. Right Portrait composition: SVG plot -> orbital arc -> photo cutout -> Bengaluru pill
     const portraitH = h * 0.68;
-    if (plotImg && plotImg.complete && plotImg.naturalWidth) {
-      const ph = portraitH * 1.08;
-      const pw = ph * (600 / 540);
-      g.drawImage(plotImg, rightCx - pw * 0.5, rightCy - ph * 0.5, pw, ph);
-    }
-
-    // Concentric dashed register + yellow orbit bead matching .orbit-signal
     const oScale = (portraitH * 1.12) / 540;
     const ox = rightCx + (305 - 300) * oScale;
     const oy = rightCy + (298 - 270) * oScale;
+
+    // Always draw crisp yellow disc natively in 2D canvas as bedrock beneath SVG plot
+    g.fillStyle = '#facc15';
+    g.beginPath();
+    g.arc(ox, oy, 186 * oScale, 0, Math.PI * 2);
+    g.fill();
+
+    // Overlay SVG plot if available (safe across SVG privacy modes)
+    try {
+      if (plotImg && plotImg.complete && plotImg.naturalWidth > 0) {
+        const ph = portraitH * 1.08;
+        const pw = ph * (600 / 540);
+        g.drawImage(plotImg, rightCx - pw * 0.5, rightCy - ph * 0.5, pw, ph);
+      }
+    } catch {}
+
+    // Concentric dashed register + yellow orbit bead matching .orbit-signal
     g.save();
     g.translate(ox, oy);
     g.scale(oScale, oScale);
-    g.strokeStyle = 'rgba(255, 244, 204, 0.82)';
+    g.strokeStyle = 'rgba(255, 244, 204, 0.85)';
     g.lineWidth = 4;
     g.setLineDash([1.2, 11.4]);
     g.beginPath();
@@ -146,11 +157,14 @@
     g.restore();
     g.restore();
 
-    if (cutoutImg && cutoutImg.complete && cutoutImg.naturalWidth) {
-      const ch = portraitH * 0.98;
-      const cw = ch * (422 / 571);
-      g.drawImage(cutoutImg, rightCx - cw * 0.52, rightCy - portraitH * 0.48, cw, ch);
-    }
+    // Kartik portrait cutout
+    try {
+      if (cutoutImg && cutoutImg.complete && cutoutImg.naturalWidth > 0) {
+        const ch = portraitH * 0.98;
+        const cw = ch * (422 / 571);
+        g.drawImage(cutoutImg, rightCx - cw * 0.52, rightCy - portraitH * 0.48, cw, ch);
+      }
+    } catch {}
 
     // Floating white location pill
     g.save();
@@ -201,6 +215,8 @@
     g.font = '600 14.5px "Onest", system-ui, sans-serif';
     g.fillText('Download CV  ↓', padX + 234, btnY + 24);
     g.fillRect(padX + 234, btnY + 35, 114, 1.5);
+
+    g.restore();
   }
 
   function keycapRectShape(T, x, y, w, h) {
@@ -272,7 +288,6 @@
       return null;
     }
 
-    // Opaque compositor surface + 1x backing resolution skips expensive alpha readback
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -302,7 +317,7 @@
     const bezelMat = new T.MeshStandardMaterial({ color: 0x090c13, roughness: 0.22, metalness: 0.35 });
     const disposables = [shellMat, trimMat, wellMat, keyMat, escMat, klKeyMat, padMat, bezelMat];
 
-    // 1. Machined lower unibody chassis (single crisp chamfer segment for low vertex overhead)
+    // 1. Machined lower unibody chassis
     const baseShape = roundedRectShape(T, -BASE_W * 0.5, -BASE_D * 0.5, BASE_W, BASE_D, 0.11);
     const baseGeo = new T.ExtrudeGeometry(baseShape, {
       depth: BASE_H - 0.014,
@@ -317,7 +332,7 @@
     root.add(baseMesh);
     disposables.push(baseGeo);
 
-    // 2. Recessed keyboard cavity & 62 physical chamfered keycaps in 3 batched draw calls
+    // 2. Recessed keyboard cavity & 62 physical chamfered keycaps
     const { keyShapes, escShapes, klShapes, wellW, wellD } = buildKeyboardDeckShapes(T);
     const wellShape = roundedRectShape(T, -wellW * 0.5 - 0.04, -0.18, wellW + 0.08, wellD + 0.02, 0.04);
     const wellGeo = new T.ExtrudeGeometry(wellShape, { depth: 0.012, bevelEnabled: false, curveSegments: 3 });
@@ -410,30 +425,34 @@
     lidPivot.add(bezelMesh);
     disposables.push(bezelGeo);
 
-    // Static Hero Screen CanvasTexture (uploaded ONLY when fonts/images settle — NEVER inside scroll loop!)
+    // Strict Power-of-Two (1024x512) non-mipmapped LinearFilter texture avoids Linux/Mesa SRGB black-texture bug
     const screenCanvas = document.createElement('canvas');
-    screenCanvas.width = 1280;
-    screenCanvas.height = 776;
+    screenCanvas.width = 1024;
+    screenCanvas.height = 512;
     const screenTex = new T.CanvasTexture(screenCanvas);
+    screenTex.generateMipmaps = false;
+    screenTex.minFilter = 1006; // LinearFilter
+    screenTex.magFilter = 1006; // LinearFilter
+    screenTex.wrapS = 1001;     // ClampToEdgeWrapping
+    screenTex.wrapT = 1001;     // ClampToEdgeWrapping
     screenTex.colorSpace = T.SRGBColorSpace;
+
     const screenMat = new T.MeshBasicMaterial({ map: screenTex, toneMapped: false, color: 0xffffff });
     const screenGeo = new T.PlaneGeometry(SCR_W, SCR_H);
     const screenMesh = new T.Mesh(screenGeo, screenMat);
-    screenMesh.position.set(0, SCR_CY, 0.008);
+    screenMesh.position.set(0, SCR_CY, 0.015);
     lidPivot.add(screenMesh);
     disposables.push(screenGeo, screenMat, screenTex);
 
-    const assets = { plotImg: new Image(), cutoutImg: new Image() };
+    const domCutout = document.querySelector('.portrait .cutout');
+    const domPlot = document.querySelector('.portrait .plot');
+    const assets = {
+      plotImg: domPlot || new Image(),
+      cutoutImg: domCutout || new Image(),
+    };
     const state = { progress: 0, hoverX: 0, hoverY: 0, active: true, disposed: false };
-    let drawRaf = 0;
-
-    function scheduleRender() {
-      if (state.disposed || !state.active || drawRaf) return;
-      drawRaf = requestAnimationFrame(() => {
-        drawRaf = 0;
-        renderFrame();
-      });
-    }
+    const startClock = performance.now();
+    let idleRaf = 0;
 
     function rebuildScreenTexture() {
       if (state.disposed) return;
@@ -442,10 +461,10 @@
       renderFrame();
     }
 
-    assets.plotImg.onload = rebuildScreenTexture;
-    assets.cutoutImg.onload = rebuildScreenTexture;
-    assets.plotImg.src = 'assets/portrait-plot.svg';
-    assets.cutoutImg.src = 'assets/kartik-cutout.webp';
+    if (!assets.plotImg.src) assets.plotImg.src = 'assets/portrait-plot.svg';
+    if (!assets.cutoutImg.src) assets.cutoutImg.src = 'assets/kartik-cutout.webp';
+    assets.plotImg.addEventListener('load', rebuildScreenTexture);
+    assets.cutoutImg.addEventListener('load', rebuildScreenTexture);
     assets.plotImg.decode?.().then(rebuildScreenTexture).catch(() => {});
     assets.cutoutImg.decode?.().then(rebuildScreenTexture).catch(() => {});
     drawHeroScreen(screenCanvas, assets);
@@ -477,21 +496,18 @@
     function renderFrame() {
       if (state.disposed || !state.active) return;
       const p = clamp(state.progress, 0, 1);
+      const tNow = (performance.now() - startClock) * 0.001;
 
       let lidRx;
       if (p < 0.44) {
         const t = easeInOut(p / 0.44);
-        lidRx = 1.02 + (-0.18 - 1.02) * t;
+        lidRx = 0.96 + (-0.18 - 0.96) * t;
       } else {
         const t = easeInOut(clamp((p - 0.44) / 0.42, 0, 1));
         lidRx = -0.18 * (1 - t);
       }
       lidPivot.rotation.x = lidRx;
       if (crest) crest.group.visible = p < 0.34;
-
-      // Keep exact vibrant Hero visuals bright from frame 1 (0 black-screen gap while opening!)
-      const b = clamp(0.88 + (p / 0.36) * 0.12, 0.88, 1);
-      screenMat.color.setRGB(b, b, b);
 
       const fovRad = (camera.fov * Math.PI) / 180;
       const exactDistH = (SCR_H * 0.5) / Math.tan(fovRad * 0.5);
@@ -500,34 +516,71 @@
 
       const aimMid = easeOut(clamp(p / 0.46, 0, 1));
       const zoomT = easeInOut(clamp((p - 0.40) / 0.52, 0, 1));
-      const hoverFade = clamp(1 - (p - 0.28) / 0.35, 0, 1);
+      const hoverFade = clamp(1 - (p - 0.24) / 0.36, 0, 1);
+      const idleFade = clamp(1 - (p - 0.14) / 0.44, 0, 1);
 
-      const startPos = [0.68, 1.44, 3.84];
+      // Gentle ambient diagonal float & tilt even when visitor does not move pointer
+      const driftX = Math.sin(tNow * 0.68) * 0.085 * idleFade;
+      const driftY = Math.cos(tNow * 0.92) * 0.052 * idleFade;
+      const driftRotY = Math.sin(tNow * 0.58) * 0.105 * idleFade;
+      const driftRotX = Math.cos(tNow * 0.80) * 0.042 * idleFade;
+      const driftRotZ = Math.sin(tNow * 0.50) * 0.022 * idleFade;
+
+      root.position.set(driftX, driftY, 0);
+      root.rotation.set(
+        driftRotX + state.hoverY * -0.045 * hoverFade,
+        driftRotY + state.hoverX * 0.14 * hoverFade,
+        driftRotZ
+      );
+
+      const startPos = [0.68, 1.42, 3.84];
       const midPos = [-0.08, 1.24, 2.86];
-      const endPos = [0, BASE_H + 0.008 + SCR_CY, HINGE_Z + 0.008 + fillDist];
+      const endPos = [0, BASE_H + 0.008 + SCR_CY, HINGE_Z + 0.015 + fillDist];
 
       let cx = startPos[0] + (midPos[0] - startPos[0]) * aimMid;
       let cy = startPos[1] + (midPos[1] - startPos[1]) * aimMid;
       let cz = startPos[2] + (midPos[2] - startPos[2]) * aimMid;
 
-      cx = cx + (endPos[0] - cx) * zoomT + state.hoverX * 0.32 * hoverFade;
-      cy = cy + (endPos[1] - cy) * zoomT + state.hoverY * 0.16 * hoverFade;
+      cx = cx + (endPos[0] - cx) * zoomT + state.hoverX * 0.28 * hoverFade;
+      cy = cy + (endPos[1] - cy) * zoomT + state.hoverY * 0.14 * hoverFade;
       cz = cz + (endPos[2] - cz) * zoomT;
 
-      const targetStart = [0, 0.34, -0.05];
-      const targetEnd = [0, BASE_H + 0.008 + SCR_CY, HINGE_Z + 0.008];
+      const targetStart = [0, 0.36, -0.05];
+      const targetEnd = [0, BASE_H + 0.008 + SCR_CY, HINGE_Z + 0.015];
       const aimT = clamp(p / 0.72, 0, 1);
       const tx = targetStart[0] + (targetEnd[0] - targetStart[0]) * aimT;
       const ty = targetStart[1] + (targetEnd[1] - targetStart[1]) * aimT;
       const tz = targetStart[2] + (targetEnd[2] - targetStart[2]) * aimT;
 
-      root.rotation.y = state.hoverX * 0.14 * hoverFade;
       camera.position.set(cx, cy, cz);
       camera.lookAt(tx, ty, tz);
 
       keyLight.position.x = 2.8 - p * 1.4;
       renderer.render(scene, camera);
     }
+
+    function loopIdle() {
+      idleRaf = 0;
+      if (state.disposed || !state.active || document.hidden || state.progress >= 0.96) return;
+      renderFrame();
+      idleRaf = requestAnimationFrame(loopIdle);
+    }
+
+    function ensureIdleLoop() {
+      if (!idleRaf && !state.disposed && state.active && !document.hidden && state.progress < 0.96) {
+        idleRaf = requestAnimationFrame(loopIdle);
+      }
+    }
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(idleRaf);
+        idleRaf = 0;
+      } else {
+        ensureIdleLoop();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     const ro = new ResizeObserver(resize);
     ro.observe(stage);
@@ -538,36 +591,47 @@
       if (!r.width || !r.height) return;
       state.hoverX = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
       state.hoverY = clamp(-(((e.clientY - r.top) / r.height) * 2 - 1), -1, 1);
-      scheduleRender();
     };
 
     const onPointerLeave = () => {
       state.hoverX = 0;
       state.hoverY = 0;
-      scheduleRender();
     };
 
     stage.addEventListener('pointermove', onPointerMove);
     stage.addEventListener('pointerleave', onPointerLeave);
     document.fonts?.ready?.then(rebuildScreenTexture);
     resize();
+    ensureIdleLoop();
 
     return {
       setProgress(p) {
-        if (Math.abs(p - state.progress) < 0.0005 && drawRaf) return;
         state.progress = p;
-        scheduleRender();
+        if (p < 0.96) {
+          ensureIdleLoop();
+        } else {
+          renderFrame();
+        }
       },
       setActive(on) {
         state.active = Boolean(on);
-        if (state.active) renderFrame();
+        if (state.active) {
+          renderFrame();
+          ensureIdleLoop();
+        } else {
+          cancelAnimationFrame(idleRaf);
+          idleRaf = 0;
+        }
       },
       dispose() {
         state.disposed = true;
-        cancelAnimationFrame(drawRaf);
+        cancelAnimationFrame(idleRaf);
+        document.removeEventListener('visibilitychange', onVisibilityChange);
         ro.disconnect();
         stage.removeEventListener('pointermove', onPointerMove);
         stage.removeEventListener('pointerleave', onPointerLeave);
+        assets.plotImg.removeEventListener('load', rebuildScreenTexture);
+        assets.cutoutImg.removeEventListener('load', rebuildScreenTexture);
         disposables.forEach((d) => d?.dispose?.());
         renderer?.dispose?.();
       },
