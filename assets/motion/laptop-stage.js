@@ -2,26 +2,20 @@
 // Instead of baking a blurry static canvas texture, projects the ACTUAL live `.cover`
 // DOM section (spinning dials, live fonts, full-res cutout, pointer spotlight) directly
 // onto the 3D laptop bezel corners via exact 4-point planar homography (`matrix3d`),
-// while dynamically matching the laptop's screen aspect ratio to any desktop viewport.
+// with a landscape display and a camera aperture that fits the visitor's viewport.
 (() => {
   const BASE_H = 0.088;
+  const BASE_FOV = 34;
+  const screenUV = [[0, 0], [1, 0], [1, 1], [0, 1]];
 
   const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
   const easeOut = (t) => 1 - Math.pow(1 - t, 3);
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   const fmt = (n) => (Math.abs(n) < 1e-9 ? '0' : Number(n.toFixed(7)).toString());
 
-  function computeDims(coverAspect) {
-    const aspect = clamp(coverAspect || 16 / 10, 1.08, 2.35);
-    let scrW;
-    let scrH;
-    if (aspect >= 1.45) {
-      scrH = 1.66;
-      scrW = scrH * aspect;
-    } else {
-      scrW = 2.407;
-      scrH = scrW / aspect;
-    }
+  function computeDims(aspect) {
+    const scrH = 1.66;
+    const scrW = scrH * aspect;
     const lidW = scrW + 0.18;
     const lidH = scrH + 0.22;
     const scrCy = 0.13 + scrH * 0.5;
@@ -166,6 +160,7 @@
     const portalEl = stage?.parentElement || stage;
     const targetCover = coverEl || portalEl?.querySelector?.('.cover') || document.querySelector('.cover');
     if (!stage || !canvas || !targetCover || !T) return null;
+    const coverGrid = targetCover.querySelector('.cover-grid');
 
     let renderer = null;
     try {
@@ -187,7 +182,7 @@
 
     const scene = new T.Scene();
     scene.background = new T.Color(0x131a30);
-    const camera = new T.PerspectiveCamera(34, 16 / 9, 0.08, 30);
+    const camera = new T.PerspectiveCamera(BASE_FOV, 16 / 9, 0.08, 30);
 
     const hemi = new T.HemisphereLight(0xf8fafc, 0x1e3268, 1.65);
     const keyLight = new T.DirectionalLight(0xfffdf5, 2.3);
@@ -207,7 +202,7 @@
     const klKeyMat = new T.MeshStandardMaterial({ color: 0x244fe4, roughness: 0.28, metalness: 0.24 });
     const padMat = new T.MeshStandardMaterial({ color: 0x141926, roughness: 0.18, metalness: 0.42 });
     const bezelMat = new T.MeshStandardMaterial({ color: 0x090c13, roughness: 0.22, metalness: 0.35 });
-    const cavityMat = new T.MeshBasicMaterial({ color: 0x090e1c, toneMapped: false });
+    const cavityMat = new T.MeshBasicMaterial({ color: getComputedStyle(targetCover).backgroundColor, toneMapped: false });
     const shadowTex = window.KLStampFactory?.makeContactShadowTexture?.(T) || null;
     const baseDisposables = [
       shellMat,
@@ -226,7 +221,6 @@
     let lidPivot = null;
     let crest = null;
     let dims = null;
-    let screenCornersLocal = [];
     const projVec = new T.Vector3();
 
     function disposeChassis() {
@@ -351,32 +345,23 @@
       lidPivot.add(bezelMesh);
       chassisDisposables.push(bezelGeo);
 
-      // Dark backing cavity behind the live DOM screen cutout
-      const cavityGeo = new T.PlaneGeometry(scrW + 0.02, scrH + 0.02);
+      // Continue the live cover's cobalt to the bezel outside the portrait viewport.
+      const cavityGeo = new T.PlaneGeometry(scrW, scrH);
       const cavityMesh = new T.Mesh(cavityGeo, cavityMat);
       cavityMesh.position.set(0, scrCy, 0.011);
       lidPivot.add(cavityMesh);
       chassisDisposables.push(cavityGeo);
-
-      // Exact inner display plane corners in lidPivot local space (TL, TR, BR, BL)
-      screenCornersLocal = [
-        new T.Vector3(-scrW * 0.5, scrCy + scrH * 0.5, 0.015),
-        new T.Vector3(scrW * 0.5, scrCy + scrH * 0.5, 0.015),
-        new T.Vector3(scrW * 0.5, scrCy - scrH * 0.5, 0.015),
-        new T.Vector3(-scrW * 0.5, scrCy - scrH * 0.5, 0.015),
-      ];
     }
 
     const state = { progress: 0, hoverX: 0, hoverY: 0, active: true, disposed: false, revealed: false };
     const startClock = performance.now();
     let idleRaf = 0;
-    let lastW = 0;
-    let lastH = 0;
-    let lastCoverW = 0;
-    let lastCoverH = 0;
+    let stageW, stageH, coverW, coverH;
+    let contentCenter, contentHeight;
 
     function clearCoverTransform() {
       targetCover.style.transform = '';
+      targetCover.style.clipPath = '';
       targetCover.style.borderRadius = '';
       targetCover.style.boxShadow = '';
       targetCover.style.willChange = '';
@@ -384,28 +369,22 @@
 
     function resize() {
       if (state.disposed) return;
-      const stageRect = stage.getBoundingClientRect();
-      const coverRect = targetCover.getBoundingClientRect();
-      const rawW = Math.max(240, Math.round(stageRect.width));
-      const rawH = Math.max(200, Math.round(stageRect.height));
-      const coverW = Math.max(240, Math.round(targetCover.offsetWidth || coverRect.width || rawW));
-      const coverH = Math.max(200, Math.round(targetCover.offsetHeight || coverRect.height || rawH));
-      const capScale = Math.min(1, 1280 / rawW);
-      const w = Math.round(rawW * capScale);
-      const h = Math.round(rawH * capScale);
-
-      const newAspect = coverW / coverH;
-      if (!dims || Math.abs(newAspect - dims.aspect) > 0.012) {
-        buildChassis(newAspect);
-      }
-
-      if (w !== lastW || h !== lastH || coverW !== lastCoverW || coverH !== lastCoverH) {
-        lastW = w;
-        lastH = h;
-        lastCoverW = coverW;
-        lastCoverH = coverH;
-        renderer.setSize(w, h, false);
-        camera.aspect = rawW / rawH;
+      const w = stage.clientWidth, h = stage.clientHeight;
+      if (!w || !h) return;
+      coverW = targetCover.offsetWidth;
+      coverH = targetCover.offsetHeight;
+      contentHeight = coverGrid?.offsetHeight || h;
+      contentCenter = (coverGrid?.offsetTop || 0) + contentHeight / 2;
+      if (w !== stageW || h !== stageH) {
+        stageW = w;
+        stageH = h;
+        camera.aspect = w / h;
+        const aspect = clamp(camera.aspect, 1.5, 2.35);
+        if (!dims || Math.abs(aspect - dims.aspect) > 0.012) buildChassis(aspect);
+        // Preserve the opening shot's horizontal field of view on a tall phone.
+        camera.fov = 360 / Math.PI * Math.atan(Math.tan(BASE_FOV * Math.PI / 360) * Math.max(1, aspect / camera.aspect));
+        const cap = Math.min(1, 1280 / Math.max(w, h));
+        renderer.setSize(Math.round(w * cap), Math.round(h * cap), false);
         camera.updateProjectionMatrix();
       }
       renderFrame();
@@ -427,10 +406,6 @@
       if (!state.active) return;
 
       const tNow = (performance.now() - startClock) * 0.001;
-      const stageW = Math.max(240, stage.clientWidth || lastW || 1280);
-      const stageH = Math.max(200, stage.clientHeight || lastH || 800);
-      const coverW = Math.max(240, targetCover.offsetWidth || lastCoverW || stageW);
-      const coverH = Math.max(200, targetCover.offsetHeight || lastCoverH || stageH);
 
       // Hinge opens ~54 deg -> 98 deg -> 90 deg perpendicular square
       let lidRx;
@@ -449,7 +424,7 @@
       const hHalfTan = vHalfTan * camera.aspect;
       const exactDistH = (dims.scrH * 0.5) / vHalfTan;
       const exactDistW = (dims.scrW * 0.5) / hHalfTan;
-      const fillDist = Math.max(exactDistH, exactDistW);
+      const fillDist = Math.min(exactDistH, exactDistW);
 
       // Frame full workstation chassis + lid safely below floating masthead and above HUD
       const fitDistW = (dims.lidW * 0.68) / hHalfTan;
@@ -504,8 +479,16 @@
       root.updateMatrixWorld(true);
       renderer.render(scene, camera);
 
-      const quad = screenCornersLocal.map((localCorner) => {
-        projVec.copy(localCorner).applyMatrix4(lidPivot.matrixWorld).project(camera);
+      // One uniform scale keeps type and portrait in proportion. Initially crop to
+      // the physical bezel; by the end, the visible stage maps 1:1 to the real page.
+      const sx = dims.scrW / stageW, sy = dims.scrH / stageH;
+      const portrait = stageW < stageH;
+      const initialScale = portrait ? Math.min(sx, dims.scrH / (contentHeight + 24)) : Math.max(sx, sy);
+      const scale = initialScale + (Math.min(sx, sy) - initialScale) * zoomT;
+      const centerY = portrait ? contentCenter + (stageH / 2 - contentCenter) * zoomT : stageH / 2;
+      const quad = screenUV.map(([u, v]) => {
+        projVec.set((u * coverW - stageW / 2) * scale, dims.scrCy + (centerY - v * coverH) * scale, 0.015)
+          .applyMatrix4(lidPivot.matrixWorld).project(camera);
         return [
           (projVec.x * 0.5 + 0.5) * stageW,
           (-projVec.y * 0.5 + 0.5) * stageH,
@@ -515,6 +498,9 @@
       const m = solveScreenMatrix3d(coverW, coverH, quad);
       if (m) {
         const edgeFade = 1 - easeInOut(clamp((p - 0.62) / 0.35, 0, 1));
+        const insetX = (stageW - dims.scrW / scale) / 2, halfH = dims.scrH / (2 * scale);
+        const clips = [centerY - halfH, coverW - stageW + insetX, coverH - centerY - halfH, insetX];
+        targetCover.style.clipPath = clips.some(x => x > 0.1) ? `inset(${clips.map(x => `${Math.max(0, x).toFixed(2)}px`).join(' ')})` : '';
         targetCover.style.willChange = 'transform';
         targetCover.style.transform = m;
         targetCover.style.borderRadius = edgeFade > 0.02 ? `${(14 * edgeFade).toFixed(1)}px` : '';
@@ -534,7 +520,8 @@
       idleRaf = 0;
       if (state.disposed || !state.active || document.hidden || state.progress >= 0.988) return;
       renderFrame();
-      idleRaf = requestAnimationFrame(loopIdle);
+      // After the idle sway fades, draw only when scrolling changes the shot.
+      if (state.progress < 0.60) idleRaf = requestAnimationFrame(loopIdle);
     }
 
     function ensureIdleLoop() {
@@ -556,6 +543,7 @@
     const ro = new ResizeObserver(resize);
     ro.observe(stage);
     ro.observe(targetCover);
+    if (coverGrid) ro.observe(coverGrid);
 
     const onPointerMove = (e) => {
       if (e.pointerType !== 'mouse' || !state.active || state.progress > 0.75) return;
@@ -585,6 +573,7 @@
         }
       },
       setActive(on) {
+        if (state.active === Boolean(on)) return;
         state.active = Boolean(on);
         if (state.active) {
           renderFrame();

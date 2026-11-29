@@ -49,6 +49,14 @@ Preview locally from the repository root:
 python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
+To preview the current branch on a phone, connect both devices to the same Wi-Fi and run this from the repository root:
+
+```sh
+python3 -m http.server 4173 --bind 0.0.0.0
+```
+
+Open `http://<computer-wifi-IP>:4173/` on the phone (on Linux, `ip -brief -4 addr` lists the addresses). At the top of the page, swipe up to open the 3D workstation. Try rotating partway through, scrolling back, and tapping **Skip intro**. With reduced motion enabled or WebGL unavailable, the portrait appears directly. Stop the server with `Ctrl+C`.
+
 Projects (`assets/data/projects.json`) and credentials (`assets/data/certificates.json`) sync directly into `index.html` with zero runtime overhead:
 
 ```sh
