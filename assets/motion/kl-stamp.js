@@ -974,14 +974,15 @@
       });
     });
     resizeObserver.observe(stage);
-    document.addEventListener('visibilitychange', () => {
+    function onVisChange() {
       if (document.hidden && raf) {
         cancelAnimationFrame(raf);
         raf = 0;
       } else if (!document.hidden && visible) {
         requestRender(true);
       }
-    });
+    }
+    document.addEventListener('visibilitychange', onVisChange);
 
     resize();
     const prewarmTimer = setTimeout(() => {
@@ -1041,6 +1042,7 @@
         morphTween?.kill();
         visObserver.disconnect();
         resizeObserver.disconnect();
+        document.removeEventListener('visibilitychange', onVisChange);
         hoverScope.removeEventListener('pointerenter', refreshHoverBox);
         hoverScope.removeEventListener('pointermove', onWideHover);
         hoverScope.removeEventListener('pointerleave', onWideLeave);
