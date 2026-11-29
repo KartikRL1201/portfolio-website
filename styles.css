@@ -373,7 +373,7 @@ main{position:relative;z-index:2;background:var(--paper)}
   line-height:.86;
   letter-spacing:-.05em;
   color:var(--ink);
-  text-shadow:0 4px 28px rgba(244,245,248,.86);
+  text-shadow:0 2px 10px rgba(244,245,248,.78);
 }
 
 .quiet-link{gap:8px;min-height:40px;font-size:14.5px;font-weight:650;text-decoration:underline;text-decoration-color:#9ba1b0}
@@ -657,11 +657,37 @@ main{position:relative;z-index:2;background:var(--paper)}
   font-variant-numeric:tabular-nums;
 }
 .domain-name{
+  position:relative;
+  display:inline-block;
+  overflow:clip;
   font-size:15px;
   font-weight:750;
+  line-height:1.28;
   letter-spacing:-.015em;
   color:var(--ink);
 }
+.domain-name > span{
+  display:block;
+  transition:transform 280ms var(--ease);
+}
+.domain-name::after{
+  content:attr(data-text);
+  position:absolute;
+  left:0;
+  top:100%;
+  color:var(--cover);
+  transition:transform 280ms var(--ease);
+}
+.domain-row.is-active .domain-name > span,
+.domain-row:hover .domain-name > span,
+.domain-row.is-active .domain-name::after,
+.domain-row:hover .domain-name::after{
+  transform:translateY(-100%);
+}
+.domain-row.is-active .domain-arrow,
+.domain-row:hover .domain-arrow{opacity:1;transform:translateX(2px)}
+.domain-row.is-active .domain-num,
+.domain-row:hover .domain-num{color:var(--cover)}
 .domain-preview{
   font-family:var(--mono);
   font-size:12.5px;
@@ -677,12 +703,6 @@ main{position:relative;z-index:2;background:var(--paper)}
   color:var(--cover);
   font-variant-numeric:tabular-nums;
 }
-.domain-row.is-active .domain-arrow,
-.domain-row:hover .domain-arrow{opacity:1;transform:translateX(2px)}
-.domain-row.is-active .domain-name,
-.domain-row:hover .domain-name,
-.domain-row.is-active .domain-num,
-.domain-row:hover .domain-num{color:var(--cover)}
 .build-domains.has-active .domain-row:not(.is-active):not(:hover){opacity:.48}
 
 .build-skill-theater{
@@ -751,8 +771,27 @@ main{position:relative;z-index:2;background:var(--paper)}
 .skill-token.is-match::after{transform:scaleX(1)}
 .skill-token.is-dimmed{opacity:.18}
 
-/* Folio 03 (Practice — Spatial Pattern Index & Interactive Graph Wave) */
+/* Folio 03 (Practice — Spatial Pattern Index & Interactive Bézier Concept Graph) */
 .practice-editorial{gap:clamp(12px,1.6vh,20px)}
+.practice-statement .k-word{
+  position:relative;
+  display:inline-block;
+  transition:color 220ms var(--ease),transform 220ms var(--ease);
+}
+.practice-statement .k-word::after{
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:-1px;
+  height:2px;
+  background:var(--cover);
+  transform:scaleX(0);
+  transform-origin:left center;
+  transition:transform 240ms var(--ease);
+}
+.practice-statement .k-word[data-lit="true"]{color:var(--cover);transform:translateY(-1px)}
+.practice-statement .k-word[data-lit="true"]::after{transform:scaleX(1)}
 .practice-actions-row{
   display:flex;
   align-items:center;

@@ -30,7 +30,7 @@
   <script src="assets/motion/sound.js" defer></script>
   <script src="assets/motion/terrain.js" defer></script>
   <script src="assets/motion/kl-stamp.js?v=8" defer></script>
-  <script src="assets/motion/notebook-fx.js?v=6" defer></script>
+  <script src="assets/motion/notebook-fx.js?v=7" defer></script>
   <script src="assets/motion/laptop-stage.js?v=6" defer></script>
   <script src="assets/motion/motion.js" defer></script>
   <script src="assets/motion/certificates.js" defer></script>
@@ -372,28 +372,28 @@
                       <button type="button" class="domain-row" data-domain="ml" data-tier="3">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">01</span>
-                        <span class="domain-name">AI, ML &amp; Data</span>
+                        <span class="domain-name" data-text="AI, ML &amp; Data"><span>AI, ML &amp; Data</span></span>
                         <span class="domain-preview">TensorFlow · NLP · XGBoost</span>
                         <span class="domain-count">09</span>
                       </button>
                       <button type="button" class="domain-row" data-domain="backend" data-tier="2">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">02</span>
-                        <span class="domain-name">Backend &amp; APIs</span>
+                        <span class="domain-name" data-text="Backend &amp; APIs"><span>Backend &amp; APIs</span></span>
                         <span class="domain-preview">FastAPI · REST · React</span>
                         <span class="domain-count">09</span>
                       </button>
                       <button type="button" class="domain-row" data-domain="data" data-tier="1">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">03</span>
-                        <span class="domain-name">Databases &amp; Cloud</span>
+                        <span class="domain-name" data-text="Databases &amp; Cloud"><span>Databases &amp; Cloud</span></span>
                         <span class="domain-preview">SQL · MongoDB · Docker</span>
                         <span class="domain-count">08</span>
                       </button>
                       <button type="button" class="domain-row" data-domain="lang" data-tier="0">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">04</span>
-                        <span class="domain-name">Systems &amp; Core CS</span>
+                        <span class="domain-name" data-text="Systems &amp; Core CS"><span>Systems &amp; Core CS</span></span>
                         <span class="domain-preview">Python · C++ · Linux · Git</span>
                         <span class="domain-count">08</span>
                       </button>
@@ -452,7 +452,10 @@
                   <div class="study-editorial practice-editorial">
                     <div class="study-ed-top">
                       <div class="study-ed-heading">
-                        <h3>Algorithmic practice</h3>
+                        <div class="dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="22" data-dot-pad-y="16" data-dot-radius="64">
+                          <h3 class="dot-text">Algorithmic practice</h3>
+                          <canvas class="dot-particles" aria-hidden="true"></canvas>
+                        </div>
                         <p class="study-meta">LeetCode · DSA &amp; OOP · Python, C++, Java</p>
                       </div>
 
@@ -473,36 +476,36 @@
                       </div>
                     </div>
 
-                    <p class="study-statement">
-                      <span class="stmt-muted">From algorithmic primitives to shipped software — </span><strong class="stmt-bold">trees, monotonic stacks, graph traversals, and DP applied in production systems.</strong>
+                    <p class="study-statement practice-statement">
+                      <span class="stmt-muted">From algorithmic primitives to shipped software — </span><strong class="stmt-bold"><span class="k-word" data-cluster="0">trees</span>, <span class="k-word" data-cluster="3">monotonic stacks</span>, <span class="k-word" data-cluster="1">graph traversals</span>, and <span class="k-word" data-cluster="2">DP</span> applied in production systems.</strong>
                     </p>
 
                     <div class="build-domains practice-domains" role="group" aria-label="Algorithmic problem categories">
                       <button type="button" class="domain-row" data-cluster="0">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">01</span>
-                        <span class="domain-name">Trees &amp; Tries</span>
+                        <span class="domain-name" data-text="Trees &amp; Tries"><span>Trees &amp; Tries</span></span>
                         <span class="domain-preview">50k Prefix Trie · Beam Search</span>
                         <span class="domain-count">O(L log k)</span>
                       </button>
                       <button type="button" class="domain-row" data-cluster="1">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">02</span>
-                        <span class="domain-name">Graphs &amp; Traversal</span>
+                        <span class="domain-name" data-text="Graphs &amp; Traversal"><span>Graphs &amp; Traversal</span></span>
                         <span class="domain-preview">BFS · DFS · Shortest Paths</span>
                         <span class="domain-count">O(V + E)</span>
                       </button>
                       <button type="button" class="domain-row" data-cluster="2">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">03</span>
-                        <span class="domain-name">Dynamic Programming</span>
+                        <span class="domain-name" data-text="Dynamic Programming"><span>Dynamic Programming</span></span>
                         <span class="domain-preview">State Paths · Memoization</span>
                         <span class="domain-count">Optimal</span>
                       </button>
                       <button type="button" class="domain-row" data-cluster="3">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">04</span>
-                        <span class="domain-name">Stacks &amp; Windows</span>
+                        <span class="domain-name" data-text="Stacks &amp; Windows"><span>Stacks &amp; Windows</span></span>
                         <span class="domain-preview">Monotonic · Heaps · Sliding Window</span>
                         <span class="domain-count">O(N)</span>
                       </button>
@@ -520,10 +523,10 @@
                     </div>
                   </div>
 
-                  <!-- Open-Paper Pioneer Interactive Topology Wave + 90+ Solved Metric -->
+                  <!-- Open-Paper Editorial LeetCode Concepts Graph + Glitch-Free 90+ Stat -->
                   <div class="practice-bottom-stage" aria-label="Algorithmic problem solving graph topology">
                     <div class="study-stat nb-particle-stat" data-stat="90+">
-                      <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-radius="68" data-dot-burst="1">
+                      <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-radius="68">
                         <span class="stat-value dot-text">90+</span>
                         <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
                       </div>

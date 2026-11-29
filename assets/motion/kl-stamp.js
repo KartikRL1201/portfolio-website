@@ -546,6 +546,8 @@
       scrollPitch: 0,
       hoverY: 0,
       hoverX: 0,
+      targetHoverY: 0,
+      targetHoverX: 0,
       lift: 0,
       turretSpin: 0,
       focusTier: null,
@@ -656,6 +658,10 @@
     function renderOnce() {
       if (!renderer || !scene || !camera || !turret) return;
       const t = motionEnabled ? (performance.now() - startClock) * 0.001 : 0;
+      if (motionEnabled && !dragState.active) {
+        state.hoverX += (state.targetHoverX - state.hoverX) * 0.14;
+        state.hoverY += (state.targetHoverY - state.hoverY) * 0.14;
+      }
       const ryTotal = state.ry + state.scrollSpin + state.hoverY + state.turretSpin;
       const rxTotal = state.rx + state.scrollPitch + state.hoverX;
 
@@ -688,6 +694,7 @@
     let lastH = 0;
     let lastFrameTs = 0;
     function resize() {
+      refreshHoverBox();
       if (!renderer || !camera) return;
       const rect = stage.getBoundingClientRect();
       const w = Math.max(120, Math.round(rect.width));
@@ -867,33 +874,24 @@
     });
 
     const hoverScope = stage.closest('.notebook-pin') || stage;
+    let hoverBox = null;
+    function refreshHoverBox() {
+      hoverBox = hoverScope.getBoundingClientRect();
+    }
     function onWideHover(e) {
-      if (dragState.active || !motionEnabled || !mouse.matches || e.pointerType !== 'mouse' || !window.gsap) return;
-      const r = hoverScope.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      const nx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
-      const ny = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
-      gsap.to(state, {
-        hoverY: nx * 0.36,
-        hoverX: -ny * 0.22,
-        duration: 0.46,
-        ease: 'power3.out',
-        overwrite: 'auto',
-        onUpdate: () => requestRender(true),
-      });
+      if (dragState.active || !motionEnabled || !mouse.matches || e.pointerType !== 'mouse') return;
+      if (!hoverBox || !hoverBox.width) refreshHoverBox();
+      if (!hoverBox.width || !hoverBox.height) return;
+      const nx = Math.max(-1, Math.min(1, ((e.clientX - hoverBox.left) / hoverBox.width - 0.5) * 2));
+      const ny = Math.max(-1, Math.min(1, ((e.clientY - hoverBox.top) / hoverBox.height - 0.5) * 2));
+      state.targetHoverY = nx * 0.34;
+      state.targetHoverX = -ny * 0.20;
     }
     function onWideLeave() {
-      if (!dragState.active && motionEnabled && window.gsap) {
-        gsap.to(state, {
-          hoverY: 0,
-          hoverX: 0,
-          duration: 0.54,
-          ease: 'power3.out',
-          overwrite: 'auto',
-          onUpdate: () => requestRender(true),
-        });
-      }
+      state.targetHoverY = 0;
+      state.targetHoverX = 0;
     }
+    hoverScope.addEventListener('pointerenter', refreshHoverBox, { passive: true });
     hoverScope.addEventListener('pointermove', onWideHover, { passive: true });
     hoverScope.addEventListener('pointerleave', onWideLeave);
 
@@ -1022,6 +1020,8 @@
           state.lift = 0;
           state.hoverX = 0;
           state.hoverY = 0;
+          state.targetHoverX = 0;
+          state.targetHoverY = 0;
           state.scrollSpin = 0;
           state.scrollPitch = 0;
           state.turretSpin = 0;
@@ -1041,6 +1041,7 @@
         morphTween?.kill();
         visObserver.disconnect();
         resizeObserver.disconnect();
+        hoverScope.removeEventListener('pointerenter', refreshHoverBox);
         hoverScope.removeEventListener('pointermove', onWideHover);
         hoverScope.removeEventListener('pointerleave', onWideLeave);
         disposables.forEach((d) => d?.dispose?.());

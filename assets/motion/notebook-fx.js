@@ -173,9 +173,17 @@
 
     function hasActiveSplitTransform() {
       const moving = stageEl.querySelector('.split-line-ink, .name-ink');
-      if (!moving) return false;
-      const tr = getComputedStyle(moving).transform;
-      return tr && tr !== 'none' && tr !== 'matrix(1, 0, 0, 1, 0, 0)';
+      if (moving) {
+        const tr = getComputedStyle(moving).transform;
+        if (tr && tr !== 'none' && tr !== 'matrix(1, 0, 0, 1, 0, 0)') return true;
+      }
+      const sheet = stageEl.closest('.sheet');
+      if (sheet) {
+        const sTr = getComputedStyle(sheet).transform;
+        if (sTr && sTr !== 'none' && sTr !== 'matrix(1, 0, 0, 1, 0, 0)') return true;
+      }
+      const stageTr = getComputedStyle(stageEl).transform;
+      return Boolean(stageTr && stageTr !== 'none' && stageTr !== 'matrix(1, 0, 0, 1, 0, 0)');
     }
 
     function sample() {
@@ -200,6 +208,7 @@
       off.height = h;
       const og = off.getContext('2d');
 
+      let maxFontPx = 48;
       const walker = document.createTreeWalker(textEl, NodeFilter.SHOW_TEXT);
       let node;
       while ((node = walker.nextNode())) {
@@ -207,6 +216,8 @@
         if (!str || !str.trim()) continue;
         const parent = node.parentElement || textEl;
         const pcs = getComputedStyle(parent);
+        const fontPx = parseFloat(pcs.fontSize) || 48;
+        if (fontPx > maxFontPx) maxFontPx = fontPx;
         const range = document.createRange();
         range.selectNodeContents(node);
         const nr = range.getBoundingClientRect();
@@ -217,17 +228,20 @@
         og.fillStyle = pcs.color || (theme === 'light' ? '#17191e' : '#ffffff');
         og.textBaseline = 'alphabetic';
         const metrics = og.measureText(str);
-        const asc = metrics.actualBoundingBoxAscent || parseFloat(pcs.fontSize) * 0.72;
-        const desc = metrics.actualBoundingBoxDescent || parseFloat(pcs.fontSize) * 0.12;
+        const asc = metrics.fontBoundingBoxAscent || fontPx * 0.78;
+        const desc = metrics.fontBoundingBoxDescent || fontPx * 0.22;
         const xDraw = (nr.left - hostRect.left) + padX + (nr.width - metrics.width) * 0.5;
         const yDraw = (nr.top - hostRect.top) + padY + (nr.height - (asc + desc)) * 0.5 + asc;
         og.fillText(str, xDraw, yDraw);
       }
 
+      const effStep = Number(stageEl.dataset.dotStep || (maxFontPx > 72 ? 4 : step));
+      const dotLarge = effStep > 3 ? 2.7 : 2.2;
+      const dotSmall = effStep > 3 ? 2.1 : 1.7;
       const data = og.getImageData(0, 0, w, h).data;
       pts = [];
-      for (let y = 0; y < h; y += step) {
-        for (let x = 0; x < w; x += step) {
+      for (let y = 0; y < h; y += effStep) {
+        for (let x = 0; x < w; x += effStep) {
           const idx = (y * w + x) * 4;
           const a = data[idx + 3];
           if (a > 105) {
@@ -236,7 +250,7 @@
             if (mod === 0) color = sparks[0];
             else if ((x + y) % 31 === 0) color = sparks[1];
             else color = `rgb(${data[idx]},${data[idx + 1]},${data[idx + 2]})`;
-            pts.push({ ox: x, oy: y, x, y, vx: 0, vy: 0, c: color, s: a > 205 ? 2.2 : 1.7 });
+            pts.push({ ox: x, oy: y, x, y, vx: 0, vy: 0, c: color, s: a > 205 ? dotLarge : dotSmall });
           }
         }
       }
@@ -373,9 +387,7 @@
 
     const io = new IntersectionObserver(([entry]) => {
       inView = Boolean(entry?.isIntersecting);
-      if (inView) {
-        document.fonts?.ready?.then(() => { if (inView) sample(); });
-      } else if (raf) {
+      if (!inView && raf) {
         cancelAnimationFrame(raf);
         raf = 0;
         heat = 0;
@@ -388,7 +400,6 @@
 
     const ro = new ResizeObserver(() => {
       pts = [];
-      if (inView) sample();
     });
     ro.observe(textEl);
 
@@ -674,9 +685,10 @@
       lastScrollY = window.scrollY;
       scrollSurge = Math.min(3.6, scrollSurge + dy * 0.045);
     };
+    const onEnterTheater = () => { measure(); };
     const onMove = (e) => {
       if (e.pointerType !== 'mouse' || !fineMouse.matches || !motionOn) return;
-      measure();
+      if (!theaterLeft) measure();
       pointerX = e.clientX;
       pointerY = e.clientY;
       pointerInside = true;
@@ -706,6 +718,7 @@
     const onVis = () => syncRun();
     document.addEventListener('visibilitychange', onVis);
     window.addEventListener('scroll', onScroll, { passive: true });
+    theater.addEventListener('pointerenter', onEnterTheater, { passive: true });
     theater.addEventListener('pointermove', onMove, { passive: true });
     theater.addEventListener('pointerleave', onLeave);
 
@@ -718,6 +731,7 @@
         ro.disconnect();
         document.removeEventListener('visibilitychange', onVis);
         window.removeEventListener('scroll', onScroll);
+        theater.removeEventListener('pointerenter', onEnterTheater);
         theater.removeEventListener('pointermove', onMove);
         theater.removeEventListener('pointerleave', onLeave);
         rowListeners.forEach((fn) => fn());
@@ -727,11 +741,22 @@
     };
   }
 
-  // --- Section 03 Practice: Pioneer-Adapted Generative Algorithmic Silk Manifold ---
+  // --- Section 03 Practice: Awwwards Editorial Cubic-Bézier LeetCode Concepts Graph ---
+  function cubicPoint(ax, ay, c1x, c1y, c2x, c2y, bx, by, t) {
+    const u = 1 - t;
+    const uu = u * u;
+    const tt = t * t;
+    return [
+      uu * u * ax + 3 * uu * t * c1x + 3 * u * tt * c2x + tt * t * bx,
+      uu * u * ay + 3 * uu * t * c1y + 3 * u * tt * c2y + tt * t * by,
+    ];
+  }
+
   function setupPracticeConstellation(band) {
     const sheet = $('#practice-panel', band);
     const rows = $$('.practice-domains .domain-row', sheet || band);
     const domainWrap = $('.practice-domains', sheet || band);
+    const kWords = $$('.practice-statement .k-word', sheet || band);
     const wrap = $('.practice-field-wrap', sheet || band);
     const canvas = $('.practice-constellation-canvas', wrap || band);
     if (!sheet || !wrap || !canvas) return { sync: () => {}, dispose: () => {} };
@@ -739,25 +764,46 @@
     const ctx = canvas.getContext('2d');
     if (!ctx) return { sync: () => {}, dispose: () => {} };
 
-    // Harmonic presets morph smoothly when switching pattern rows (Trees / Graphs / DP / Stacks)
-    const MODES = [
-      { freq: 3.1, amp: 0.24, spread: 0.72, pinch: 0.35 }, // 0: Trees & branching harmonics
-      { freq: 4.4, amp: 0.28, spread: 0.88, pinch: 0.12 }, // 1: Multi-path braided graph wave
-      { freq: 2.2, amp: 0.34, spread: 0.56, pinch: 0.82 }, // 2: DP converging optimal envelope
-      { freq: 6.0, amp: 0.19, spread: 0.65, pinch: 0.22 }, // 3: High-frequency monotonic cascade
+    const NODES = [
+      { id: 0, label: 'Trees', sub: 'O(log n)', nx: 0.08, ny: 0.34, cluster: 0 },
+      { id: 1, label: 'Monotonic Stacks', sub: 'O(n)', nx: 0.22, ny: 0.69, cluster: 3 },
+      { id: 2, label: 'Graph BFS / DFS', sub: 'O(V+E)', nx: 0.38, ny: 0.31, cluster: 1 },
+      { id: 3, label: 'Balanced BST', sub: 'O(log n)', nx: 0.53, ny: 0.70, cluster: 0 },
+      { id: 4, label: 'Sliding Window', sub: 'O(n)', nx: 0.68, ny: 0.32, cluster: 3 },
+      { id: 5, label: 'DP States', sub: 'Optimal', nx: 0.82, ny: 0.68, cluster: 2 },
+      { id: 6, label: 'Prefix Tries', sub: 'O(L)', nx: 0.93, ny: 0.35, cluster: 0 },
     ];
-    const STRANDS = 22;
-    const SAMPLES = 44;
+    const EDGES = [
+      [0, 1], [0, 2], [1, 2], [1, 3], [2, 3], [2, 4], [3, 4], [4, 5], [3, 5], [2, 6], [4, 6],
+    ];
+    const CLUSTERS = {
+      0: [0, 3, 6],
+      1: [2, 0, 1, 3, 4],
+      2: [5, 3, 4],
+      3: [1, 4, 2],
+    };
 
     let w = 0;
     let h = 0;
     let dpr = 1;
     let raf = 0;
     let inView = false;
-    let ptr = { x: -999, y: -999, inside: false, weight: 0 };
+    let ptr = { x: -999, y: -999, inside: false };
+    let focusCluster = null;
     let pinnedCluster = null;
-    let cur = { freq: 3.8, amp: 0.27, spread: 0.78, pinch: 0.24 };
-    let tgt = { ...cur };
+    let activeNode = 2;
+    let pulseStart = performance.now();
+    let prevNode = -1;
+
+    function syncStatementKeywords(cluster) {
+      kWords.forEach((kw) => {
+        if (cluster !== null && Number(kw.dataset.cluster) === cluster) {
+          kw.dataset.lit = 'true';
+        } else {
+          delete kw.dataset.lit;
+        }
+      });
+    }
 
     function resize() {
       const r = wrap.getBoundingClientRect();
@@ -775,89 +821,148 @@
       if (!w || !h) return;
 
       const t = motionOn ? ts * 0.001 : 0;
-      cur.freq += (tgt.freq - cur.freq) * 0.08;
-      cur.amp += (tgt.amp - cur.amp) * 0.08;
-      cur.spread += (tgt.spread - cur.spread) * 0.08;
-      cur.pinch += (tgt.pinch - cur.pinch) * 0.08;
-      ptr.weight += ((ptr.inside ? 1 : 0) - ptr.weight) * 0.12;
-
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      const midY = h * 0.5;
-      const influenceR = Math.min(220, w * 0.24);
-
-      for (let s = 0; s < STRANDS; s++) {
-        const u = s / (STRANDS - 1); // 0..1 strand index
-        const centered = u - 0.5;
-        const isCobalt = s % 3 === 1;
-        const isGold = s === 5 || s === 16;
-
-        ctx.beginPath();
-        for (let i = 0; i <= SAMPLES; i++) {
-          const p = i / SAMPLES; // 0..1 across width
-          const x = p * w;
-          const taper = Math.sin(p * Math.PI); // seamless feather at both ends
-          const pinchEnv = 1 - cur.pinch * Math.pow(Math.abs(p - 0.5) * 2, 1.4);
-          const wave1 = Math.sin(p * Math.PI * cur.freq - t * 1.35 + centered * 3.8);
-          const wave2 = Math.cos(p * Math.PI * (cur.freq * 0.65) + t * 0.85 - centered * 2.1);
-          let y = midY
-            + centered * h * cur.spread * (0.28 + 0.72 * pinchEnv)
-            + (wave1 * 0.68 + wave2 * 0.32) * h * cur.amp * taper * (0.45 + Math.abs(centered));
-
-          // Smooth cursor magnetic field ripple
-          if (ptr.weight > 0.02) {
-            const dx = x - ptr.x;
-            const dy = y - ptr.y;
-            const d = Math.hypot(dx, dy);
-            if (d < influenceR) {
-              const k = (1 - d / influenceR);
-              const sCurve = k * k * (3 - 2 * k) * ptr.weight;
-              const pushSign = Math.sign(dy || (centered >= 0 ? 1 : -1));
-              y += pushSign * sCurve * 22 + Math.sin(p * 18 - t * 4) * sCurve * 4;
-            }
+      const coords = NODES.map((n, idx) => {
+        let px = n.nx * w;
+        let py = n.ny * h + (motionOn ? Math.sin(t * 1.15 + idx * 1.1) * 2.4 : 0);
+        if (ptr.inside) {
+          const dx = ptr.x - px;
+          const dy = ptr.y - py;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 130 && dist > 1) {
+            const pull = ((130 - dist) / 130) * 5.5;
+            px += (dx / dist) * pull;
+            py += (dy / dist) * pull;
           }
-
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
         }
+        return { ...n, px, py };
+      });
 
-        if (isGold) {
-          ctx.strokeStyle = 'rgba(217, 119, 6, 0.52)';
-          ctx.lineWidth = 1.25;
-        } else if (isCobalt) {
-          const proximity = 0.24 + (1 - Math.abs(centered) * 1.4) * 0.32;
-          ctx.strokeStyle = `rgba(36, 79, 228, ${clamp(0.18, 0.68, proximity).toFixed(2)})`;
-          ctx.lineWidth = Math.abs(centered) < 0.16 ? 1.35 : 0.9;
-        } else {
-          const inkAlpha = 0.10 + (1 - Math.abs(centered) * 1.5) * 0.18;
-          ctx.strokeStyle = `rgba(23, 25, 30, ${clamp(0.08, 0.30, inkAlpha).toFixed(2)})`;
-          ctx.lineWidth = 0.8;
+      if (ptr.inside) {
+        let best = 0;
+        let bestD = Infinity;
+        coords.forEach((c, idx) => {
+          const d = Math.hypot(ptr.x - c.px, ptr.y - c.py);
+          if (d < bestD) { bestD = d; best = idx; }
+        });
+        if (bestD < 150 && best !== activeNode) {
+          activeNode = best;
+          pulseStart = ts;
         }
-        ctx.stroke();
-
-        // Ambient glowing micro-data pulses flowing smoothly along core Cobalt & Gold ribbons
-        if (motionOn && (isGold || s % 4 === 1)) {
-          const streamCount = 2;
-          for (let k = 0; k < streamCount; k++) {
-            const p = ((t * (0.12 + u * 0.06) + u * 0.7 + k * 0.5) % 1);
-            const x = p * w;
-            const taper = Math.sin(p * Math.PI);
-            const pinchEnv = 1 - cur.pinch * Math.pow(Math.abs(p - 0.5) * 2, 1.4);
-            const wave1 = Math.sin(p * Math.PI * cur.freq - t * 1.35 + centered * 3.8);
-            const wave2 = Math.cos(p * Math.PI * (cur.freq * 0.65) + t * 0.85 - centered * 2.1);
-            const y = midY
-              + centered * h * cur.spread * (0.28 + 0.72 * pinchEnv)
-              + (wave1 * 0.68 + wave2 * 0.32) * h * cur.amp * taper * (0.45 + Math.abs(centered));
-            ctx.beginPath();
-            ctx.arc(x, y, isGold ? 2.4 : 1.9, 0, Math.PI * 2);
-            ctx.fillStyle = isGold ? '#facc15' : '#244fe4';
-            ctx.globalAlpha = taper * 0.92;
-            ctx.fill();
-            ctx.globalAlpha = 1;
+        if (focusCluster === null) {
+          const activeCluster = NODES[activeNode]?.cluster ?? null;
+          if (activeCluster !== prevNode) {
+            prevNode = activeCluster;
+            syncStatementKeywords(bestD < 150 ? activeCluster : null);
           }
+        }
+      } else if (motionOn && currentSheetIdx === 2) {
+        const autoIdx = Math.floor(t * 0.45) % NODES.length;
+        if (focusCluster === null && autoIdx !== activeNode) {
+          activeNode = autoIdx;
+          pulseStart = ts;
+          syncStatementKeywords(NODES[activeNode].cluster);
         }
       }
+
+      const litSet = new Set(focusCluster !== null && CLUSTERS[focusCluster] ? CLUSTERS[focusCluster] : [activeNode]);
+
+      // 1. Graceful Cubic Bézier Splines connecting concept nodes + traveling traversal sparks
+      EDGES.forEach(([ai, bi], eIdx) => {
+        const a = coords[ai];
+        const b = coords[bi];
+        const touchesLit = focusCluster !== null
+          ? (litSet.has(ai) && litSet.has(bi))
+          : (ai === activeNode || bi === activeNode);
+        if (touchesLit) {
+          litSet.add(ai);
+          litSet.add(bi);
+        }
+
+        const midX = (a.px + b.px) * 0.5;
+        const arcOffset = ((ai + bi) % 2 === 0 ? -1 : 1) * 14;
+        const c1x = a.px + (midX - a.px) * 0.72;
+        const c1y = a.py + arcOffset;
+        const c2x = b.px - (b.px - midX) * 0.72;
+        const c2y = b.py - arcOffset;
+
+        ctx.beginPath();
+        ctx.moveTo(a.px, a.py);
+        ctx.bezierCurveTo(c1x, c1y, c2x, c2y, b.px, b.py);
+        ctx.strokeStyle = touchesLit ? 'rgba(36, 79, 228, 0.85)' : 'rgba(23, 25, 30, 0.14)';
+        ctx.lineWidth = touchesLit ? 1.85 : 1.05;
+        ctx.stroke();
+
+        // Luminous data packet tracing exact curved path + short gradient tail
+        if (touchesLit && motionOn) {
+          const head = (t * 0.72 + eIdx * 0.19) % 1;
+          const tail = Math.max(0, head - 0.14);
+          const [sx, sy] = cubicPoint(a.px, a.py, c1x, c1y, c2x, c2y, b.px, b.py, head);
+          const [tx, ty] = cubicPoint(a.px, a.py, c1x, c1y, c2x, c2y, b.px, b.py, tail);
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(sx, sy);
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(sx, sy, 2.7, 0, Math.PI * 2);
+          ctx.fillStyle = '#244fe4';
+          ctx.fill();
+        }
+      });
+
+      // Expanding orbital sonar wave around active concept
+      const fc = coords[activeNode];
+      if (fc && motionOn) {
+        const age = ((ts - pulseStart) % 1700) / 1700;
+        ctx.beginPath();
+        ctx.arc(fc.px, fc.py, 11 + age * 24, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(36, 79, 228, ${(1 - age) * 0.44})`;
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+      }
+
+      // 2. Twin concentric architectural nodes + crisp top/bottom knockout typography
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+
+      coords.forEach((c, idx) => {
+        const isPrimary = idx === activeNode && focusCluster === null;
+        const isLit = litSet.has(idx);
+        const r = isPrimary ? 8.5 : isLit ? 6.5 : 5;
+
+        if (isPrimary || isLit) {
+          ctx.beginPath();
+          ctx.arc(c.px, c.py, r + 4.5, 0, Math.PI * 2);
+          ctx.strokeStyle = isPrimary ? 'rgba(23, 25, 30, 0.35)' : 'rgba(36, 79, 228, 0.28)';
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+        }
+
+        ctx.beginPath();
+        ctx.arc(c.px, c.py, r, 0, Math.PI * 2);
+        ctx.fillStyle = isPrimary ? '#facc15' : isLit ? '#244fe4' : '#f4f5f8';
+        ctx.fill();
+        ctx.strokeStyle = isPrimary ? '#17191e' : isLit ? '#244fe4' : '#525868';
+        ctx.lineWidth = 1.75;
+        ctx.stroke();
+
+        const isTop = c.ny < 0.5;
+        const tx = clamp(54, w - 54, c.px);
+        const ty = isTop ? Math.max(13, c.py - r - 13) : Math.min(h - 13, c.py + r + 14);
+        ctx.font = isPrimary || isLit ? '700 12.5px "Onest", sans-serif' : '600 12px "Onest", sans-serif';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#f4f5f8';
+        ctx.lineWidth = 4.5;
+        ctx.strokeText(c.label, tx, ty);
+        ctx.fillStyle = isPrimary || isLit ? '#17191e' : '#4a5164';
+        ctx.fillText(c.label, tx, ty);
+      });
 
       if (motionOn && inView && currentSheetIdx === 2 && !document.hidden) {
         raf = requestAnimationFrame(draw);
@@ -878,8 +983,10 @@
           resize();
           draw(performance.now());
         } else {
+          focusCluster = null;
           pinnedCluster = null;
-          tgt = { freq: 3.8, amp: 0.27, spread: 0.78, pinch: 0.24 };
+          prevNode = -1;
+          syncStatementKeywords(null);
           domainWrap?.classList.remove('has-active');
           rows.forEach((r) => r.classList.remove('is-active'));
         }
@@ -887,10 +994,11 @@
     }
 
     function applyCluster(cl) {
+      focusCluster = cl;
+      syncStatementKeywords(cl);
       domainWrap?.classList.toggle('has-active', cl !== null);
       rows.forEach((r) => r.classList.toggle('is-active', cl !== null && Number(r.dataset.cluster) === cl));
       window.PortfolioStamp?.setFocusTier?.(cl);
-      tgt = cl !== null && MODES[cl] ? { ...MODES[cl] } : { freq: 3.8, amp: 0.27, spread: 0.78, pinch: 0.24 };
       if (!raf && currentSheetIdx === 2) draw(performance.now());
     }
 
@@ -926,7 +1034,11 @@
       ptr.inside = true;
       if (!raf && currentSheetIdx === 2) raf = requestAnimationFrame(draw);
     };
-    const onLeave = () => { ptr.inside = false; };
+    const onLeave = () => {
+      ptr.inside = false;
+      prevNode = -1;
+      if (focusCluster === null) syncStatementKeywords(null);
+    };
 
     const io = new IntersectionObserver(([entry]) => {
       inView = Boolean(entry?.isIntersecting);
@@ -956,8 +1068,36 @@
         wrap.removeEventListener('pointermove', onMove);
         wrap.removeEventListener('pointerleave', onLeave);
         rowUnsubs.forEach((fn) => fn());
+        syncStatementKeywords(null);
       },
     };
+  }
+
+  let practiceRevealTl = null;
+  function playPracticeTypographyReveal(band) {
+    practiceRevealTl?.kill();
+    practiceRevealTl = null;
+    const sheet = $('#practice-panel', band);
+    if (!sheet || !motionOn || !window.gsap) return;
+    const els = [
+      $('.practice-editorial .dot-stage', sheet),
+      $('.practice-statement', sheet),
+      ...$$('.practice-domains .domain-row', sheet),
+      $('.practice-actions-row', sheet),
+    ].filter(Boolean);
+    if (!els.length) return;
+    practiceRevealTl = gsap.fromTo(els,
+      { clipPath: 'inset(0 0 100% 0)', y: 12 },
+      {
+        clipPath: 'inset(0 0 0% 0)',
+        y: 0,
+        duration: 0.48,
+        stagger: 0.045,
+        ease: 'power3.out',
+        clearProps: 'clipPath,transform',
+        onComplete: () => { practiceRevealTl = null; },
+      }
+    );
   }
 
   function mount(enabled) {
@@ -1004,9 +1144,6 @@
           const t = gsap.to(sweep, { strokeDashoffset: 0, duration: 0.96, ease: 'power2.out' });
           disposers.push(() => t.kill());
         }
-        particleFields.filter((f) => f.hasBurst && $('#study-panel', band)?.contains(f.stageEl)).forEach((f, i) => {
-          setTimeout(() => f.burst(0.42), i * 45);
-        });
         io.disconnect();
       }, { threshold: 0.14 });
       io.observe(band);
@@ -1017,6 +1154,8 @@
   function unmount() {
     activeTurn?.revert();
     activeTurn = null;
+    practiceRevealTl?.kill();
+    practiceRevealTl = null;
     disposers.splice(0).forEach((fn) => fn());
     buildTheater = null;
     practiceLab = null;
@@ -1042,12 +1181,7 @@
       window.PortfolioStamp?.setFocusTier?.(null);
       buildTheater?.sync?.();
       practiceLab?.sync?.();
-
-      if (currentSheetIdx === 2 && motionOn) {
-        particleFields.filter((f) => f.hasBurst && $('#practice-panel', band)?.contains(f.stageEl)).forEach((f) => {
-          setTimeout(() => f.burst(0.42), 520);
-        });
-      }
+      if (currentSheetIdx === 2) playPracticeTypographyReveal(band);
 
       const sweep = $('.conduit-sweep', band);
       const beacon = $('.conduit-beacon', band);

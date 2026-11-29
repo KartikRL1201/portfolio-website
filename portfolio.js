@@ -198,8 +198,9 @@ if (notebookSpread && stampTabs.length && notebookSheets.length) {
     sheet.setAttribute('aria-labelledby', stampTabs[i].id);
   });
 
-  function selectNotebook(idx, { syncStamp = true, fromScroll = false } = {}) {
-    if (fromScroll && performance.now() < manualLockUntil) return;
+  function selectNotebook(idx, { syncStamp = true, fromScroll = false, force = false } = {}) {
+    if (fromScroll && (idx === activeNotebook || performance.now() < manualLockUntil)) return;
+    if (!force && idx === activeNotebook) return;
     const prev = activeNotebook;
     activeNotebook = idx;
     stampTabs.forEach((tab, j) => {
@@ -213,9 +214,9 @@ if (notebookSpread && stampTabs.length && notebookSheets.length) {
       sheet.setAttribute('aria-hidden', String(!isCurrent));
     });
     window.PortfolioMotion?.moveStampTab?.(stampTabs[idx]);
-    if (syncStamp) stampInstance?.select(idx, true);
+    if (syncStamp) stampInstance?.select(idx, !force);
     window.PortfolioNotebookFX?.onSelect?.(idx);
-    if (prev !== idx) {
+    if (!force && prev !== idx) {
       if (!fromScroll) window.PortfolioSound?.tick?.();
       window.PortfolioMotion?.swapNotebookSheet?.(notebookSheets[prev], notebookSheets[idx]);
     }
@@ -255,7 +256,7 @@ if (notebookSpread && stampTabs.length && notebookSheets.length) {
   });
   window.PortfolioStamp = stampInstance;
   window.PortfolioNotebookSelect = (idx) => selectNotebook(idx, { syncStamp: true, fromScroll: true });
-  selectNotebook(0, { syncStamp: true });
+  selectNotebook(0, { syncStamp: true, force: true });
 }
 
 // Selected work 3D parallax exhibition index & return-arrival sync.
