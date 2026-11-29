@@ -571,15 +571,20 @@
 
       const portal = $('.cover-portal');
       const gate = $('.laptop-gate');
-      const skipBtn = $('[data-skip-laptop]', gate || document);
+      const hud = $('.laptop-hud', portal || document);
+      const skipBtn = $('[data-skip-laptop]', portal || document);
       portalTrigger?.kill();
       portalTrigger = null;
 
-      if (portal && gate && desktopPinQuery.matches) {
-        laptopIntro = window.createLaptopIntro?.(gate) || null;
+      if (portal && gate && cover && desktopPinQuery.matches) {
+        laptopIntro = window.createLaptopIntro?.(gate, cover) || null;
         if (!laptopIntro) {
+          document.documentElement.classList.remove('is-laptop-pending');
           gate.style.display = 'none';
+          if (hud) hud.style.display = 'none';
         } else {
+          const initialScrollEnd = Math.round(window.innerHeight * 1.35);
+          if (window.scrollY >= initialScrollEnd) laptopIntro.setProgress?.(1);
           portalTrigger = ScrollTrigger.create({
             trigger: portal,
             start: 'top top',
@@ -591,11 +596,15 @@
             onUpdate(self) {
               const p = self.progress;
               laptopIntro?.setProgress?.(p);
-              const gateOpacity = p < 0.85 ? 1 : clamp(0, 1, 1 - (p - 0.85) / 0.14);
-              gate.style.opacity = gateOpacity.toFixed(3);
-              const done = p >= 0.99;
+              const done = p >= 0.988;
               gate.style.pointerEvents = done ? 'none' : 'auto';
-              gate.style.visibility = gateOpacity <= 0.01 ? 'hidden' : 'visible';
+              gate.style.visibility = done ? 'hidden' : 'visible';
+              if (hud) {
+                const hudOp = p < 0.72 ? 1 : clamp(0, 1, 1 - (p - 0.72) / 0.16);
+                hud.style.opacity = hudOp.toFixed(3);
+                hud.style.visibility = hudOp <= 0.01 ? 'hidden' : 'visible';
+                hud.style.pointerEvents = hudOp <= 0.01 ? 'none' : 'auto';
+              }
               if (skipBtn) skipBtn.tabIndex = done ? -1 : 0;
               laptopIntro?.setActive?.(!done);
             },
@@ -616,13 +625,22 @@
             portalTrigger = null;
             laptopIntro?.dispose?.();
             laptopIntro = null;
+            document.documentElement.classList.remove('is-laptop-pending');
             gate.style.removeProperty('opacity');
             gate.style.removeProperty('pointer-events');
             gate.style.removeProperty('visibility');
             gate.style.removeProperty('display');
+            if (hud) {
+              hud.style.removeProperty('opacity');
+              hud.style.removeProperty('pointer-events');
+              hud.style.removeProperty('visibility');
+              hud.style.removeProperty('display');
+            }
             if (skipBtn) skipBtn.removeAttribute('tabindex');
           });
         }
+      } else {
+        document.documentElement.classList.remove('is-laptop-pending');
       }
 
       const orbit = { arrival: 0, travel: 0, hand: 0, note: .94 };
@@ -664,26 +682,28 @@
         ? gsap.fromTo(cueLine, { yPercent: -100 }, { yPercent: 200, duration: 1.6, ease: 'power2.inOut', repeat: -1, paused: true })
         : null;
       const dialLoop = dialTick
-        ? gsap.to(dialTick, { rotation: 360, svgOrigin: '305 298', duration: 32, ease: 'none', repeat: -1, paused: true })
+        ? gsap.to(dialTick, { rotation: 360, svgOrigin: '305 298', duration: 24, ease: 'none', repeat: -1, paused: true })
         : null;
       const arcLoop = dialArcs
-        ? gsap.to(dialArcs, { rotation: -360, svgOrigin: '305 298', duration: 54, ease: 'none', repeat: -1, paused: true })
+        ? gsap.to(dialArcs, { rotation: -360, svgOrigin: '305 298', duration: 38, ease: 'none', repeat: -1, paused: true })
         : null;
       if (cueLoop || dialLoop || arcLoop) {
         const heroEndY = () => {
           if (portalTrigger) return portalTrigger.end + (cover?.offsetHeight || window.innerHeight);
           return nbAnchor ? nbAnchor.getBoundingClientRect().top + window.scrollY : (cover?.offsetHeight || window.innerHeight);
         };
+        const syncHeroLoops = (active) => {
+          if (active) { cueLoop?.play(); dialLoop?.play(); arcLoop?.play(); }
+          else { cueLoop?.pause(); dialLoop?.pause(); arcLoop?.pause(); }
+        };
         const heroLoopSt = ScrollTrigger.create({
-          start: 0,
+          start: -1,
           end: heroEndY,
           invalidateOnRefresh: true,
-          onToggle: (self) => {
-            if (self.isActive) { cueLoop?.play(); dialLoop?.play(); arcLoop?.play(); }
-            else { cueLoop?.pause(); dialLoop?.pause(); arcLoop?.pause(); }
-          },
+          onToggle: (self) => syncHeroLoops(self.isActive),
+          onRefresh: (self) => syncHeroLoops(self.isActive || window.scrollY <= heroEndY()),
         });
-        if (heroLoopSt.isActive) { cueLoop?.play(); dialLoop?.play(); arcLoop?.play(); }
+        syncHeroLoops(heroLoopSt.isActive || window.scrollY <= heroEndY());
       }
 
       // Dynamic blueprint spotlight on Cover hover (`--mx`, `--my`).

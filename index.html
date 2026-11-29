@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="assets/motion/motion.css">
   <link rel="stylesheet" href="assets/certificates.css">
   <link rel="stylesheet" href="assets/typography.css">
-  <script>try{if(sessionStorage.getItem('kl-route-transition'))document.documentElement.classList.add('is-curtain-entering');}catch{}</script>
+  <script>try{if(sessionStorage.getItem('kl-route-transition'))document.documentElement.classList.add('is-curtain-entering');if(window.innerWidth>1020&&!window.matchMedia('(prefers-reduced-motion:reduce)').matches&&(!location.hash||location.hash==='#top')&&window.scrollY<80)document.documentElement.classList.add('is-laptop-pending');}catch{}</script>
   <script src="assets/vendor/gsap.min.js" defer></script>
   <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
   <script src="assets/vendor/Draggable.min.js" defer></script>
@@ -30,7 +30,7 @@
   <script src="assets/motion/sound.js" defer></script>
   <script src="assets/motion/terrain.js" defer></script>
   <script src="assets/motion/kl-stamp.js" defer></script>
-  <script src="assets/motion/laptop-stage.js?v=4" defer></script>
+  <script src="assets/motion/laptop-stage.js?v=6" defer></script>
   <script src="assets/motion/motion.js" defer></script>
   <script src="assets/motion/certificates.js" defer></script>
   <script src="assets/motion/fun.js" defer></script>
@@ -160,6 +160,10 @@
 
   <main id="main">
     <div class="cover-portal" data-nav-theme="cover">
+      <div class="laptop-gate">
+        <canvas class="laptop-canvas" aria-hidden="true"></canvas>
+      </div>
+
       <section class="cover" aria-labelledby="name">
         <div class="wrap cover-grid">
           <div class="cover-copy">
@@ -180,12 +184,9 @@
         <div class="cover-cue" aria-hidden="true"><span class="cover-cue-line"></span></div>
       </section>
 
-      <div class="laptop-gate">
-        <canvas class="laptop-canvas" aria-hidden="true"></canvas>
-        <div class="laptop-hud">
-          <span class="laptop-prompt" aria-hidden="true">Scroll to open workstation</span>
-          <button class="laptop-skip" type="button" data-skip-laptop>Skip intro ↓</button>
-        </div>
+      <div class="laptop-hud">
+        <span class="laptop-prompt" aria-hidden="true">Scroll to open workstation</span>
+        <button class="laptop-skip" type="button" data-skip-laptop>Skip intro ↓</button>
       </div>
     </div>
 
