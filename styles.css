@@ -42,6 +42,7 @@ button{cursor:pointer}
 img{display:block;max-width:100%}
 button,a{touch-action:manipulation}
 :focus-visible{outline:3px solid var(--blue);outline-offset:4px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .mast-bar :focus-visible{outline-offset:2px}
 .cover :focus-visible,.work-band :focus-visible,.index-panel :focus-visible,.mast[data-nav-theme="cover"] :focus-visible,.mast[data-nav-theme="dark"] :focus-visible{outline-color:var(--yellow)}
 ::selection{color:#14171e;background:#ffda48}
@@ -257,6 +258,12 @@ main{position:relative;z-index:2;background:var(--paper)}
 .cover-copy{position:relative;z-index:2;padding-block:24px}
 .cover h1{font-size:clamp(4.6rem,8.2vw,6.9rem);line-height:.93;font-weight:800;letter-spacing:-.045em}
 .cover h1 span{color:var(--yellow)}
+.dot-stage{position:relative;display:inline-block;width:fit-content}
+.dot-text[data-dot-active="true"]{
+  -webkit-mask-image:radial-gradient(circle var(--dot-r,0px) at var(--dot-x,50%) var(--dot-y,50%),rgba(0,0,0,var(--dot-core,1)) 0%,rgba(0,0,0,var(--dot-mid,1)) 52%,#000 100%);
+  mask-image:radial-gradient(circle var(--dot-r,0px) at var(--dot-x,50%) var(--dot-y,50%),rgba(0,0,0,var(--dot-core,1)) 0%,rgba(0,0,0,var(--dot-mid,1)) 52%,#000 100%);
+}
+.dot-particles{position:absolute;left:0;top:0;pointer-events:none;z-index:2;opacity:0}
 .cover-intro{max-width:41ch;margin-top:22px;font-size:clamp(1.04rem,1.4vw,1.24rem);line-height:1.5;font-weight:450;color:#f3f6ff;text-wrap:pretty}
 .cover-actions{display:flex;flex-wrap:wrap;gap:18px 26px;align-items:center;margin-top:30px}
 .button{min-height:48px;padding:0 24px;border-radius:9999px;gap:12px;font-weight:700;font-size:14.5px;justify-content:center;white-space:nowrap;transition:background-color 180ms var(--ease)}
@@ -367,14 +374,6 @@ main{position:relative;z-index:2;background:var(--paper)}
   letter-spacing:-.05em;
   color:var(--ink);
   text-shadow:0 4px 28px rgba(244,245,248,.86);
-}
-.notebook-title-particles{
-  position:absolute;
-  inset:-32px -44px;
-  width:calc(100% + 88px);
-  height:calc(100% + 64px);
-  pointer-events:none;
-  opacity:0;
 }
 
 .quiet-link{gap:8px;min-height:40px;font-size:14.5px;font-weight:650;text-decoration:underline;text-decoration-color:#9ba1b0}
@@ -611,14 +610,6 @@ main{position:relative;z-index:2;background:var(--paper)}
   font-variant-numeric:tabular-nums;
   white-space:nowrap;
 }
-.stat-particles{
-  position:absolute;
-  inset:-20px -32px;
-  width:calc(100% + 64px);
-  height:calc(100% + 40px);
-  pointer-events:none;
-  opacity:0;
-}
 .stat-label{
   display:block;
   font-family:var(--mono);
@@ -759,6 +750,65 @@ main{position:relative;z-index:2;background:var(--paper)}
 .skill-token.is-match{color:var(--ink)!important;opacity:1!important}
 .skill-token.is-match::after{transform:scaleX(1)}
 .skill-token.is-dimmed{opacity:.18}
+
+/* Folio 03 (Practice — Spatial Pattern Index & Interactive Graph Wave) */
+.practice-editorial{gap:clamp(12px,1.6vh,20px)}
+.practice-actions-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+}
+.practice-foundations{
+  margin:0;
+  font-family:var(--mono);
+  font-size:12.5px;
+  line-height:1.48;
+  color:#3e4556;
+  max-width:34ch;
+}
+.orbital-cta{
+  position:relative;
+  flex:none;
+  width:88px;
+  height:88px;
+  display:grid;
+  place-items:center;
+  color:var(--ink);
+  font:700 12px/1 var(--mono);
+  text-align:center;
+}
+.orbital-rings{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.orb-ring-1{fill:none;stroke:var(--cover);stroke-width:1.4;stroke-dasharray:18 8 4 8;transition:transform 420ms var(--ease)}
+.orb-ring-2{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:6 6;opacity:.45;transition:transform 420ms var(--ease)}
+.orbital-label{display:inline-flex;align-items:center;gap:4px;z-index:1}
+.orbital-label .icon{width:12px;height:12px}
+.orbital-cta:hover{color:var(--cover)}
+.orbital-cta:hover .orb-ring-1{stroke:var(--ink);transform:rotate(32deg);transform-origin:center}
+.orbital-cta:hover .orb-ring-2{stroke:var(--cover);opacity:1;transform:rotate(-24deg);transform-origin:center}
+
+.practice-bottom-stage{
+  grid-column:1/-1;
+  grid-row:2;
+  pointer-events:auto;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  gap:clamp(20px,3vw,52px);
+  align-items:center;
+  padding-top:clamp(10px,1.4vh,18px);
+  border-top:1px solid rgba(23,25,30,.14);
+}
+.practice-field-wrap{
+  position:relative;
+  width:100%;
+  height:clamp(102px,12svh,128px);
+}
+.practice-constellation-canvas{
+  display:block;
+  width:100%;
+  height:100%;
+  cursor:crosshair;
+}
 
 /* Chapter 03: Dark Selected Work Asymmetric 3D Parallax Exhibition Stage */
 .work-band{
@@ -1056,6 +1106,9 @@ main{position:relative;z-index:2;background:var(--paper)}
   .skill-loop.is-clone{display:none}
   .domain-row{grid-template-columns:16px 26px minmax(0,1fr) auto}
   .domain-preview{display:none}
+  .practice-bottom-stage{grid-column:1;grid-row:2;grid-template-columns:1fr;gap:18px}
+  .practice-field-wrap{height:142px}
+  .practice-actions-row{flex-wrap:wrap}
 }
 
 @media(max-width:640px){
@@ -1134,7 +1187,8 @@ main{position:relative;z-index:2;background:var(--paper)}
   .cover{min-height:0;padding:82px 16px 22px;display:block}
   .cover-grid{display:grid;grid-template-columns:1fr 1fr;width:100%;align-items:stretch}
   .cover-copy{display:contents}
-  .cover h1{grid-area:1/1;z-index:2;align-self:center;padding-left:0;font-size:clamp(2.55rem,11.6vw,4.6rem)}
+  .dot-stage--hero{grid-area:1/1;z-index:2;align-self:center}
+  .cover h1{padding-left:0;font-size:clamp(2.55rem,11.6vw,4.6rem)}
   .cover-intro,.cover-actions{grid-column:1/-1;position:relative;z-index:2;background:transparent;margin:0;padding-inline:0}
   .cover-intro{grid-row:2;max-width:none;border-top:1px solid #ffffff38;padding-top:16px;font-size:15.5px}
   .cover-actions{grid-row:3;padding-block:16px 2px;gap:14px 20px}

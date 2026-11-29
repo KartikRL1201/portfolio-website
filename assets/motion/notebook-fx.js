@@ -1,13 +1,14 @@
-// Kinetic effects for Chapter 02 (#notebook — Section 01 Study & Master Stage).
-// Pure mouse-and-scroll reactive craft adapted from Awwwards references:
-// - Pioneer cursor glyph particle dispersion on giant headline & metrics
-// - Inaacionalikil scroll-assembled bare-paper numbers & rotating circular credential seal
-// - Lusion Cobalt sweeping Bézier conduit & Print-Effects writeOn brushed statement reveal
-// - KPR crisp 3D Y-axis edge-turn chapter transition
+// Kinetic effects for #notebook (Study / Build / Practice) + Smooth Ink-to-Dot
+// Matrix cursor dissolve across Hero, Notebook, Selected Work & Credentials.
+// Pure mouse-and-scroll reactive craft with viewport/visibility-gated RAF loops.
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const clamp = (lo, hi, v) => Math.max(lo, Math.min(hi, v));
+  const smoothstep = (e0, e1, x) => {
+    const t = clamp(0, 1, (x - e0) / (e1 - e0 || 1));
+    return t * t * (3 - 2 * t);
+  };
 
   let motionOn = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let activeTurn = null;
@@ -17,6 +18,14 @@
   let disposers = [];
   let particleFields = [];
   let sealState = { angle: 0, lastAzm: null, raf: 0, inView: false, boost: 0 };
+  let buildTheater = null;
+  let practiceLab = null;
+
+  const DOT_THEMES = {
+    light: ['#244fe4', '#d97706'],
+    dark: ['#60a5fa', '#facc15'],
+    cover: ['#facc15', '#bfdbfe'],
+  };
 
   // --- Print-Effects Recipe: `writeOn` brushed SVG mask reveal ---
   function writeOnElement(target, duration = 0.68) {
@@ -66,7 +75,7 @@
     };
   }
 
-  // --- KPR / Lusion crisp 3D edge-turn sheet swap (no box/flap clutter over 3D) ---
+  // --- KPR / Lusion crisp 3D edge-turn sheet swap ---
   function peelTransition(outgoing, incoming) {
     activeTurn?.revert();
     activeTurn = null;
@@ -77,12 +86,9 @@
     }
 
     const dir = Number(incoming.dataset.sheet || 0) >= Number(outgoing.dataset.sheet || 0) ? 1 : -1;
-    const outTargets = ['.study-editorial', '.study-stats', '.build-skill-theater']
-      .map((sel) => $(sel, outgoing))
-      .filter(Boolean);
-    const inTargets = ['.study-editorial', '.study-stats', '.build-skill-theater']
-      .map((sel) => $(sel, incoming))
-      .filter(Boolean);
+    const sels = ['.study-editorial', '.study-stats', '.build-skill-theater', '.practice-bottom-stage'];
+    const outTargets = sels.map((s) => $(s, outgoing)).filter(Boolean);
+    const inTargets = sels.map((s) => $(s, incoming)).filter(Boolean);
 
     let reverted = false;
     const cleanup = () => {
@@ -125,141 +131,227 @@
     };
   }
 
-  // --- Unified Pioneer / Inaacionalikil Cursor & Scroll Particle Cloud Engine ---
-  function createGlyphParticleField(hoverTarget, textEl, canvas, opts = {}) {
-    if (!hoverTarget || !textEl || !canvas) return null;
+  // --- Smooth Localized Pioneer / Inaacionalikil Ink-to-Dots Dissolve Engine ---
+  function createDotMatrixField(stageEl) {
+    const textEl = $('.dot-text', stageEl);
+    const canvas = $('.dot-particles', stageEl);
+    if (!stageEl || !textEl || !canvas) return null;
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
 
-    const padX = opts.padX ?? 22;
-    const padY = opts.padY ?? 16;
-    const radius = opts.radius ?? 72;
-    const forceMul = opts.force ?? 5.6;
-    const step = opts.step ?? 3;
-    const radiusSq = radius * radius;
+    const theme = stageEl.dataset.dotTheme || 'light';
+    const padX = Number(stageEl.dataset.dotPadX || 32);
+    const padY = Number(stageEl.dataset.dotPadY || 24);
+    const radius = Number(stageEl.dataset.dotRadius || 84);
+    const forceMul = Number(stageEl.dataset.dotForce || 5.4);
+    const step = Number(stageEl.dataset.dotStep || 3);
+    const sparks = DOT_THEMES[theme] || DOT_THEMES.light;
+    const isHero = stageEl.classList.contains('dot-stage--hero');
 
     let pts = [];
     let w = 0;
     let h = 0;
     let raf = 0;
     let inView = false;
-    let activeHeat = 0;
-    const ptr = { x: -999, y: -999, inside: false };
+    let heat = 0;
+    let burstHeat = 0;
+    let holeR = 0;
+    let sampledW = 0;
+    let sampledH = 0;
+    const ptr = { x: 0, y: 0, inside: false };
+
+    function clearVisualMask() {
+      delete textEl.dataset.dotActive;
+      textEl.style.removeProperty('--dot-x');
+      textEl.style.removeProperty('--dot-y');
+      textEl.style.removeProperty('--dot-r');
+      textEl.style.removeProperty('--dot-core');
+      textEl.style.removeProperty('--dot-mid');
+      textEl.style.removeProperty('opacity');
+      canvas.style.opacity = '0';
+    }
+
+    function hasActiveSplitTransform() {
+      const moving = stageEl.querySelector('.split-line-ink, .name-ink');
+      if (!moving) return false;
+      const tr = getComputedStyle(moving).transform;
+      return tr && tr !== 'none' && tr !== 'matrix(1, 0, 0, 1, 0, 0)';
+    }
 
     function sample() {
-      const rect = textEl.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
+      const hostRect = textEl.getBoundingClientRect();
+      if (!hostRect.width || !hostRect.height || hasActiveSplitTransform()) return false;
+
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      w = Math.ceil(rect.width + padX * 2);
-      h = Math.ceil(rect.height + padY * 2);
+      w = Math.ceil(hostRect.width + padX * 2);
+      h = Math.ceil(hostRect.height + padY * 2);
+      sampledW = Math.round(hostRect.width);
+      sampledH = Math.round(hostRect.height);
+
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
+      canvas.style.left = `${-padX}px`;
+      canvas.style.top = `${-padY}px`;
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
 
       const off = document.createElement('canvas');
       off.width = w;
       off.height = h;
       const og = off.getContext('2d');
-      const cs = getComputedStyle(textEl);
-      og.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      if ('letterSpacing' in og && cs.letterSpacing) og.letterSpacing = cs.letterSpacing;
-      og.fillStyle = '#17191e';
-      og.textBaseline = 'alphabetic';
-      const label = textEl.textContent.trim();
-      const metrics = og.measureText(label);
-      const asc = metrics.actualBoundingBoxAscent || parseFloat(cs.fontSize) * 0.72;
-      const desc = metrics.actualBoundingBoxDescent || parseFloat(cs.fontSize) * 0.12;
-      const xStart = padX + (rect.width - metrics.width) * 0.5;
-      const yBase = padY + (rect.height - (asc + desc)) * 0.5 + asc;
-      og.fillText(label, xStart, yBase);
+
+      const walker = document.createTreeWalker(textEl, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        const str = node.textContent;
+        if (!str || !str.trim()) continue;
+        const parent = node.parentElement || textEl;
+        const pcs = getComputedStyle(parent);
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const nr = range.getBoundingClientRect();
+        if (!nr.width || !nr.height) continue;
+
+        og.font = `${pcs.fontWeight} ${pcs.fontSize} ${pcs.fontFamily}`;
+        if ('letterSpacing' in og && pcs.letterSpacing) og.letterSpacing = pcs.letterSpacing;
+        og.fillStyle = pcs.color || (theme === 'light' ? '#17191e' : '#ffffff');
+        og.textBaseline = 'alphabetic';
+        const metrics = og.measureText(str);
+        const asc = metrics.actualBoundingBoxAscent || parseFloat(pcs.fontSize) * 0.72;
+        const desc = metrics.actualBoundingBoxDescent || parseFloat(pcs.fontSize) * 0.12;
+        const xDraw = (nr.left - hostRect.left) + padX + (nr.width - metrics.width) * 0.5;
+        const yDraw = (nr.top - hostRect.top) + padY + (nr.height - (asc + desc)) * 0.5 + asc;
+        og.fillText(str, xDraw, yDraw);
+      }
 
       const data = og.getImageData(0, 0, w, h).data;
       pts = [];
       for (let y = 0; y < h; y += step) {
         for (let x = 0; x < w; x += step) {
-          const a = data[(y * w + x) * 4 + 3];
+          const idx = (y * w + x) * 4;
+          const a = data[idx + 3];
           if (a > 105) {
-            const pick = ((x * 7 + y * 13) % 11 === 0) ? '#244fe4'
-              : ((x + y) % 29 === 0) ? '#d97706'
-              : '#17191e';
-            pts.push({ ox: x, oy: y, x, y, vx: 0, vy: 0, c: pick, s: a > 205 ? 2.2 : 1.7 });
+            const mod = (x * 7 + y * 13) % 19;
+            let color;
+            if (mod === 0) color = sparks[0];
+            else if ((x + y) % 31 === 0) color = sparks[1];
+            else color = `rgb(${data[idx]},${data[idx + 1]},${data[idx + 2]})`;
+            pts.push({ ox: x, oy: y, x, y, vx: 0, vy: 0, c: color, s: a > 205 ? 2.2 : 1.7 });
           }
         }
       }
+      return pts.length > 0;
     }
 
     function stepFrame() {
       raf = 0;
       if (!inView || !motionOn || !pts.length || document.hidden) {
-        canvas.style.opacity = '0';
-        textEl.style.opacity = '1';
+        clearVisualMask();
         return;
       }
+
+      const targetHeat = ptr.inside ? 1 : 0;
+      heat += (targetHeat - heat) * (ptr.inside ? 0.14 : 0.11);
+      const targetR = ptr.inside ? radius * 1.18 : 0;
+      holeR += (targetR - holeR) * (ptr.inside ? 0.15 : 0.12);
+      burstHeat *= 0.89;
+
       const dpr = canvas.width / Math.max(1, w);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      let moving = ptr.inside;
+      let anyMoving = ptr.inside || heat > 0.015 || burstHeat > 0.02;
+      const pushR = radius * Math.max(0.3, heat);
+
       for (let i = 0; i < pts.length; i++) {
         const p = pts[i];
-        if (ptr.inside) {
-          const dx = p.x - ptr.x;
-          const dy = p.y - ptr.y;
-          const distSq = dx * dx + dy * dy;
-          if (distSq < radiusSq && distSq > 1) {
-            const dist = Math.sqrt(distSq);
-            const force = ((radius - dist) / radius) * forceMul;
-            p.vx += (dx / dist) * force;
-            p.vy += (dy / dist) * force;
-          }
+        const dxC = p.x - ptr.x;
+        const dyC = p.y - ptr.y;
+        const distC = Math.hypot(dxC, dyC);
+
+        if (ptr.inside && distC < pushR && distC > 1) {
+          const force = ((pushR - distC) / pushR) * forceMul * Math.max(0.25, heat);
+          p.vx += (dxC / distC) * force;
+          p.vy += (dyC / distC) * force;
         }
-        p.vx += (p.ox - p.x) * 0.19;
-        p.vy += (p.oy - p.y) * 0.19;
+        p.vx += (p.ox - p.x) * 0.18;
+        p.vy += (p.oy - p.y) * 0.18;
         p.vx *= 0.74;
         p.vy *= 0.74;
         p.x += p.vx;
         p.y += p.vy;
-        if (Math.abs(p.vx) > 0.08 || Math.abs(p.vy) > 0.08 || Math.abs(p.ox - p.x) > 0.25 || Math.abs(p.oy - p.y) > 0.25) {
-          moving = true;
+
+        const disp = Math.abs(p.ox - p.x) + Math.abs(p.oy - p.y);
+        if (Math.abs(p.vx) > 0.08 || Math.abs(p.vy) > 0.08 || disp > 0.28) {
+          anyMoving = true;
         }
+
+        // Compute smooth particle fade so dots emerge organically inside the dissolving aperture or burst
+        let alpha = burstHeat;
+        if (heat > 0.01) {
+          const localMask = 1 - smoothstep(holeR * 0.52, holeR * 1.14, distC);
+          const motionAlpha = clamp(0, 1, disp * 0.14);
+          alpha = Math.max(alpha, Math.max(localMask, motionAlpha) * heat);
+        }
+        if (alpha <= 0.025) continue;
+        ctx.globalAlpha = clamp(0, 1, alpha);
         ctx.fillStyle = p.c;
         ctx.fillRect(p.x - p.s * 0.5, p.y - p.s * 0.5, p.s, p.s);
       }
+      ctx.globalAlpha = 1;
 
-      if (moving) {
-        activeHeat = 1;
+      if (anyMoving) {
         canvas.style.opacity = '1';
-        textEl.style.opacity = '0';
+        if (burstHeat > 0.03) {
+          textEl.style.opacity = (1 - burstHeat * 0.92).toFixed(3);
+        } else {
+          textEl.style.removeProperty('opacity');
+        }
+        if (heat > 0.012) {
+          textEl.dataset.dotActive = 'true';
+          textEl.style.setProperty('--dot-x', `${(ptr.x - padX).toFixed(1)}px`);
+          textEl.style.setProperty('--dot-y', `${(ptr.y - padY).toFixed(1)}px`);
+          textEl.style.setProperty('--dot-r', `${holeR.toFixed(1)}px`);
+          textEl.style.setProperty('--dot-core', clamp(0, 1, 1 - heat).toFixed(3));
+          textEl.style.setProperty('--dot-mid', clamp(0, 1, 1 - heat * 0.62).toFixed(3));
+        } else {
+          delete textEl.dataset.dotActive;
+        }
         raf = requestAnimationFrame(stepFrame);
       } else {
-        activeHeat = 0;
-        canvas.style.opacity = '0';
-        textEl.style.opacity = '1';
+        heat = 0;
+        burstHeat = 0;
+        holeR = 0;
+        clearVisualMask();
       }
     }
 
     const kick = () => {
-      if (!raf && inView && motionOn) {
-        if (!pts.length) sample();
-        if (pts.length) raf = requestAnimationFrame(stepFrame);
+      if (!inView || !motionOn) return;
+      const r = textEl.getBoundingClientRect();
+      if (!pts.length || Math.round(r.width) !== sampledW || Math.round(r.height) !== sampledH) {
+        if (!sample()) return;
       }
+      if (!raf) raf = requestAnimationFrame(stepFrame);
     };
 
-    const scatterBurst = (strength = 1) => {
+    const scatterBurst = (strength = 0.45) => {
       if (!motionOn || !inView) return;
-      if (!pts.length) sample();
+      if (!pts.length && !sample()) return;
       if (!pts.length) return;
       const cx = w * 0.5;
       const cy = h * 0.5;
+      burstHeat = 1;
       for (let i = 0; i < pts.length; i++) {
         const p = pts[i];
         const dx = p.ox - cx;
         const dy = p.oy - cy;
         const len = Math.hypot(dx, dy) || 1;
-        const jitter = ((i * 37) % 19) * 0.35 - 3.2;
-        p.x = p.ox + (dx / len) * (24 * strength) + jitter * 4;
-        p.y = p.oy + (dy / len) * (18 * strength) + ((i % 7) - 3) * 4;
-        p.vx = (dx / len) * 2.8 * strength;
-        p.vy = (dy / len) * 2.4 * strength;
+        const jitter = ((i * 37) % 19) * 0.32 - 3;
+        p.x = p.ox + (dx / len) * (20 * strength) + jitter * 3.5;
+        p.y = p.oy + (dy / len) * (14 * strength) + ((i % 7) - 3) * 3.5;
+        p.vx = (dx / len) * 2.4 * strength;
+        p.vy = (dy / len) * 2.0 * strength;
       }
       kick();
     };
@@ -267,6 +359,7 @@
     const fineMouse = matchMedia('(hover: hover) and (pointer: fine)');
     const onMove = (e) => {
       if (e.pointerType !== 'mouse' || !fineMouse.matches || !motionOn) return;
+      if (isHero && document.documentElement.classList.contains('is-laptop-pending')) return;
       const r = textEl.getBoundingClientRect();
       ptr.x = e.clientX - r.left + padX;
       ptr.y = e.clientY - r.top + padY;
@@ -275,45 +368,50 @@
     };
     const onLeave = () => {
       ptr.inside = false;
-      if (activeHeat) kick();
+      if (heat > 0.015 || raf) kick();
     };
 
     const io = new IntersectionObserver(([entry]) => {
       inView = Boolean(entry?.isIntersecting);
       if (inView) {
-        document.fonts?.ready?.then(sample);
+        document.fonts?.ready?.then(() => { if (inView) sample(); });
       } else if (raf) {
         cancelAnimationFrame(raf);
         raf = 0;
-        canvas.style.opacity = '0';
-        textEl.style.opacity = '1';
+        heat = 0;
+        burstHeat = 0;
+        holeR = 0;
+        clearVisualMask();
       }
     }, { rootMargin: '100px' });
-    io.observe(hoverTarget);
+    io.observe(stageEl);
 
     const ro = new ResizeObserver(() => {
+      pts = [];
       if (inView) sample();
     });
     ro.observe(textEl);
 
-    hoverTarget.addEventListener('pointermove', onMove, { passive: true });
-    hoverTarget.addEventListener('pointerleave', onLeave);
+    stageEl.addEventListener('pointermove', onMove, { passive: true });
+    stageEl.addEventListener('pointerleave', onLeave);
 
     return {
+      stageEl,
       burst: scatterBurst,
+      hasBurst: stageEl.dataset.dotBurst === '1',
       dispose() {
         if (raf) cancelAnimationFrame(raf);
+        raf = 0;
         io.disconnect();
         ro.disconnect();
-        hoverTarget.removeEventListener('pointermove', onMove);
-        hoverTarget.removeEventListener('pointerleave', onLeave);
-        canvas.style.opacity = '0';
-        textEl.style.opacity = '1';
+        stageEl.removeEventListener('pointermove', onMove);
+        stageEl.removeEventListener('pointerleave', onLeave);
+        clearVisualMask();
       },
     };
   }
 
-  // --- Rotary Typographic Seal Loop (accelerated by 3D telemetry / scroll velocity) ---
+  // --- Rotary Typographic Seal Loop (accelerated by telemetry velocity) ---
   function startSealRotation(band) {
     const rings = $$('.seal-spin-ring', band);
     if (!rings.length || !motionOn) return () => {};
@@ -364,9 +462,9 @@
   // --- ActTheTheory Spatial Domain Filter + 2-Track Counter-Scrolling Skill Theater ---
   function setupBuildSkillTheater(band) {
     const buildSheet = $('#build-panel', band);
-    const domainWrap = $('.build-domains', band);
+    const domainWrap = $('.build-domains:not(.practice-domains)', buildSheet || band);
     const domainRows = $$('.domain-row', domainWrap || band);
-    const theater = $('.build-skill-theater', band);
+    const theater = $('.build-skill-theater', buildSheet || band);
     const majorRibbon = $('.skill-ribbon--major', theater || band);
     const minorRibbon = $('.skill-ribbon--minor', theater || band);
     if (!buildSheet || !theater || !majorRibbon || !minorRibbon) return { sync: () => {}, dispose: () => {} };
@@ -384,7 +482,6 @@
     let pointerY = -9999;
     let pointerInside = false;
     let pinnedDomain = null;
-    let hoveredDomain = null;
     let wMajor = 0;
     let wMinor = 0;
     let theaterLeft = 0;
@@ -401,10 +498,8 @@
       if (!domain) {
         domainWrap?.classList.remove('has-active');
         domainRows.forEach((r) => r.classList.remove('is-active'));
-        allTokens.forEach((t) => {
-          t.classList.remove('is-match', 'is-dimmed');
-        });
-        window.PortfolioStamp?.setFocusTier?.(null);
+        allTokens.forEach((t) => t.classList.remove('is-match', 'is-dimmed'));
+        if (currentSheetIdx === 1) window.PortfolioStamp?.setFocusTier?.(null);
         return;
       }
       domainWrap?.classList.add('has-active');
@@ -425,12 +520,10 @@
       const dom = row.dataset.domain;
       const tier = row.dataset.tier;
       const onEnter = () => {
-        hoveredDomain = dom;
         hoverSlow = true;
         applyFilter(dom, tier);
       };
       const onLeave = () => {
-        hoveredDomain = null;
         hoverSlow = false;
         if (pinnedDomain) {
           const pinEl = domainRows.find((r) => r.dataset.domain === pinnedDomain);
@@ -467,6 +560,16 @@
       });
     }
 
+    function measure() {
+      if (majorBase) wMajor = Math.max(240, majorBase.offsetWidth);
+      if (minorBase) wMinor = Math.max(240, minorBase.offsetWidth);
+      theaterLeft = theater.getBoundingClientRect().left;
+      const r1 = majorRibbon.getBoundingClientRect();
+      const r2 = minorRibbon.getBoundingClientRect();
+      majorMidY = r1.top + r1.height * 0.5;
+      minorMidY = r2.top + r2.height * 0.5;
+    }
+
     function ensureClones() {
       if (!motionOn || !desktopQuery.matches) {
         clearClones();
@@ -487,16 +590,6 @@
         clones.push(c2);
       }
       measure();
-    }
-
-    function measure() {
-      if (majorBase) wMajor = Math.max(240, majorBase.offsetWidth);
-      if (minorBase) wMinor = Math.max(240, minorBase.offsetWidth);
-      theaterLeft = theater.getBoundingClientRect().left;
-      const r1 = majorRibbon.getBoundingClientRect();
-      const r2 = minorRibbon.getBoundingClientRect();
-      majorMidY = r1.top + r1.height * 0.5;
-      minorMidY = r2.top + r2.height * 0.5;
     }
 
     function updateMagnetWave(ribbon, xTranslate, rowMidY) {
@@ -548,7 +641,6 @@
         updateMagnetWave(majorRibbon, txMajor, majorMidY);
         updateMagnetWave(minorRibbon, txMinor, minorMidY);
       }
-
       raf = requestAnimationFrame(tick);
     }
 
@@ -568,7 +660,6 @@
         if (!motionOn || !desktopQuery.matches) clearClones();
       }
       if (currentSheetIdx !== 1) {
-        hoveredDomain = null;
         pinnedDomain = null;
         applyFilter(null, null);
       }
@@ -636,51 +727,263 @@
     };
   }
 
-  let buildTheater = null;
+  // --- Section 03 Practice: Pioneer-Adapted Generative Algorithmic Silk Manifold ---
+  function setupPracticeConstellation(band) {
+    const sheet = $('#practice-panel', band);
+    const rows = $$('.practice-domains .domain-row', sheet || band);
+    const domainWrap = $('.practice-domains', sheet || band);
+    const wrap = $('.practice-field-wrap', sheet || band);
+    const canvas = $('.practice-constellation-canvas', wrap || band);
+    if (!sheet || !wrap || !canvas) return { sync: () => {}, dispose: () => {} };
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return { sync: () => {}, dispose: () => {} };
+
+    // Harmonic presets morph smoothly when switching pattern rows (Trees / Graphs / DP / Stacks)
+    const MODES = [
+      { freq: 3.1, amp: 0.24, spread: 0.72, pinch: 0.35 }, // 0: Trees & branching harmonics
+      { freq: 4.4, amp: 0.28, spread: 0.88, pinch: 0.12 }, // 1: Multi-path braided graph wave
+      { freq: 2.2, amp: 0.34, spread: 0.56, pinch: 0.82 }, // 2: DP converging optimal envelope
+      { freq: 6.0, amp: 0.19, spread: 0.65, pinch: 0.22 }, // 3: High-frequency monotonic cascade
+    ];
+    const STRANDS = 22;
+    const SAMPLES = 44;
+
+    let w = 0;
+    let h = 0;
+    let dpr = 1;
+    let raf = 0;
+    let inView = false;
+    let ptr = { x: -999, y: -999, inside: false, weight: 0 };
+    let pinnedCluster = null;
+    let cur = { freq: 3.8, amp: 0.27, spread: 0.78, pinch: 0.24 };
+    let tgt = { ...cur };
+
+    function resize() {
+      const r = wrap.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      w = Math.round(r.width);
+      h = Math.round(r.height);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+
+    function draw(ts = performance.now()) {
+      raf = 0;
+      if (!w || !h) resize();
+      if (!w || !h) return;
+
+      const t = motionOn ? ts * 0.001 : 0;
+      cur.freq += (tgt.freq - cur.freq) * 0.08;
+      cur.amp += (tgt.amp - cur.amp) * 0.08;
+      cur.spread += (tgt.spread - cur.spread) * 0.08;
+      cur.pinch += (tgt.pinch - cur.pinch) * 0.08;
+      ptr.weight += ((ptr.inside ? 1 : 0) - ptr.weight) * 0.12;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const midY = h * 0.5;
+      const influenceR = Math.min(220, w * 0.24);
+
+      for (let s = 0; s < STRANDS; s++) {
+        const u = s / (STRANDS - 1); // 0..1 strand index
+        const centered = u - 0.5;
+        const isCobalt = s % 3 === 1;
+        const isGold = s === 5 || s === 16;
+
+        ctx.beginPath();
+        for (let i = 0; i <= SAMPLES; i++) {
+          const p = i / SAMPLES; // 0..1 across width
+          const x = p * w;
+          const taper = Math.sin(p * Math.PI); // seamless feather at both ends
+          const pinchEnv = 1 - cur.pinch * Math.pow(Math.abs(p - 0.5) * 2, 1.4);
+          const wave1 = Math.sin(p * Math.PI * cur.freq - t * 1.35 + centered * 3.8);
+          const wave2 = Math.cos(p * Math.PI * (cur.freq * 0.65) + t * 0.85 - centered * 2.1);
+          let y = midY
+            + centered * h * cur.spread * (0.28 + 0.72 * pinchEnv)
+            + (wave1 * 0.68 + wave2 * 0.32) * h * cur.amp * taper * (0.45 + Math.abs(centered));
+
+          // Smooth cursor magnetic field ripple
+          if (ptr.weight > 0.02) {
+            const dx = x - ptr.x;
+            const dy = y - ptr.y;
+            const d = Math.hypot(dx, dy);
+            if (d < influenceR) {
+              const k = (1 - d / influenceR);
+              const sCurve = k * k * (3 - 2 * k) * ptr.weight;
+              const pushSign = Math.sign(dy || (centered >= 0 ? 1 : -1));
+              y += pushSign * sCurve * 22 + Math.sin(p * 18 - t * 4) * sCurve * 4;
+            }
+          }
+
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+
+        if (isGold) {
+          ctx.strokeStyle = 'rgba(217, 119, 6, 0.52)';
+          ctx.lineWidth = 1.25;
+        } else if (isCobalt) {
+          const proximity = 0.24 + (1 - Math.abs(centered) * 1.4) * 0.32;
+          ctx.strokeStyle = `rgba(36, 79, 228, ${clamp(0.18, 0.68, proximity).toFixed(2)})`;
+          ctx.lineWidth = Math.abs(centered) < 0.16 ? 1.35 : 0.9;
+        } else {
+          const inkAlpha = 0.10 + (1 - Math.abs(centered) * 1.5) * 0.18;
+          ctx.strokeStyle = `rgba(23, 25, 30, ${clamp(0.08, 0.30, inkAlpha).toFixed(2)})`;
+          ctx.lineWidth = 0.8;
+        }
+        ctx.stroke();
+
+        // Ambient glowing micro-data pulses flowing smoothly along core Cobalt & Gold ribbons
+        if (motionOn && (isGold || s % 4 === 1)) {
+          const streamCount = 2;
+          for (let k = 0; k < streamCount; k++) {
+            const p = ((t * (0.12 + u * 0.06) + u * 0.7 + k * 0.5) % 1);
+            const x = p * w;
+            const taper = Math.sin(p * Math.PI);
+            const pinchEnv = 1 - cur.pinch * Math.pow(Math.abs(p - 0.5) * 2, 1.4);
+            const wave1 = Math.sin(p * Math.PI * cur.freq - t * 1.35 + centered * 3.8);
+            const wave2 = Math.cos(p * Math.PI * (cur.freq * 0.65) + t * 0.85 - centered * 2.1);
+            const y = midY
+              + centered * h * cur.spread * (0.28 + 0.72 * pinchEnv)
+              + (wave1 * 0.68 + wave2 * 0.32) * h * cur.amp * taper * (0.45 + Math.abs(centered));
+            ctx.beginPath();
+            ctx.arc(x, y, isGold ? 2.4 : 1.9, 0, Math.PI * 2);
+            ctx.fillStyle = isGold ? '#facc15' : '#244fe4';
+            ctx.globalAlpha = taper * 0.92;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+
+      if (motionOn && inView && currentSheetIdx === 2 && !document.hidden) {
+        raf = requestAnimationFrame(draw);
+      }
+    }
+
+    function syncRun() {
+      const shouldRun = motionOn && inView && currentSheetIdx === 2 && !document.hidden;
+      if (shouldRun) {
+        resize();
+        if (!raf) raf = requestAnimationFrame(draw);
+      } else {
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+        if (currentSheetIdx === 2) {
+          resize();
+          draw(performance.now());
+        } else {
+          pinnedCluster = null;
+          tgt = { freq: 3.8, amp: 0.27, spread: 0.78, pinch: 0.24 };
+          domainWrap?.classList.remove('has-active');
+          rows.forEach((r) => r.classList.remove('is-active'));
+        }
+      }
+    }
+
+    function applyCluster(cl) {
+      domainWrap?.classList.toggle('has-active', cl !== null);
+      rows.forEach((r) => r.classList.toggle('is-active', cl !== null && Number(r.dataset.cluster) === cl));
+      window.PortfolioStamp?.setFocusTier?.(cl);
+      tgt = cl !== null && MODES[cl] ? { ...MODES[cl] } : { freq: 3.8, amp: 0.27, spread: 0.78, pinch: 0.24 };
+      if (!raf && currentSheetIdx === 2) draw(performance.now());
+    }
+
+    const rowUnsubs = [];
+    rows.forEach((row) => {
+      const cl = Number(row.dataset.cluster);
+      const onEnter = () => applyCluster(cl);
+      const onLeave = () => applyCluster(pinnedCluster);
+      const onClick = () => {
+        pinnedCluster = pinnedCluster === cl ? null : cl;
+        applyCluster(pinnedCluster);
+      };
+      row.addEventListener('pointerenter', onEnter);
+      row.addEventListener('pointerleave', onLeave);
+      row.addEventListener('click', onClick);
+      row.addEventListener('focus', onEnter);
+      row.addEventListener('blur', onLeave);
+      rowUnsubs.push(() => {
+        row.removeEventListener('pointerenter', onEnter);
+        row.removeEventListener('pointerleave', onLeave);
+        row.removeEventListener('click', onClick);
+        row.removeEventListener('focus', onEnter);
+        row.removeEventListener('blur', onLeave);
+      });
+    });
+
+    const fineMouse = matchMedia('(hover: hover) and (pointer: fine)');
+    const onMove = (e) => {
+      if (e.pointerType !== 'mouse' || !fineMouse.matches) return;
+      const r = wrap.getBoundingClientRect();
+      ptr.x = e.clientX - r.left;
+      ptr.y = e.clientY - r.top;
+      ptr.inside = true;
+      if (!raf && currentSheetIdx === 2) raf = requestAnimationFrame(draw);
+    };
+    const onLeave = () => { ptr.inside = false; };
+
+    const io = new IntersectionObserver(([entry]) => {
+      inView = Boolean(entry?.isIntersecting);
+      syncRun();
+    }, { rootMargin: '80px' });
+    io.observe(band);
+
+    const ro = new ResizeObserver(() => {
+      resize();
+      if (currentSheetIdx === 2) draw(performance.now());
+    });
+    ro.observe(wrap);
+
+    const onVis = () => syncRun();
+    document.addEventListener('visibilitychange', onVis);
+    wrap.addEventListener('pointermove', onMove, { passive: true });
+    wrap.addEventListener('pointerleave', onLeave);
+
+    return {
+      sync: syncRun,
+      dispose() {
+        if (raf) cancelAnimationFrame(raf);
+        raf = 0;
+        io.disconnect();
+        ro.disconnect();
+        document.removeEventListener('visibilitychange', onVis);
+        wrap.removeEventListener('pointermove', onMove);
+        wrap.removeEventListener('pointerleave', onLeave);
+        rowUnsubs.forEach((fn) => fn());
+      },
+    };
+  }
 
   function mount(enabled) {
     unmount();
     motionOn = Boolean(enabled);
+
+    // 1. Mount smooth Ink-to-Dot Dissolve across Hero, Notebook, Stats, Selected Work & Credentials
+    particleFields = $$('[data-dot-stage]').map(createDotMatrixField).filter(Boolean);
+
     const band = $('.notebook-band');
     if (!band) return;
 
-    // 1. Headline Pioneer particle scatter
-    const titleStage = $('.notebook-headline-stage', band);
-    const titleEl = $('#notebook-title', titleStage || band);
-    const titleCanvas = $('.notebook-title-particles', titleStage || band);
-    const titleField = createGlyphParticleField(titleStage, titleEl, titleCanvas, {
-      padX: 44,
-      padY: 32,
-      radius: 88,
-      force: 6.2,
-      step: 3,
-    });
-    if (titleField) particleFields.push(titleField);
-
-    // 2. Inaacionalikil bare-paper bottom metrics particle fields
-    const statFields = $$('.nb-particle-stat', band).map((statEl) => {
-      const valEl = $('.stat-value', statEl);
-      const cEl = $('.stat-particles', statEl);
-      const field = createGlyphParticleField(statEl, valEl, cEl, {
-        padX: 32,
-        padY: 20,
-        radius: 68,
-        force: 5.6,
-        step: 3,
-      });
-      if (field) particleFields.push(field);
-      return field;
-    }).filter(Boolean);
-
-    // 3. Rotary typographic credential seal + Build Kinetic Skill Theater
+    // 2. Rotary typographic seals + Build Skill Theater + Practice Topology Constellation
     disposers.push(startSealRotation(band));
     buildTheater = setupBuildSkillTheater(band);
     if (buildTheater) {
       disposers.push(() => buildTheater.dispose());
       buildTheater.sync();
     }
+    practiceLab = setupPracticeConstellation(band);
+    if (practiceLab) {
+      disposers.push(() => practiceLab.dispose());
+      practiceLab.sync();
+    }
 
-    // 4. Lusion Cobalt sweeping conduit + scroll/entrance reveal
+    // 3. Lusion Cobalt sweeping conduit + entrance reveal
     if (motionOn && window.gsap) {
       const sweep = $('.conduit-sweep', band);
       if (sweep && sweep.getTotalLength) {
@@ -701,8 +1004,7 @@
           const t = gsap.to(sweep, { strokeDashoffset: 0, duration: 0.96, ease: 'power2.out' });
           disposers.push(() => t.kill());
         }
-        // Assemble bottom bare-paper numbers cleanly from subtle dispersed constellations
-        statFields.forEach((f, i) => {
+        particleFields.filter((f) => f.hasBurst && $('#study-panel', band)?.contains(f.stageEl)).forEach((f, i) => {
           setTimeout(() => f.burst(0.42), i * 45);
         });
         io.disconnect();
@@ -717,6 +1019,7 @@
     activeTurn = null;
     disposers.splice(0).forEach((fn) => fn());
     buildTheater = null;
+    practiceLab = null;
     particleFields.splice(0).forEach((f) => f?.dispose?.());
   }
 
@@ -736,7 +1039,15 @@
 
       const sealNum = $('.seal-center-num', band);
       if (sealNum) sealNum.textContent = `0${currentSheetIdx + 1}`;
+      window.PortfolioStamp?.setFocusTier?.(null);
       buildTheater?.sync?.();
+      practiceLab?.sync?.();
+
+      if (currentSheetIdx === 2 && motionOn) {
+        particleFields.filter((f) => f.hasBurst && $('#practice-panel', band)?.contains(f.stageEl)).forEach((f) => {
+          setTimeout(() => f.burst(0.42), 520);
+        });
+      }
 
       const sweep = $('.conduit-sweep', band);
       const beacon = $('.conduit-beacon', band);

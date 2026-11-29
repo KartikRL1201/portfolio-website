@@ -422,30 +422,48 @@
     };
   }
 
-  // Model 2 — Practice: 3D Hierarchical Algorithmic Lattice + Orbital Meridian Ring
+  // Model 2 — Practice: Monumental 3D Algorithmic Constellation + Dual Orbital Meridians
   function buildAlgorithmGraph(T, mats, disposables) {
     const group = new T.Group();
     const graphRoot = new T.Group();
     group.add(graphRoot);
 
-    const outerRingGeo = makeRingGeometry(T, 1.48, 1.40, 0.07, 0.01, 44);
-    const rootNodeGeo = makePolygonPrismGeometry(T, 8, 0.22, 0.18, 0.025);
-    const branchNodeGeo = makePolygonPrismGeometry(T, 6, 0.17, 0.14, 0.02);
-    const leafNodeGeo = makePolygonPrismGeometry(T, 6, 0.13, 0.12, 0.016);
-    disposables.push(outerRingGeo, rootNodeGeo, branchNodeGeo, leafNodeGeo);
+    const outerRingGeo = makeRingGeometry(T, 1.60, 1.50, 0.09, 0.012, 24);
+    const midRingGeo = makeRingGeometry(T, 1.32, 1.25, 0.055, 0.008, 24);
+    const rootNodeGeo = makePolygonPrismGeometry(T, 8, 0.27, 0.22, 0.028);
+    const branchNodeGeo = makePolygonPrismGeometry(T, 6, 0.21, 0.17, 0.022);
+    const leafNodeGeo = makePolygonPrismGeometry(T, 6, 0.16, 0.14, 0.018);
+    const nodeCollarGeo = makeRingGeometry(T, 0.34, 0.29, 0.036, 0.006, 24);
+    const pinGeo = makePolygonPrismGeometry(T, 8, 0.042, 0.10, 0.009);
+    disposables.push(outerRingGeo, midRingGeo, rootNodeGeo, branchNodeGeo, leafNodeGeo, nodeCollarGeo, pinGeo);
 
-    const orbitRing = new T.Mesh(outerRingGeo, [mats.titanium, mats.cobalt]);
-    orbitRing.rotation.set(1.12, 0.22, 0);
-    graphRoot.add(orbitRing);
+    const orbitOuter = new T.Group();
+    const orbitRingPlane = new T.Group();
+    orbitRingPlane.rotation.set(1.12, 0.22, 0);
+    const orbitRingMesh = new T.Mesh(outerRingGeo, [mats.titanium, mats.cobalt]);
+    orbitRingPlane.add(orbitRingMesh);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const tick = new T.Mesh(pinGeo, i % 3 === 0 ? mats.brass : mats.slateMetal);
+      tick.position.set(Math.cos(a) * 1.56, Math.sin(a) * 1.56, 0);
+      tick.rotation.z = a;
+      tick.scale.setScalar(0.75);
+      orbitRingPlane.add(tick);
+    }
+    orbitOuter.add(orbitRingPlane);
+
+    const orbitInner = new T.Mesh(midRingGeo, [mats.ceramic, mats.slateMetal]);
+    orbitInner.rotation.set(-0.42, 0.85, 0.18);
+    graphRoot.add(orbitOuter, orbitInner);
 
     const coords = [
-      [0, 0.92, 0],        // 0: Root (Gold)
-      [-0.78, 0.18, 0.36], // 1: Left branch (Cobalt)
-      [0.78, 0.18, -0.36], // 2: Right branch (Cobalt)
-      [-1.08, -0.66, -0.22], // 3: Leaf LL
-      [-0.36, -0.66, 0.72],  // 4: Leaf LR
-      [0.36, -0.66, -0.72],  // 5: Leaf RL
-      [1.08, -0.66, 0.22],   // 6: Leaf RR
+      [0, 1.02, 0],          // 0: Root / Trees & Tries
+      [-0.88, 0.22, 0.42],   // 1: Graphs & BFS/DFS
+      [0.88, 0.22, -0.42],   // 2: Dynamic Programming
+      [-1.18, -0.74, -0.26], // 3: Monotonic Stacks & Window
+      [-0.40, -0.74, 0.82],  // 4: BST / Balanced Trees
+      [0.40, -0.74, -0.82],  // 5: State Compression
+      [1.18, -0.74, 0.26],   // 6: Prefix Tries & OOP
     ];
     const edges = [
       [0, 1], [0, 2],
@@ -454,11 +472,25 @@
       [1, 2], [4, 5],
     ];
 
+    const focusClusters = {
+      0: [0, 4, 6], // Trees & Tries
+      1: [1, 0, 2, 3], // Graphs & Traversal
+      2: [2, 5, 6], // Dynamic Programming
+      3: [3, 1, 4], // Monotonic & Window
+    };
+
+    const nodeScales = coords.map(() => 1);
     const nodes = coords.map((pos, idx) => {
       const geo = idx === 0 ? rootNodeGeo : idx <= 2 ? branchNodeGeo : leafNodeGeo;
       const mat = idx === 0 ? mats.brass : idx <= 2 ? mats.cobalt : (idx % 2 === 0 ? mats.brass : mats.obsidian);
       const m = new T.Mesh(geo, [mat, mats.titanium]);
       m.position.set(pos[0], pos[1], pos[2]);
+      if (idx === 0 || idx <= 2) {
+        const collar = new T.Mesh(nodeCollarGeo, idx === 0 ? mats.cobalt : mats.brass);
+        collar.rotation.x = Math.PI * 0.5;
+        if (idx > 0) collar.scale.setScalar(0.76);
+        m.add(collar);
+      }
       graphRoot.add(m);
       return m;
     });
@@ -467,7 +499,7 @@
       const a = coords[ai];
       const b = coords[bi];
       const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-      const strutGeo = makeStrutGeometry(T, len, 0.036);
+      const strutGeo = makeStrutGeometry(T, len, 0.042);
       disposables.push(strutGeo);
       const strut = new T.Mesh(strutGeo, (ai === 0 || bi === 2) ? mats.cobalt : mats.slateMetal);
       orientMeshBetween(strut, a, b);
@@ -476,16 +508,20 @@
 
     return {
       group,
-      update(t, scrub, dragSpin) {
-        graphRoot.rotation.y = t * 0.28 + dragSpin * 0.95;
+      update(t, scrub, dragSpin, _lift = 0, focusIdx = null) {
+        const cluster = focusIdx !== null && focusClusters[focusIdx] ? focusClusters[focusIdx] : null;
+        graphRoot.rotation.y = t * 0.28 + dragSpin * 0.95 + (focusIdx !== null ? (focusIdx - 1.5) * 0.18 : 0);
         graphRoot.rotation.x = 0.14 + Math.sin(t * 0.6) * 0.08 + scrub * 0.25;
-        orbitRing.rotation.z = t * 0.35;
+        orbitOuter.rotation.z = t * 0.26;
+        orbitInner.rotation.y = -t * 0.34;
         nodes.forEach((n, idx) => {
           const tier = idx === 0 ? 0 : idx <= 2 ? 1 : 2;
-          const pulse = 1 + Math.sin(t * 2.4 - tier * 1.1) * 0.08;
-          n.scale.setScalar(pulse);
-          n.rotation.y = t * 0.5 * (idx % 2 === 0 ? 1 : -1);
-          n.rotation.x = t * 0.3;
+          const pulse = 1 + Math.sin(t * 2.4 - tier * 1.1) * 0.07;
+          const targetMul = cluster ? (cluster.includes(idx) ? 1.24 : 0.78) : 1;
+          nodeScales[idx] += (targetMul - nodeScales[idx]) * 0.15;
+          n.scale.setScalar(pulse * nodeScales[idx]);
+          n.rotation.y = t * 0.52 * (idx % 2 === 0 ? 1 : -1);
+          n.rotation.x = t * 0.32;
         });
       },
     };
