@@ -29,8 +29,8 @@
   <script src="assets/motion/transition.js" defer></script>
   <script src="assets/motion/sound.js" defer></script>
   <script src="assets/motion/terrain.js" defer></script>
-  <script src="assets/motion/kl-stamp.js?v=4" defer></script>
-  <script src="assets/motion/notebook-fx.js?v=2" defer></script>
+  <script src="assets/motion/kl-stamp.js?v=6" defer></script>
+  <script src="assets/motion/notebook-fx.js?v=4" defer></script>
   <script src="assets/motion/laptop-stage.js?v=6" defer></script>
   <script src="assets/motion/motion.js" defer></script>
   <script src="assets/motion/certificates.js" defer></script>
@@ -194,8 +194,8 @@
     <section class="notebook-band" id="notebook" aria-labelledby="notebook-title" data-nav-theme="light">
       <div class="notebook-track">
         <div class="notebook-pin">
-          <!-- Lusion-inspired crosshair registration rail -->
-          <div class="wrap notebook-reg-rail" aria-hidden="true">
+          <!-- Lusion-adapted full-bleed crosshair registration header rail -->
+          <div class="notebook-reg-rail" aria-hidden="true">
             <svg class="reg-cross" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10"/></svg>
             <span class="reg-rule"></span>
             <svg class="reg-cross" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10"/></svg>
@@ -204,244 +204,272 @@
             <svg class="reg-cross" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10"/></svg>
           </div>
 
-          <div class="wrap notebook-spread" data-active-sheet="0">
-            <!-- Lusion-adapted Cobalt sweeping conduit physically bridging 3D sculpture -> right folio -->
-            <svg class="notebook-conduit-bridge" viewBox="0 0 1280 560" preserveAspectRatio="none" aria-hidden="true">
-              <path class="conduit-ghost" d="M 248 372 C 350 420, 460 240, 600 202"/>
-              <path class="conduit-sweep" d="M 248 372 C 350 420, 460 240, 600 202"/>
-              <circle class="conduit-hub" cx="248" cy="372" r="5"/>
-              <circle class="conduit-hub" cx="600" cy="202" r="5"/>
-              <circle class="conduit-beacon" cx="248" cy="372" r="7"/>
+          <div class="notebook-spread" data-active-sheet="0">
+            <!-- Lusion-adapted sweeping Cobalt conduit curving across the bare paper stage -->
+            <svg class="notebook-conduit-bridge" viewBox="0 0 1600 840" preserveAspectRatio="none" aria-hidden="true">
+              <path class="conduit-ghost" d="M -30 620 C 310 660, 490 140, 860 190 C 1180 232, 1340 540, 1630 430"/>
+              <path class="conduit-sweep" d="M -30 620 C 310 660, 490 140, 860 190 C 1180 232, 1340 540, 1630 430"/>
+              <circle class="conduit-beacon" cx="310" cy="492" r="7"/>
             </svg>
 
+            <!-- Center-left Monumental 3D CNC Sculpture + Pioneer Overlapping Particle Display Title -->
             <div class="notebook-left">
               <div class="notebook-headline-stage">
                 <h2 id="notebook-title">Notebook</h2>
                 <canvas class="notebook-title-particles" aria-hidden="true"></canvas>
               </div>
-              <p class="notebook-lead" data-nb-write>B.E. CSE student at JSSATE Bengaluru — learning by building complete applications across Python, FastAPI backends, databases, and practical ML.</p>
 
-              <div class="stamp-console">
-                <div class="stamp-stage" data-stamp-mode="fallback" role="region" aria-label="Interactive 3D Notebook artifacts — drag to inspect or switch chapters">
-                  <!-- Pioneer-adapted circular calibration reticle -->
-                  <svg class="stamp-reticle" viewBox="0 0 360 280" aria-hidden="true">
-                    <circle class="reticle-outer" cx="180" cy="140" r="118" pathLength="100"/>
-                    <circle class="reticle-inner" cx="180" cy="140" r="98" pathLength="100"/>
-                    <path class="reticle-ticks" d="M180 14v12M180 254v12M54 140h12M294 140h12"/>
-                    <text class="reticle-readout" x="180" y="271" text-anchor="middle" data-reticle-angle>AZM -15 DEG</text>
-                  </svg>
-                  <canvas class="stamp-canvas" aria-hidden="true"></canvas>
-                  <div class="stamp-fallback" aria-hidden="true">
-                    <div class="stamp-fallback-mark">
-                      <svg viewBox="3 8 44 32" width="136" height="100">
-                        <g stroke="#244fe4" stroke-width="2" stroke-linejoin="round" fill="#facc15">
-                          <path d="M9 12h6v10l8-10h8L20.3 25 28 36h-8l-5-8v8H9z"/>
-                          <path d="M30 12h6v18h6v6H30z"/>
-                        </g>
-                      </svg>
-                    </div>
+              <div class="stamp-stage" data-stamp-mode="fallback" role="region" aria-label="Interactive 3D Notebook sculpture">
+                <canvas class="stamp-canvas" aria-hidden="true"></canvas>
+                <div class="stamp-fallback" aria-hidden="true">
+                  <div class="stamp-fallback-mark">
+                    <svg viewBox="3 8 44 32" width="192" height="140">
+                      <g stroke="#244fe4" stroke-width="2" stroke-linejoin="round" fill="#facc15">
+                        <path d="M9 12h6v10l8-10h8L20.3 25 28 36h-8l-5-8v8H9z"/>
+                        <path d="M30 12h6v18h6v6H30z"/>
+                      </g>
+                    </svg>
                   </div>
                 </div>
+              </div>
 
-                <div class="stamp-tabs" role="tablist" aria-label="Notebook topics">
-                  <span class="stamp-indicator" aria-hidden="true"></span>
-                  <button id="study-tab" class="stamp-tab" type="button" role="tab" aria-selected="true" aria-controls="study-panel" data-pos="0">
-                    <span class="tab-num">01</span>
-                    <span>Study</span>
-                  </button>
-                  <button id="build-tab" class="stamp-tab" type="button" role="tab" aria-selected="false" aria-controls="build-panel" tabindex="-1" data-pos="1">
-                    <span class="tab-num">02</span>
-                    <span>Build</span>
-                  </button>
-                  <button id="practice-tab" class="stamp-tab" type="button" role="tab" aria-selected="false" aria-controls="practice-panel" tabindex="-1" data-pos="2">
-                    <span class="tab-num">03</span>
-                    <span>Practice</span>
-                  </button>
-                </div>
+              <div class="stamp-tabs" role="tablist" aria-label="Notebook topics">
+                <span class="stamp-indicator" aria-hidden="true"></span>
+                <button id="study-tab" class="stamp-tab" type="button" role="tab" aria-selected="true" aria-controls="study-panel" data-pos="0">
+                  <span class="tab-num">01</span>
+                  <span>Study</span>
+                </button>
+                <button id="build-tab" class="stamp-tab" type="button" role="tab" aria-selected="false" aria-controls="build-panel" tabindex="-1" data-pos="1">
+                  <span class="tab-num">02</span>
+                  <span>Build</span>
+                </button>
+                <button id="practice-tab" class="stamp-tab" type="button" role="tab" aria-selected="false" aria-controls="practice-panel" tabindex="-1" data-pos="2">
+                  <span class="tab-num">03</span>
+                  <span>Practice</span>
+                </button>
               </div>
             </div>
 
+            <!-- Bare-paper Full-Viewport Chapter Deck -->
             <div class="notebook-right">
               <div class="notebook-deck">
                 <article id="study-panel" class="sheet sheet-study" data-sheet="0" data-active="true">
-                  <header class="sheet-head">
-                    <h3>JSS Academy of Technical Education</h3>
-                    <span class="sheet-code">B.E. CSE · 2028</span>
-                  </header>
-                  <p class="sheet-summary">B.E. in Computer Science and Engineering (VTU, Belagavi) · Expected July 2028 · GPA <strong class="nb-num" data-countup>8.61</strong>/10</p>
+                  <div class="study-editorial">
+                    <div class="study-ed-top">
+                      <div class="study-ed-heading">
+                        <h3>JSS Academy of Technical Education</h3>
+                        <p class="study-meta">B.E. Computer Science &amp; Engineering · VTU, Belagavi · Expected July 2028</p>
+                      </div>
 
-                  <!-- Academic Elevation Plot + Milestone Selector (replaces flat <dl> list) -->
-                  <div class="nb-trajectory" role="group" aria-label="Academic progression waypoints">
-                    <div class="nb-traj-head">
-                      <span>Academic trajectory</span>
-                      <span class="nb-traj-note" data-study-readout>VTU B.E. CSE · GPA 8.61/10 · Expected July 2028</span>
+                      <!-- Inaacionalikil × Pioneer rotary typographic credential seal (accelerated by scroll) -->
+                      <div class="study-rotary-seal" aria-hidden="true">
+                        <svg class="seal-svg" viewBox="0 0 140 140">
+                          <defs>
+                            <path id="study-seal-circle" d="M70,70 m-54,0 a54,54 0 1,1 108,0 a54,54 0 1,1 -108,0"/>
+                          </defs>
+                          <circle class="seal-track-outer" cx="70" cy="70" r="67" pathLength="100"/>
+                          <circle class="seal-track-inner" cx="70" cy="70" r="36" pathLength="100"/>
+                          <g class="seal-spin-ring">
+                            <text class="seal-ring-text">
+                              <textPath href="#study-seal-circle" startOffset="2%" textLength="316" lengthAdjust="spacing">JSSATE BENGALURU · VTU BELAGAVI · 2024—2028 ·</textPath>
+                            </text>
+                          </g>
+                          <text class="seal-center-num" x="70" y="75" text-anchor="middle" data-reticle-angle>01</text>
+                        </svg>
+                      </div>
                     </div>
-                    <svg class="study-curve-svg" viewBox="0 0 600 112" aria-hidden="true">
-                      <line class="traj-grid" x1="28" y1="88" x2="572" y2="88"/>
-                      <line class="traj-grid" x1="28" y1="54" x2="572" y2="54"/>
-                      <line class="traj-grid" x1="28" y1="20" x2="572" y2="20"/>
-                      <path class="traj-area" d="M46 28 L216 39 L388 52 L554 24 L554 96 L46 96 Z"/>
-                      <path class="traj-path" d="M46 28 C128 32, 168 38, 216 39 C292 41, 336 53, 388 52 C452 50, 502 28, 554 24"/>
-                      <g class="traj-nodes">
-                        <circle cx="46" cy="28" r="5" data-wp="0"/>
-                        <circle cx="216" cy="39" r="5" data-wp="1"/>
-                        <circle cx="388" cy="52" r="5" data-wp="2"/>
-                        <circle cx="554" cy="24" r="6" class="is-active" data-wp="3"/>
-                      </g>
-                    </svg>
-                    <div class="nb-milestones">
-                      <button class="nb-ms" type="button" data-wp="0" data-detail="Class X · 95.68% board distinction · Bengaluru">Class X <strong>95.68%</strong></button>
-                      <button class="nb-ms" type="button" data-wp="1" data-detail="PUC II · 90.83% aggregate (PCM + CS)">PUC II <strong>90.83%</strong></button>
-                      <button class="nb-ms" type="button" data-wp="2" data-detail="KCET Rank 17,995 · Top ~6% statewide engineering intake">KCET <strong>17,995</strong></button>
-                      <button class="nb-ms is-active" type="button" data-wp="3" data-detail="NPTEL Cloud Computing · IIT Kharagpur · Elite + Gold (91%) · 6 verified credentials below">CGPA <strong>8.61/10</strong></button>
+
+                    <!-- Inaacionalikil-inspired two-weight bare editorial statement -->
+                    <p class="study-statement" data-nb-write>
+                      <span class="stmt-muted">Architecting software foundations in Bengaluru — </span><strong class="stmt-bold">8.61 GPA across Data Structures, Algorithms, DBMS, Operating Systems, Computer Networks &amp; OOP.</strong>
+                    </p>
+
+                    <div class="study-coursework-line" aria-label="Core coursework">
+                      <span>Data Structures &amp; Algorithms</span>
+                      <span>Design &amp; Analysis</span>
+                      <span>DBMS</span>
+                      <span>Operating Systems</span>
+                      <span>Computer Networks</span>
+                      <span>OOP</span>
+                    </div>
+
+                    <div class="sheet-links">
+                      <a class="quiet-link" href="Kartik_CV.pdf" download="Kartik_Latthe_CV.pdf" data-hover="underline">Download CV <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+                      <a class="quiet-link" href="#certificates" data-hover="underline">NPTEL Gold 91% · 6 credentials <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
                     </div>
                   </div>
 
-                  <!-- Interactive CS Coursework Matrix -->
-                  <div class="nb-coursework">
-                    <div class="nb-cw-bar">
-                      <span>Core CS coursework</span>
-                      <span class="nb-cw-applied" data-cw-output>DBMS → Row-locked ACID concurrency in College Admission System</span>
+                  <!-- Inaacionalikil-inspired edge-to-edge bare-paper particle metrics (pointer-dispersive, zero boxes) -->
+                  <div class="study-stats" aria-label="Academic milestones">
+                    <div class="study-stat nb-particle-stat" data-stat="8.61">
+                      <div class="stat-figure-stage">
+                        <span class="stat-value">8.61</span>
+                        <canvas class="stat-particles" aria-hidden="true"></canvas>
+                      </div>
+                      <span class="stat-label">CGPA / 10 · VTU</span>
                     </div>
-                    <div class="nb-cw-grid" role="group" aria-label="Inspect coursework applications">
-                      <button type="button" class="nb-cw-btn" data-cw="Data Structures & Algorithms — 90+ LeetCode patterns across trees, graphs, DP">Data Structures &amp; Algorithms</button>
-                      <button type="button" class="nb-cw-btn" data-cw="Design & Analysis of Algorithms — Prefix trie & beam-search spatial decoding">Design &amp; Analysis of Algorithms</button>
-                      <button type="button" class="nb-cw-btn is-active" data-cw="DBMS — Row-locked ACID concurrency & normalized schemas in SQL/MongoDB">DBMS</button>
-                      <button type="button" class="nb-cw-btn" data-cw="Operating Systems — Process scheduling, threads, Linux workflow optimization">Operating Systems</button>
-                      <button type="button" class="nb-cw-btn" data-cw="Computer Networks — FastAPI REST contracts, HTTP status integrity, caching">Computer Networks</button>
-                      <button type="button" class="nb-cw-btn" data-cw="OOP — Modular domain architecture across Python, C++, and Java">OOP</button>
-                    </div>
-                  </div>
 
-                  <div class="sheet-links">
-                    <a class="quiet-link" href="Kartik_CV.pdf" download="Kartik_Latthe_CV.pdf" data-hover="underline">Download CV <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
-                    <a class="quiet-link" href="#certificates" data-hover="underline">NPTEL Gold 91% · 6 credentials <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+                    <div class="study-stat nb-particle-stat" data-stat="17,995">
+                      <div class="stat-figure-stage">
+                        <span class="stat-value">17,995</span>
+                        <canvas class="stat-particles" aria-hidden="true"></canvas>
+                      </div>
+                      <span class="stat-label">KCET Rank · Top ~6%</span>
+                    </div>
+
+                    <div class="study-stat nb-particle-stat" data-stat="90.83%">
+                      <div class="stat-figure-stage">
+                        <span class="stat-value">90.83%</span>
+                        <canvas class="stat-particles" aria-hidden="true"></canvas>
+                      </div>
+                      <span class="stat-label">PUC II · Class X 95.68%</span>
+                    </div>
+
+                    <div class="study-stat nb-particle-stat" data-stat="91%">
+                      <div class="stat-figure-stage">
+                        <span class="stat-value">91%</span>
+                        <canvas class="stat-particles" aria-hidden="true"></canvas>
+                      </div>
+                      <span class="stat-label">NPTEL Cloud · IIT Kharagpur</span>
+                    </div>
                   </div>
                 </article>
 
                 <article id="build-panel" class="sheet sheet-build" data-sheet="1" data-active="false">
-                  <header class="sheet-head">
-                    <h3>Backend, ML &amp; tooling</h3>
-                    <span class="sheet-code">Models → APIs → SQL</span>
-                  </header>
-                  <p class="sheet-summary">Turning data science, data analysis, and ML pipelines into complete applications — FastAPI REST APIs, SQL and MongoDB databases, and reproducible workflows on Linux, Git, and Docker.</p>
+                  <div class="study-editorial build-editorial">
+                    <div class="study-ed-top">
+                      <div class="study-ed-heading">
+                        <h3>Engineering stack</h3>
+                        <p class="study-meta">Models → APIs → SQL → Linux Delivery</p>
+                      </div>
 
-                  <!-- Recessed Dark Obsidian Architectural Schematic (Lusion contrast frame + trace stepper) -->
-                  <div class="nb-instrument nb-pipeline" role="region" aria-label="Interactive system pipeline schematic">
-                    <div class="nb-inst-bar">
-                      <span class="nb-inst-label" data-trace-status>01 // Data &amp; ML Inference</span>
-                      <button type="button" class="nb-inst-btn" data-trace-run>Trace packet ▸</button>
-                    </div>
-                    <svg class="nb-pipeline-svg" viewBox="0 0 600 66" aria-hidden="true">
-                      <path class="pipe-track" d="M 75 34 C 135 12, 165 12, 225 34 C 285 56, 315 56, 375 34 C 435 12, 465 12, 525 34"/>
-                      <path class="pipe-active" d="M 75 34 C 135 12, 165 12, 225 34 C 285 56, 315 56, 375 34 C 435 12, 465 12, 525 34"/>
-                      <g class="pipe-nodes">
-                        <circle cx="75" cy="34" r="6" class="is-active" data-stage="0"/>
-                        <circle cx="225" cy="34" r="6" data-stage="1"/>
-                        <circle cx="375" cy="34" r="6" data-stage="2"/>
-                        <circle cx="525" cy="34" r="6" data-stage="3"/>
-                      </g>
-                      <circle class="pipe-packet" cx="75" cy="34" r="7.5"/>
-                    </svg>
-                    <div class="build-diagram" role="list" aria-label="Architecture pipeline">
-                      <button type="button" class="diag-node is-active" data-stage="0" data-cmd="model.predict_proba(features) -> risk 0.89 (XGBoost / TensorFlow)">
-                        <strong>Data &amp; ML</strong>
-                        <span>Scikit-Learn · TensorFlow · Deep Learning · NLP</span>
-                      </button>
-                      <button type="button" class="diag-node" data-stage="1" data-cmd="POST /api/v1/predict -> Pydantic validated -> 200 OK (14ms)">
-                        <strong>Backend &amp; APIs</strong>
-                        <span>FastAPI · REST APIs · Python · OOP</span>
-                      </button>
-                      <button type="button" class="diag-node" data-stage="2" data-cmd="BEGIN; SELECT quota FROM seats FOR UPDATE; COMMIT 201">
-                        <strong>Databases</strong>
-                        <span>SQL · MongoDB · Schema &amp; Queries</span>
-                      </button>
-                      <button type="button" class="diag-node" data-stage="3" data-cmd="docker compose up -d -> Linux runtime & Git CI verified">
-                        <strong>Cloud &amp; Tooling</strong>
-                        <span>Cloud Computing · Docker · Linux · Git · GitHub</span>
-                      </button>
-                    </div>
-                    <div class="nb-inst-readout" data-trace-cmd>model.predict_proba(features) -&gt; risk 0.89 (XGBoost / TensorFlow)</div>
-                  </div>
-
-                  <p class="sheet-stack">Languages &amp; Web: <span>Python</span> · <span>C</span> · <span>C++</span> · <span>Java</span> · <span>JavaScript</span> · <span>HTML5</span> · <span>CSS</span> · <span>SQL</span></p>
-                </article>
-
-                <article id="practice-panel" class="sheet sheet-practice" data-sheet="2" data-active="false">
-                  <header class="sheet-head">
-                    <h3>Algorithmic practice</h3>
-                    <span class="sheet-code">LeetCode · DSA</span>
-                  </header>
-                  <p class="sheet-summary">Sharpening problem-solving through Data Structures, Algorithms, and OOP on LeetCode — pairing pattern practice with projects rather than stopping at tutorials.</p>
-
-                  <!-- Pioneer-adapted Illuminated Graph Topology + Playable BFS/DFS Traversal Lab -->
-                  <div class="nb-instrument nb-graph-lab" role="region" aria-label="Interactive BFS and DFS traversal graph">
-                    <div class="nb-inst-bar">
-                      <span class="nb-inst-label"><strong class="nb-num" data-countup>90</strong>+ solved · <span data-algo-readout>Trees · Monotonic Stacks · BFS/DFS · DP</span></span>
-                      <div class="nb-algo-actions">
-                        <button type="button" class="nb-inst-btn is-active" data-algo="bfs">Run BFS</button>
-                        <button type="button" class="nb-inst-btn" data-algo="dfs">Run DFS</button>
+                      <div class="study-rotary-seal" aria-hidden="true">
+                        <svg class="seal-svg" viewBox="0 0 140 140">
+                          <defs>
+                            <path id="build-seal-circle" d="M70,70 m-54,0 a54,54 0 1,1 108,0 a54,54 0 1,1 -108,0"/>
+                          </defs>
+                          <circle class="seal-track-outer" cx="70" cy="70" r="67" pathLength="100"/>
+                          <circle class="seal-track-inner" cx="70" cy="70" r="36" pathLength="100"/>
+                          <g class="seal-spin-ring">
+                            <text class="seal-ring-text">
+                              <textPath href="#build-seal-circle" startOffset="2%" textLength="316" lengthAdjust="spacing">PYTHON · FASTAPI · TENSORFLOW · DOCKER ·</textPath>
+                            </text>
+                          </g>
+                          <text class="seal-center-num" x="70" y="75" text-anchor="middle">02</text>
+                        </svg>
                       </div>
                     </div>
 
-                    <svg class="practice-constellation" viewBox="0 0 580 172" aria-label="Interactive DSA node graph">
-                      <g class="constellation-edges" fill="none" stroke-width="2">
-                        <path data-edge="0-1" d="M290 26 L176 74"/>
-                        <path data-edge="0-2" d="M290 26 L404 74"/>
-                        <path data-edge="1-3" d="M176 74 L92 132"/>
-                        <path data-edge="1-4" d="M176 74 L240 132"/>
-                        <path data-edge="2-5" d="M404 74 L344 132"/>
-                        <path data-edge="2-6" d="M404 74 L488 132"/>
-                        <path data-edge="1-2" d="M176 74 L404 74"/>
-                      </g>
-                      <g class="constellation-nodes">
-                        <g class="g-node is-visited" data-node="0" data-label="Root · Trees">
-                          <circle cx="290" cy="26" r="14"/>
-                          <text x="290" y="30" text-anchor="middle">TR</text>
-                        </g>
-                        <g class="g-node" data-node="1" data-label="Monotonic Stacks">
-                          <circle cx="176" cy="74" r="13"/>
-                          <text x="176" y="78" text-anchor="middle">ST</text>
-                        </g>
-                        <g class="g-node" data-node="2" data-label="Graph BFS / DFS">
-                          <circle cx="404" cy="74" r="13"/>
-                          <text x="404" y="78" text-anchor="middle">GR</text>
-                        </g>
-                        <g class="g-node" data-node="3" data-label="BST / Balanced Trees">
-                          <circle cx="92" cy="132" r="12"/>
-                          <text x="92" y="136" text-anchor="middle">BT</text>
-                        </g>
-                        <g class="g-node" data-node="4" data-label="Sliding Window">
-                          <circle cx="240" cy="132" r="12"/>
-                          <text x="240" y="136" text-anchor="middle">SW</text>
-                        </g>
-                        <g class="g-node" data-node="5" data-label="Dynamic Programming">
-                          <circle cx="344" cy="132" r="12"/>
-                          <text x="344" y="136" text-anchor="middle">DP</text>
-                        </g>
-                        <g class="g-node" data-node="6" data-label="Tries &amp; OOP Patterns">
-                          <circle cx="488" cy="132" r="12"/>
-                          <text x="488" y="136" text-anchor="middle">TP</text>
-                        </g>
-                      </g>
-                    </svg>
-                    <div class="nb-inst-readout" data-algo-order>BFS queue: Trees -&gt; Stacks -&gt; Graphs -&gt; BST -&gt; Window -&gt; DP · Time O(V + E)</div>
+                    <p class="study-statement">
+                      <span class="stmt-muted">From neural pipelines to production backends — </span><strong class="stmt-bold">training, serving, querying, and containerizing one cohesive stack.</strong>
+                    </p>
+
+                    <!-- ActTheTheory-adapted Spatial Domain Cross-Index (mouse spotlights 3D layer + bottom skill stream) -->
+                    <div class="build-domains" role="group" aria-label="Skill disciplines">
+                      <button type="button" class="domain-row" data-domain="ml" data-tier="3">
+                        <span class="domain-arrow" aria-hidden="true">→</span>
+                        <span class="domain-num">01</span>
+                        <span class="domain-name">AI, ML &amp; Data</span>
+                        <span class="domain-preview">TensorFlow · NLP · XGBoost</span>
+                        <span class="domain-count">09</span>
+                      </button>
+                      <button type="button" class="domain-row" data-domain="backend" data-tier="2">
+                        <span class="domain-arrow" aria-hidden="true">→</span>
+                        <span class="domain-num">02</span>
+                        <span class="domain-name">Backend &amp; APIs</span>
+                        <span class="domain-preview">FastAPI · REST · React</span>
+                        <span class="domain-count">09</span>
+                      </button>
+                      <button type="button" class="domain-row" data-domain="data" data-tier="1">
+                        <span class="domain-arrow" aria-hidden="true">→</span>
+                        <span class="domain-num">03</span>
+                        <span class="domain-name">Databases &amp; Cloud</span>
+                        <span class="domain-preview">SQL · MongoDB · Docker</span>
+                        <span class="domain-count">08</span>
+                      </button>
+                      <button type="button" class="domain-row" data-domain="lang" data-tier="0">
+                        <span class="domain-arrow" aria-hidden="true">→</span>
+                        <span class="domain-num">04</span>
+                        <span class="domain-name">Systems &amp; Core CS</span>
+                        <span class="domain-preview">Python · C++ · Linux · Git</span>
+                        <span class="domain-count">08</span>
+                      </button>
+                    </div>
                   </div>
 
-                  <div class="practice-foot">
-                    <p class="practice-foundations">Data Structures · Algorithms · Object-Oriented Programming (Python, C++, Java)</p>
-                    <!-- Pioneer-adapted circular twin-ring orbital action reticle -->
-                    <a class="orbital-cta" href="https://leetcode.com/u/KartikRL1201/" aria-label="Open Kartik's LeetCode profile">
-                      <svg class="orbital-rings" viewBox="0 0 112 112" aria-hidden="true">
-                        <circle class="orb-ring-1" cx="56" cy="56" r="52" pathLength="100"/>
-                        <circle class="orb-ring-2" cx="56" cy="56" r="44" pathLength="100"/>
-                      </svg>
-                      <span class="orbital-label">LeetCode <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></span>
-                    </a>
+                  <!-- Full-Viewport 2-Track Counter-Scrolling Pointer-Magnetized Skill Theater -->
+                  <div class="build-skill-theater" aria-label="Technical skills inventory">
+                    <div class="skill-ribbon skill-ribbon--major">
+                      <div class="skill-loop">
+                        <span class="skill-token" data-groups="ml lang">Python</span>
+                        <span class="skill-token" data-groups="backend">FastAPI</span>
+                        <span class="skill-token" data-groups="ml">TensorFlow</span>
+                        <span class="skill-token" data-groups="ml">Scikit-Learn</span>
+                        <span class="skill-token" data-groups="ml">Deep Learning</span>
+                        <span class="skill-token" data-groups="ml">NLP</span>
+                        <span class="skill-token" data-groups="ml">XGBoost</span>
+                        <span class="skill-token" data-groups="backend">REST APIs</span>
+                        <span class="skill-token" data-groups="data lang">SQL</span>
+                        <span class="skill-token" data-groups="data">MongoDB</span>
+                        <span class="skill-token" data-groups="data">Docker</span>
+                        <span class="skill-token" data-groups="data">Cloud Computing</span>
+                        <span class="skill-token" data-groups="backend">React</span>
+                        <span class="skill-token" data-groups="backend">Express</span>
+                        <span class="skill-token" data-groups="data">PostGIS</span>
+                        <span class="skill-token" data-groups="data">MySQL</span>
+                        <span class="skill-token" data-groups="ml">NumPy</span>
+                        <span class="skill-token" data-groups="data lang">Linux</span>
+                      </div>
+                    </div>
+
+                    <div class="skill-ribbon skill-ribbon--minor">
+                      <div class="skill-loop">
+                        <span class="skill-token" data-groups="ml">Data Science</span>
+                        <span class="skill-token" data-groups="ml">Data Analysis</span>
+                        <span class="skill-token" data-groups="lang">C</span>
+                        <span class="skill-token" data-groups="lang">C++</span>
+                        <span class="skill-token" data-groups="lang">Java</span>
+                        <span class="skill-token" data-groups="backend lang">JavaScript</span>
+                        <span class="skill-token" data-groups="backend">HTML5</span>
+                        <span class="skill-token" data-groups="backend">CSS</span>
+                        <span class="skill-token" data-groups="backend lang">OOP</span>
+                        <span class="skill-token" data-groups="data lang">Git</span>
+                        <span class="skill-token" data-groups="data">GitHub</span>
+                        <span class="skill-token" data-groups="backend">JWT</span>
+                        <span class="skill-token" data-groups="backend">Pydantic</span>
+                        <span class="skill-token" data-groups="data">ACID Triggers</span>
+                        <span class="skill-token" data-groups="lang">Data Structures</span>
+                        <span class="skill-token" data-groups="lang">Algorithms</span>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+
+                <article id="practice-panel" class="sheet sheet-practice" data-sheet="2" data-active="false">
+                  <div class="study-editorial">
+                    <div class="study-ed-top">
+                      <div class="study-ed-heading">
+                        <h3>Algorithmic practice</h3>
+                        <p class="study-meta">90+ LeetCode problems solved · Trees, Graphs &amp; DP</p>
+                      </div>
+                    </div>
+                    <p class="study-statement">
+                      <span class="stmt-muted">Sharpening problem-solving through execution — </span><strong class="stmt-bold">Data Structures, Algorithms, and Object-Oriented Programming across Python, C++, and Java.</strong>
+                    </p>
+                    <div class="sheet-links">
+                      <a class="quiet-link" href="https://leetcode.com/u/KartikRL1201/" data-hover="underline">LeetCode profile <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
+                    </div>
                   </div>
                 </article>
               </div>
             </div>
+          </div>
+
+          <!-- Bottom Lusion crosshair closing hairline rule -->
+          <div class="notebook-reg-rail notebook-reg-rail--foot" aria-hidden="true">
+            <svg class="reg-cross" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10"/></svg>
+            <span class="reg-rule"></span>
+            <svg class="reg-cross" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10"/></svg>
           </div>
         </div>
       </div>

@@ -224,17 +224,10 @@ li {
 
 /* Chapter 02: Editorial Notebook */
 .notebook-left h2 {
-  font-size: clamp(2.5rem, 1.8rem + 3.3vw, 4.45rem);
-  line-height: 0.98;
+  font-size: clamp(4.6rem, 9.8vw, 9.8rem);
+  line-height: 0.86;
   font-weight: 800;
-  letter-spacing: -0.038em;
-}
-
-.notebook-lead {
-  font-size: clamp(1.125rem, 1.04rem + 0.42vw, 1.3125rem);
-  line-height: 1.62;
-  max-width: 44ch;
-  color: #1f2430;
+  letter-spacing: -0.05em;
 }
 
 .stamp-tab {
@@ -247,62 +240,28 @@ li {
   font-size: 12.5px;
 }
 
-.sheet h3 {
-  font-size: clamp(1.45rem, 1.25rem + 1.05vw, 1.95rem);
+.study-ed-heading h3 {
+  font-size: clamp(1.38rem, 1.9vw, 1.95rem);
   line-height: 1.12;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-
-.sheet-code {
-  font-family: var(--mono);
-  font-size: 13px;
-}
-
-.sheet-summary {
-  margin-top: 16px;
-  font-size: clamp(1.0625rem, 1rem + 0.28vw, 1.1875rem);
-  line-height: 1.64;
-  color: #1f2430;
-}
-
-.sheet-facts dt {
-  font-size: clamp(0.9rem, 0.87rem + 0.14vw, 0.96875rem);
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.sheet-facts dd {
-  font-size: clamp(0.96875rem, 0.93rem + 0.22vw, 1.0625rem);
-  line-height: 1.58;
-  color: #363d4e;
-}
-
-.diag-node strong {
-  font-size: 14px;
   font-weight: 750;
-  color: #fff;
+  letter-spacing: -0.028em;
 }
 
-.diag-node.is-active strong {
-  color: var(--yellow);
-}
-
-.diag-node span {
+.study-meta {
+  font-family: var(--mono);
   font-size: 12.5px;
-  line-height: 1.4;
-  color: #c2cde6;
 }
 
-.sheet-stack {
-  font-family: var(--mono);
-  font-size: 13px;
-  color: #2e3547;
+.study-statement {
+  font-size: clamp(1.38rem, 2.0vw, 2.15rem);
+  line-height: 1.36;
+  letter-spacing: -0.026em;
 }
 
-.practice-constellation g[font-family] {
-  font-family: var(--mono);
-  font-size: 13px;
+.stat-value {
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.048em;
 }
 
 /* Chapter 03: Dark Selected Work Curtain (compensated light-on-dark typography) */
@@ -664,7 +623,8 @@ li {
   }
 
   .notebook-left h2 {
-    font-size: clamp(2.25rem, 9.4vw, 3.1rem);
+    font-size: clamp(3.2rem, 14vw, 4.5rem);
+    line-height: 0.9;
   }
 
   .stamp-tab {

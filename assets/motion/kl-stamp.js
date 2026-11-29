@@ -186,81 +186,140 @@
     };
   }
 
-  // Model 0 — Study: Precision Armillary Astrolabe + Milled KL Core
+  // Model 0 — Study: Monumental 4-Layer CNC Armillary Gyroscope + Milled KL Core
   function buildStudyAstrolabe(T, mats, disposables) {
     const group = new T.Group();
 
-    const outerRingGeo = makeRingGeometry(T, 1.38, 1.22, 0.14, 0.014, 44);
-    const midRingGeo = makeRingGeometry(T, 1.12, 0.98, 0.11, 0.012, 40);
-    const innerRingGeo = makeRingGeometry(T, 0.86, 0.76, 0.08, 0.010, 32);
-    const tickGeo = makeChamferRectGeometry(T, 0.11, 0.042, 0.16, 0.01, 0.006);
-    const pivotPinGeo = makePolygonPrismGeometry(T, 8, 0.065, 0.22, 0.012);
-    disposables.push(outerRingGeo, midRingGeo, innerRingGeo, tickGeo, pivotPinGeo);
+    const outerRingGeo = makeRingGeometry(T, 1.56, 1.40, 0.16, 0.015, 24);
+    const outerStepGeo = makeRingGeometry(T, 1.41, 1.33, 0.06, 0.008, 24);
+    const midRingGeo = makeRingGeometry(T, 1.24, 1.09, 0.12, 0.012, 24);
+    const innerRingGeo = makeRingGeometry(T, 0.95, 0.84, 0.09, 0.010, 24);
+    const reticleRingGeo = makeRingGeometry(T, 0.80, 0.74, 0.048, 0.007, 24);
+    const clampGeo = makeChamferRectGeometry(T, 0.19, 0.088, 0.22, 0.018, 0.010);
+    const tickGeo = makeChamferRectGeometry(T, 0.095, 0.032, 0.17, 0.008, 0.005);
+    const smallPinGeo = makePolygonPrismGeometry(T, 8, 0.042, 0.11, 0.009);
+    const pivotPinGeo = makePolygonPrismGeometry(T, 8, 0.078, 0.28, 0.014);
+    const axleGeo = makeChamferRectGeometry(T, 0.046, 0.24, 0.046, 0.008, 0.006);
+    disposables.push(
+      outerRingGeo,
+      outerStepGeo,
+      midRingGeo,
+      innerRingGeo,
+      reticleRingGeo,
+      clampGeo,
+      tickGeo,
+      smallPinGeo,
+      pivotPinGeo,
+      axleGeo
+    );
 
     const outerGimbal = new T.Group();
-    const outerMesh = new T.Mesh(outerRingGeo, [mats.obsidian, mats.titanium]);
-    outerGimbal.add(outerMesh);
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      const isCardinal = i % 3 === 0;
-      const tick = new T.Mesh(tickGeo, isCardinal ? mats.brass : mats.slateMetal);
-      const rad = 1.39;
-      tick.position.set(Math.cos(a) * rad, Math.sin(a) * rad, 0);
-      tick.rotation.z = a;
-      if (isCardinal) tick.scale.set(1.35, 1.2, 1.1);
-      outerGimbal.add(tick);
+    const outerMesh = new T.Mesh(outerRingGeo, [mats.titanium, mats.slateMetal]);
+    const outerStepMesh = new T.Mesh(outerStepGeo, [mats.slateMetal, mats.ceramic]);
+    outerGimbal.add(outerMesh, outerStepMesh);
+
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      const isCardinal = i % 6 === 0;
+      const isMinorMajor = i % 3 === 0;
+      if (isCardinal) {
+        const clamp = new T.Mesh(clampGeo, mats.brass);
+        clamp.position.set(Math.cos(a) * 1.49, Math.sin(a) * 1.49, 0);
+        clamp.rotation.z = a;
+        const cap = new T.Mesh(smallPinGeo, mats.cobalt);
+        cap.position.set(Math.cos(a) * 1.56, Math.sin(a) * 1.56, 0);
+        cap.rotation.z = a;
+        outerGimbal.add(clamp, cap);
+      } else {
+        const tick = new T.Mesh(tickGeo, isMinorMajor ? mats.brass : mats.slateMetal);
+        const rad = isMinorMajor ? 1.57 : 1.55;
+        tick.position.set(Math.cos(a) * rad, Math.sin(a) * rad, 0);
+        tick.rotation.z = a;
+        if (isMinorMajor) tick.scale.set(1.22, 1.15, 1.08);
+        outerGimbal.add(tick);
+      }
     }
 
     const midGimbal = new T.Group();
     const midMesh = new T.Mesh(midRingGeo, [mats.cobalt, mats.titanium]);
     midMesh.rotation.y = Math.PI * 0.5;
     midGimbal.add(midMesh);
-    [-1.12, 1.12].forEach((py) => {
+    [-1.24, 1.24].forEach((py) => {
       const pin = new T.Mesh(pivotPinGeo, mats.brass);
       pin.position.set(0, py, 0);
       pin.rotation.x = Math.PI * 0.5;
       midGimbal.add(pin);
     });
+    [-1.16, 1.16].forEach((pz) => {
+      const collar = new T.Mesh(smallPinGeo, mats.titanium);
+      collar.position.set(0, 0, pz);
+      midGimbal.add(collar);
+    });
 
     const innerGimbal = new T.Group();
     const innerMesh = new T.Mesh(innerRingGeo, [mats.ceramic, mats.slateMetal]);
-    innerMesh.rotation.x = Math.PI * 0.36;
+    innerMesh.rotation.x = Math.PI * 0.34;
     innerGimbal.add(innerMesh);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const dot = new T.Mesh(smallPinGeo, i % 2 === 0 ? mats.brass : mats.cobalt);
+      dot.position.set(Math.cos(a) * 0.90, Math.sin(a) * Math.cos(Math.PI * 0.34) * 0.90, Math.sin(a) * Math.sin(Math.PI * 0.34) * 0.90);
+      dot.scale.setScalar(0.55);
+      innerGimbal.add(dot);
+    }
 
-    const coreStamp = createStampGroup(T, { depth: 0.28, bevelThickness: 0.048, bevelSize: 0.032, scale: 0.056 });
-    coreStamp.group.rotation.y = -0.18;
+    const reticleGimbal = new T.Group();
+    const reticleMesh = new T.Mesh(reticleRingGeo, [mats.titanium, mats.obsidian]);
+    reticleMesh.rotation.set(Math.PI * 0.18, Math.PI * 0.42, 0);
+    reticleGimbal.add(reticleMesh);
+
+    const coreStamp = createStampGroup(T, { depth: 0.24, bevelThickness: 0.042, bevelSize: 0.028, scale: 0.036 });
+    [-0.42, 0.42].forEach((ay) => {
+      const stem = new T.Mesh(axleGeo, mats.titanium);
+      stem.position.set(0, ay, 0);
+      stem.scale.set(0.85, 0.72, 0.85);
+      coreStamp.group.add(stem);
+    });
+    coreStamp.group.rotation.y = -0.22;
     disposables.push(coreStamp);
 
-    group.add(outerGimbal, midGimbal, innerGimbal, coreStamp.group);
+    group.add(outerGimbal, midGimbal, innerGimbal, reticleGimbal, coreStamp.group);
     return {
       group,
       update(t, scrub, dragSpin) {
-        outerGimbal.rotation.set(0.18 + Math.sin(t * 0.55) * 0.08, dragSpin * 0.65 + t * 0.16, Math.cos(t * 0.4) * 0.06);
-        midGimbal.rotation.set(t * 0.28 + scrub * 1.1, 0.42 + t * 0.18, 0.14);
-        innerGimbal.rotation.set(-t * 0.36, 0.25 - t * 0.22, t * 0.2);
-        coreStamp.group.rotation.y = Math.sin(t * 0.7) * 0.35 + scrub * 0.8;
-        coreStamp.group.position.y = Math.sin(t * 1.3) * 0.045;
+        outerGimbal.rotation.set(0.16 + Math.sin(t * 0.52) * 0.09, dragSpin * 0.65 + t * 0.18 + scrub * 0.32, Math.cos(t * 0.38) * 0.07);
+        midGimbal.rotation.set(t * 0.30 + scrub * 1.15, 0.44 + t * 0.20, 0.14);
+        innerGimbal.rotation.set(-t * 0.38, 0.28 - t * 0.24 + scrub * 0.55, t * 0.22);
+        reticleGimbal.rotation.set(Math.sin(t * 0.6) * 0.28 + t * 0.24, -t * 0.32, Math.cos(t * 0.45) * 0.18);
+        coreStamp.group.rotation.y = Math.sin(t * 0.68) * 0.42 + scrub * 0.9;
+        coreStamp.group.position.y = Math.sin(t * 1.25) * 0.05;
       },
     };
   }
 
-  // Model 1 — Build: CNC 4-Tier Compute Architecture Stack (Models -> API -> SQL -> Cloud)
+  // Model 1 — Build: Monumental 4-Tier CNC Compute Architecture Monolith + Orbital Gimbal Frame
   function buildComputeStack(T, mats, disposables) {
     const group = new T.Group();
+    const frameRingGeo = makeRingGeometry(T, 1.62, 1.50, 0.08, 0.011, 24);
+    const frameMesh = new T.Mesh(frameRingGeo, [mats.titanium, mats.cobalt]);
+    frameMesh.rotation.set(0.55, -0.32, 0.14);
+    group.add(frameMesh);
+
     const stackRoot = new T.Group();
-    stackRoot.rotation.set(0.46, -0.58, 0.06);
+    stackRoot.rotation.set(0.44, -0.56, 0.06);
     group.add(stackRoot);
 
-    const slabGeo = makeChamferRectGeometry(T, 1.92, 1.48, 0.09, 0.18, 0.016);
-    const chipGeo = makeChamferRectGeometry(T, 0.82, 0.62, 0.08, 0.08, 0.014);
-    const finGeo = makeChamferRectGeometry(T, 1.56, 0.05, 0.09, 0.01, 0.008);
-    const pinGeo = makeChamferRectGeometry(T, 0.06, 0.14, 0.045, 0.01, 0.006);
-    const rodGeo = makePolygonPrismGeometry(T, 8, 0.042, 1.66, 0.008);
-    const dieGeo = makePolygonPrismGeometry(T, 8, 0.26, 0.09, 0.014);
-    disposables.push(slabGeo, chipGeo, finGeo, pinGeo, rodGeo, dieGeo);
+    const slabGeo = makeChamferRectGeometry(T, 2.28, 1.72, 0.10, 0.22, 0.016);
+    const chipGeo = makeChamferRectGeometry(T, 0.96, 0.72, 0.09, 0.09, 0.014);
+    const finGeo = makeChamferRectGeometry(T, 1.88, 0.055, 0.105, 0.01, 0.008);
+    const pinGeo = makeChamferRectGeometry(T, 0.065, 0.16, 0.05, 0.01, 0.006);
+    const rodGeo = makePolygonPrismGeometry(T, 8, 0.052, 2.08, 0.010);
+    const dieGeo = makePolygonPrismGeometry(T, 8, 0.34, 0.11, 0.016);
+    const ringBadgeGeo = makeRingGeometry(T, 0.56, 0.45, 0.06, 0.011, 24);
+    disposables.push(frameRingGeo, slabGeo, chipGeo, finGeo, pinGeo, rodGeo, dieGeo, ringBadgeGeo);
 
-    // 4 vertical brass structural corner standoffs
-    [[-0.78, -0.56], [0.78, -0.56], [-0.78, 0.56], [0.78, 0.56]].forEach(([rx, rz]) => {
+    // 4 vertical brass structural corner columns spanning full exploded deck
+    [[-0.92, -0.66], [0.92, -0.66], [-0.92, 0.66], [0.92, 0.66]].forEach(([rx, rz]) => {
       const rod = new T.Mesh(rodGeo, mats.brass);
       rod.rotation.x = Math.PI * 0.5;
       rod.position.set(rx, 0, rz);
@@ -268,66 +327,69 @@
     });
 
     const tiers = [];
-    const baseOffsets = [-0.57, -0.19, 0.19, 0.57];
+    const baseOffsets = [-0.74, -0.25, 0.25, 0.74];
 
-    // Tier 0: Cloud & Linux anodized heatsink base
+    // Tier 0: Cloud, Docker & Linux heavy CNC heatsink baseplate
     const t0 = new T.Group();
     const t0Slab = new T.Mesh(slabGeo, [mats.obsidian, mats.titanium]);
     t0Slab.rotation.x = Math.PI * 0.5;
     t0.add(t0Slab);
-    for (let f = -3; f <= 3; f++) {
-      const fin = new T.Mesh(finGeo, mats.titanium);
+    for (let f = -4; f <= 4; f++) {
+      const fin = new T.Mesh(finGeo, f % 2 === 0 ? mats.titanium : mats.slateMetal);
       fin.rotation.x = Math.PI * 0.5;
-      fin.position.set(0, 0.075, f * 0.14);
+      fin.position.set(0, 0.085, f * 0.15);
       t0.add(fin);
     }
     tiers.push(t0);
 
-    // Tier 1: Database engine wafer (SQL + Mongo dual silicon dies)
+    // Tier 1: Databases wafer (SQL, MySQL/PostGIS & MongoDB multi-silicon array)
     const t1 = new T.Group();
     const t1Slab = new T.Mesh(slabGeo, [mats.titanium, mats.slateMetal]);
     t1Slab.rotation.x = Math.PI * 0.5;
     t1.add(t1Slab);
-    [-0.42, 0.42].forEach((dx, i) => {
-      const die = new T.Mesh(chipGeo, i === 0 ? mats.cobalt : mats.obsidian);
+    [-0.50, 0.50].forEach((dx, i) => {
+      const die = new T.Mesh(chipGeo, i === 0 ? mats.cobalt : mats.ceramic);
       die.rotation.x = Math.PI * 0.5;
-      die.scale.set(0.75, 0.85, 1.0);
-      die.position.set(dx, 0.06, 0);
+      die.scale.set(0.78, 0.88, 1.0);
+      die.position.set(dx, 0.07, 0);
       t1.add(die);
     });
+    const bridgeBar = new T.Mesh(finGeo, mats.brass);
+    bridgeBar.rotation.x = Math.PI * 0.5;
+    bridgeBar.scale.set(0.68, 0.75, 0.65);
+    bridgeBar.position.set(0, 0.095, 0);
+    t1.add(bridgeBar);
     tiers.push(t1);
 
-    // Tier 2: FastAPI REST carrier in Electric Cobalt with front gold pin row
+    // Tier 2: FastAPI & Backend REST carrier in Electric Cobalt with perimeter gold IO array
     const t2 = new T.Group();
     const t2Slab = new T.Mesh(slabGeo, [mats.cobalt, mats.brass]);
     t2Slab.rotation.x = Math.PI * 0.5;
     t2.add(t2Slab);
     const centerBridge = new T.Mesh(chipGeo, mats.obsidian);
     centerBridge.rotation.x = Math.PI * 0.5;
-    centerBridge.position.set(0, 0.06, 0);
+    centerBridge.position.set(0, 0.07, 0);
     t2.add(centerBridge);
-    for (let p = -4; p <= 4; p++) {
+    for (let p = -5; p <= 5; p++) {
       const pin = new T.Mesh(pinGeo, mats.brass);
       pin.rotation.x = Math.PI * 0.5;
-      pin.position.set(p * 0.15, 0.03, 0.72);
+      pin.position.set(p * 0.16, 0.04, 0.84);
       t2.add(pin);
     }
     tiers.push(t2);
 
-    // Tier 3: Top ML Tensor core + gold registration badge
+    // Tier 3: Top Neural ML Tensor core + dual concentric Cobalt calibration collar
     const t3 = new T.Group();
     const t3Slab = new T.Mesh(slabGeo, [mats.ceramic, mats.cobalt]);
     t3Slab.rotation.x = Math.PI * 0.5;
     t3.add(t3Slab);
     const tensorDie = new T.Mesh(dieGeo, mats.brass);
     tensorDie.rotation.x = Math.PI * 0.5;
-    tensorDie.position.set(0, 0.08, 0);
+    tensorDie.position.set(0, 0.09, 0);
     t3.add(tensorDie);
-    const ringBadgeGeo = makeRingGeometry(T, 0.42, 0.34, 0.05, 0.01, 24);
-    disposables.push(ringBadgeGeo);
     const badge = new T.Mesh(ringBadgeGeo, mats.cobalt);
     badge.rotation.x = Math.PI * 0.5;
-    badge.position.set(0, 0.08, 0);
+    badge.position.set(0, 0.09, 0);
     t3.add(badge);
     tiers.push(t3);
 
@@ -336,15 +398,26 @@
       stackRoot.add(tier);
     });
 
+    const tierWeights = [1, 1, 1, 1];
+    const tierYBoost = [0, 0, 0, 0];
+
     return {
       group,
-      update(t, scrub = 0, dragSpin = 0, lift = 0) {
-        const explode = 1 + Math.sin(t * 0.9) * 0.08 + lift * 0.32 + Math.abs(scrub) * 0.25;
+      update(t, scrub = 0, dragSpin = 0, lift = 0, focusTier = null) {
+        const explode = 1 + Math.sin(t * 0.9) * 0.08 + lift * 0.34 + Math.abs(scrub) * 0.28 + (focusTier !== null ? 0.14 : 0);
         tiers.forEach((tier, i) => {
-          tier.position.y = baseOffsets[i] * explode;
+          const isFocus = focusTier === i;
+          const targetScale = focusTier === null ? 1 : (isFocus ? 1.08 : 0.94);
+          const targetBoost = isFocus ? 0.16 : 0;
+          tierWeights[i] += (targetScale - tierWeights[i]) * 0.16;
+          tierYBoost[i] += (targetBoost - tierYBoost[i]) * 0.16;
+          tier.position.y = baseOffsets[i] * explode + tierYBoost[i];
+          tier.scale.setScalar(tierWeights[i]);
         });
-        stackRoot.rotation.y = -0.58 + Math.sin(t * 0.48) * 0.24 + dragSpin * 0.85;
-        stackRoot.rotation.x = 0.46 + Math.cos(t * 0.52) * 0.08;
+        stackRoot.rotation.y = -0.56 + Math.sin(t * 0.48) * 0.24 + dragSpin * 0.85 + (focusTier !== null ? (focusTier - 1.5) * 0.12 : 0);
+        stackRoot.rotation.x = 0.44 + Math.cos(t * 0.52) * 0.08;
+        frameMesh.rotation.z = 0.14 + t * 0.18 + scrub * 0.5;
+        frameMesh.rotation.y = -0.32 + Math.sin(t * 0.35) * 0.12 + dragSpin * 0.35;
       },
     };
   }
@@ -439,6 +512,7 @@
       hoverX: 0,
       lift: 0,
       turretSpin: 0,
+      focusTier: null,
     };
     let currentIdx = 0;
     let motionEnabled = true;
@@ -476,8 +550,8 @@
         renderer.toneMappingExposure = 1.12;
 
         scene = new T.Scene();
-        camera = new T.PerspectiveCamera(32, 1, 0.1, 30);
-        camera.position.set(0, 0.24, 6.2);
+        camera = new T.PerspectiveCamera(37, 1, 0.1, 30);
+        camera.position.set(0, 0.08, 5.15);
         camera.lookAt(0, -0.02, 0);
 
         const hemi = new T.HemisphereLight(0xfffaf0, 0x243b7a, 1.5);
@@ -490,7 +564,7 @@
         scene.add(hemi, keyLight, rim, fill);
 
         turret = new T.Group();
-        turret.position.set(0, 0.12, 0);
+        turret.position.set(0, 0.06, 0);
         scene.add(turret);
 
         mats = buildSharedMaterials(T);
@@ -512,7 +586,7 @@
         stage._ensureModel = getModel;
 
         shadowTex = makeContactShadowTexture(T);
-        const shadowGeo = new T.PlaneGeometry(3.6, 1.65);
+        const shadowGeo = new T.PlaneGeometry(4.4, 1.9);
         const shadowMat = new T.MeshBasicMaterial({
           map: shadowTex,
           transparent: true,
@@ -520,7 +594,7 @@
         });
         shadowMesh = new T.Mesh(shadowGeo, shadowMat);
         shadowMesh.rotation.x = -Math.PI / 2;
-        shadowMesh.position.set(0, -1.32, 0);
+        shadowMesh.position.set(0, -1.66, 0);
         scene.add(shadowMesh);
         disposables.push(shadowGeo, shadowMat);
 
@@ -550,11 +624,11 @@
       const rxTotal = state.rx + state.scrollPitch + state.hoverX;
 
       turret.rotation.set(rxTotal, ryTotal, state.rz);
-      turret.position.y = 0.10 + state.lift * 0.1 + Math.sin(t * 1.4) * 0.035;
+      turret.position.y = 0.06 + state.lift * 0.1 + Math.sin(t * 1.4) * 0.032;
 
       const dragDelta = state.pos - currentIdx;
       models.forEach((m) => {
-        if (m && m.group.visible) m.update(t, state.scrollSpin, dragDelta, state.lift);
+        if (m && m.group.visible) m.update(t, state.scrollSpin, dragDelta, state.lift, state.focusTier);
       });
 
       if (keyLight) {
@@ -756,23 +830,39 @@
       }
     });
 
-    stage.addEventListener('pointermove', (e) => {
-      if (!dragState.active) {
-        if (motionEnabled && mouse.matches && e.pointerType === 'mouse' && window.gsap) {
-          const r = stage.getBoundingClientRect();
-          const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
-          const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
-          gsap.to(state, {
-            hoverY: nx * 0.24,
-            hoverX: -ny * 0.14,
-            duration: 0.4,
-            ease: 'power3.out',
-            overwrite: 'auto',
-            onUpdate: () => requestRender(true),
-          });
-        }
-        return;
+    const hoverScope = stage.closest('.notebook-pin') || stage;
+    function onWideHover(e) {
+      if (dragState.active || !motionEnabled || !mouse.matches || e.pointerType !== 'mouse' || !window.gsap) return;
+      const r = hoverScope.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const nx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
+      const ny = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
+      gsap.to(state, {
+        hoverY: nx * 0.36,
+        hoverX: -ny * 0.22,
+        duration: 0.46,
+        ease: 'power3.out',
+        overwrite: 'auto',
+        onUpdate: () => requestRender(true),
+      });
+    }
+    function onWideLeave() {
+      if (!dragState.active && motionEnabled && window.gsap) {
+        gsap.to(state, {
+          hoverY: 0,
+          hoverX: 0,
+          duration: 0.54,
+          ease: 'power3.out',
+          overwrite: 'auto',
+          onUpdate: () => requestRender(true),
+        });
       }
+    }
+    hoverScope.addEventListener('pointermove', onWideHover, { passive: true });
+    hoverScope.addEventListener('pointerleave', onWideLeave);
+
+    stage.addEventListener('pointermove', (e) => {
+      if (!dragState.active) return;
       if (e.pointerId !== dragState.pointerId) return;
       const dx = e.clientX - dragState.startX;
       const dy = e.clientY - dragState.startY;
@@ -796,19 +886,6 @@
 
       const span = Math.max(96, stage.clientWidth * 0.34);
       applyPoseFromProgress(dragState.startPos + dx / span);
-    });
-
-    stage.addEventListener('pointerleave', () => {
-      if (!dragState.active && motionEnabled && window.gsap) {
-        gsap.to(state, {
-          hoverY: 0,
-          hoverX: 0,
-          duration: 0.48,
-          ease: 'power3.out',
-          overwrite: 'auto',
-          onUpdate: () => requestRender(true),
-        });
-      }
     });
 
     function endDrag(e) {
@@ -886,6 +963,12 @@
       select(idx, animate = true) {
         setPosition(idx, { animate: animate && motionEnabled, notify: false });
       },
+      setFocusTier(tier) {
+        const next = tier === null || tier === undefined ? null : Math.max(0, Math.min(3, Number(tier)));
+        if (state.focusTier === next) return;
+        state.focusTier = Number.isFinite(next) ? next : null;
+        requestRender(true);
+      },
       scrub(progress) {
         if (!motionEnabled || dragState.active) return;
         const p = Math.max(0, Math.min(1, progress));
@@ -922,6 +1005,8 @@
         morphTween?.kill();
         visObserver.disconnect();
         resizeObserver.disconnect();
+        hoverScope.removeEventListener('pointermove', onWideHover);
+        hoverScope.removeEventListener('pointerleave', onWideLeave);
         disposables.forEach((d) => d?.dispose?.());
         shadowTex?.dispose();
         renderer?.dispose();

@@ -132,9 +132,14 @@ html.is-curtain-entering::before{
 html[data-motion=off]{scroll-behavior:auto}
 html[data-motion=off] .notebook-track{height:auto}
 html[data-motion=off] .notebook-pin{position:static;min-height:0}
-html[data-motion=off] .notebook-title-particles{display:none!important}
-html[data-motion=off] #notebook-title{opacity:1!important}
-html[data-motion=off] .reticle-outer,html[data-motion=off] .reticle-inner{transform:none!important}
+html[data-motion=off] .notebook-title-particles,
+html[data-motion=off] .stat-particles,
+html[data-motion=off] .skill-loop.is-clone{display:none!important}
+html[data-motion=off] .skill-ribbon{width:100%!important;transform:none!important}
+html[data-motion=off] .skill-loop{flex-wrap:wrap!important;gap:10px 22px!important}
+html[data-motion=off] #notebook-title,
+html[data-motion=off] .stat-value{opacity:1!important}
+html[data-motion=off] .seal-spin-ring{transform:none!important}
 html[data-motion=off] .site-footer{position:static}
 html[data-motion=off] .cursor{display:none!important}
 html[data-motion=off] .mast-bar,
@@ -147,11 +152,6 @@ html[data-motion=off] .work-entry h3,
 html[data-motion=off] .work-bg-num,
 html[data-motion=off] .plate-sheen,
 html[data-motion=off] .stamp-fallback-mark,
-html[data-motion=off] .nb-ms,
-html[data-motion=off] .nb-cw-btn,
-html[data-motion=off] .diag-node,
-html[data-motion=off] .orb-ring-1,
-html[data-motion=off] .orb-ring-2,
 html[data-motion=off] .cursor,
 html[data-motion=off] .stamp-tab{transition:none}
 
