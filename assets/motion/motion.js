@@ -13,7 +13,10 @@
   const clamp = gsap.utils.clamp;
 
   let choice, stop, scroller, smoothHandle, active = false, introduced = false, surveyed = false;
-  let indexTl, tabTween, conduitTl, notebookTrigger, portalTrigger, laptopIntro, kickOrbitFn;
+  let indexTl, tabTween, conduitTl, notebookTrigger, portalTrigger, kickOrbitFn;
+  // Keep the current shot when a rotation changes the pin distance (including
+  // tablet rotations that rebuild the desktop-only Notebook choreography).
+  let shotWidth = window.innerWidth, shotProgress = 0;
   try { choice = localStorage.getItem('portfolio-motion'); } catch { /* Storage is optional. */ }
 
   // Unified adaptive smooth wheel/trackpad scroll over native document scrollbar.
@@ -576,40 +579,44 @@
       portalTrigger?.kill();
       portalTrigger = null;
 
-      if (portal && gate && cover && desktopPinQuery.matches) {
-        laptopIntro = window.createLaptopIntro?.(gate, cover) || null;
+      if (portal && gate && cover && !system.matches) {
+        portal.classList.add('has-laptop');
+        const laptopIntro = window.createLaptopIntro?.(gate, cover);
         if (!laptopIntro) {
+          portal.classList.remove('has-laptop');
           document.documentElement.classList.remove('is-laptop-pending');
-          gate.style.display = 'none';
-          if (hud) hud.style.display = 'none';
         } else {
-          const initialScrollEnd = Math.round(window.innerHeight * 1.35);
-          if (window.scrollY >= initialScrollEnd) laptopIntro.setProgress?.(1);
+          const syncLaptop = ({ progress: p }) => {
+            if (window.innerWidth === shotWidth) shotProgress = p;
+            const done = p >= 0.988;
+            laptopIntro.setProgress(p);
+            laptopIntro.setActive(!done);
+            gate.style.visibility = done ? 'hidden' : 'visible';
+            if (hud) {
+              const opacity = clamp(0, 1, 1 - (p - 0.72) / 0.16);
+              hud.style.opacity = opacity;
+              hud.style.visibility = opacity <= 0.01 ? 'hidden' : 'visible';
+            }
+          };
           portalTrigger = ScrollTrigger.create({
             trigger: portal,
             start: 'top top',
-            end: () => `+=${Math.round(window.innerHeight * 1.35)}`,
+            end: () => `+=${Math.round(gate.clientHeight * 1.35)}`,
             pin: true,
             scrub: true,
             anticipatePin: 1,
             invalidateOnRefresh: true,
-            onUpdate(self) {
-              const p = self.progress;
-              laptopIntro?.setProgress?.(p);
-              const done = p >= 0.988;
-              gate.style.pointerEvents = done ? 'none' : 'auto';
-              gate.style.visibility = done ? 'hidden' : 'visible';
-              if (hud) {
-                const hudOp = p < 0.72 ? 1 : clamp(0, 1, 1 - (p - 0.72) / 0.16);
-                hud.style.opacity = hudOp.toFixed(3);
-                hud.style.visibility = hudOp <= 0.01 ? 'hidden' : 'visible';
-                hud.style.pointerEvents = hudOp <= 0.01 ? 'none' : 'auto';
+            onUpdate: syncLaptop,
+            onRefresh(self) {
+              if (shotWidth !== window.innerWidth) {
+                shotWidth = window.innerWidth;
+                if (shotProgress > 0 && shotProgress < 0.988) {
+                  self.scroll(Math.round(self.start + shotProgress * (self.end - self.start)));
+                  self.update();
+                }
               }
-              if (skipBtn) skipBtn.tabIndex = done ? -1 : 0;
-              laptopIntro?.setActive?.(!done);
+              syncLaptop(self);
             },
-            onLeave() { laptopIntro?.setActive?.(false); },
-            onEnterBack() { laptopIntro?.setActive?.(true); },
           });
           if (skipBtn) {
             const onSkip = () => {
@@ -620,24 +627,28 @@
             };
             skipBtn.addEventListener('click', onSkip, { signal });
           }
-          disposers.push(() => {
+          let disposed = false;
+          const disposeLaptop = () => {
+            if (disposed) return;
+            disposed = true;
             portalTrigger?.kill();
             portalTrigger = null;
-            laptopIntro?.dispose?.();
-            laptopIntro = null;
-            document.documentElement.classList.remove('is-laptop-pending');
-            gate.style.removeProperty('opacity');
-            gate.style.removeProperty('pointer-events');
+            laptopIntro.dispose();
+            portal.classList.remove('has-laptop');
             gate.style.removeProperty('visibility');
-            gate.style.removeProperty('display');
             if (hud) {
               hud.style.removeProperty('opacity');
-              hud.style.removeProperty('pointer-events');
               hud.style.removeProperty('visibility');
-              hud.style.removeProperty('display');
             }
-            if (skipBtn) skipBtn.removeAttribute('tabindex');
-          });
+          };
+          gate.querySelector('canvas').addEventListener('webglcontextlost', () => {
+            const y = window.scrollY;
+            const travel = clamp(0, portalTrigger.end - portalTrigger.start, y - portalTrigger.start);
+            disposeLaptop();
+            window.scrollTo(0, y - travel);
+            ScrollTrigger.refresh();
+          }, { signal, once: true });
+          disposers.push(disposeLaptop);
         }
       } else {
         document.documentElement.classList.remove('is-laptop-pending');
