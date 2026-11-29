@@ -975,6 +975,7 @@
     }
     terrain?.enable(enabled);
     window.PortfolioStamp?.enableMotion?.(enabled);
+    window.PortfolioNotebookFX?.mount?.(enabled);
     const activeTab = $('.stamp-tab[aria-selected="true"]');
     if (activeTab) placeTabIndicator(activeTab, false);
     if (enabled) {
@@ -1076,9 +1077,9 @@
 
     swapNotebookSheet(outgoing, incoming) {
       if (!active || !incoming) return;
-      gsap.killTweensOf([outgoing, incoming].filter(Boolean));
-      gsap.fromTo(incoming, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: .32, ease: 'power3.out', clearProps: 'transform,y,opacity' });
-      playSheetDiagram(incoming);
+      if (window.PortfolioNotebookFX?.peelTransition) {
+        window.PortfolioNotebookFX.peelTransition(outgoing, incoming);
+      }
     },
 
     ping(target) { firePing(target); },
