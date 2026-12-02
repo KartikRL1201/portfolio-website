@@ -70,18 +70,25 @@ if (indexTrigger && indexPanel && indexClose) {
     setPreview(destName);
   }
 
+  let hotEl = null;
+
   function setHoverFocus(destEl) {
     indexList?.classList.toggle('has-hover', Boolean(destEl));
-    indexDests.forEach((item) => {
-      item.classList.toggle('is-hot', item === destEl);
-    });
+    if (hotEl && hotEl !== destEl) {
+      hotEl.classList.remove('is-hot');
+      window.PortfolioNavFX?.setHot?.(hotEl, false);
+    }
+    if (destEl && destEl !== hotEl) {
+      destEl.classList.add('is-hot');
+      window.PortfolioNavFX?.setHot?.(destEl, true);
+    }
+    hotEl = destEl || null;
     setPreview(destEl?.dataset?.dest || activeChapter);
   }
 
   function syncModalState(open) {
     mast?.classList.toggle('is-index-open', open);
     indexPanel.setAttribute('aria-modal', String(open));
-    document.documentElement.classList.toggle('index-open', open);
     bgLandmarks.forEach((el) => {
       el.inert = Boolean(open);
     });
@@ -105,22 +112,21 @@ if (indexTrigger && indexPanel && indexClose) {
     indexPanel.hidden = false;
     syncModalState(true);
     const animate = window.PortfolioMotion?.openIndex;
-    const focusTarget = indexDests.find((d) => d.dataset.current === 'true') || indexDests[0] || indexClose;
     if (animate) {
       animate(indexPanel, indexTrigger, null, false, () => {
-        focusTarget.focus({ preventScroll: true });
+        if (indexOpen) indexPanel.focus({ preventScroll: true });
       });
     } else {
-      focusTarget.focus({ preventScroll: true });
+      indexPanel.focus({ preventScroll: true });
     }
   }
 
   function closeIndex({ returnFocus = true, scrollTarget = null } = {}) {
     if (!indexOpen) return;
     indexOpen = false;
+    mast?.classList.remove('is-index-open');
+    bgLandmarks.forEach((el) => { el.inert = false; });
     if (scrollTarget) {
-      document.documentElement.classList.remove('index-open');
-      bgLandmarks.forEach((el) => { el.inert = false; });
       window.PortfolioMotion?.indexClosed?.();
       window.PortfolioMotion?.scrollToElement?.(scrollTarget);
     }
@@ -138,17 +144,14 @@ if (indexTrigger && indexPanel && indexClose) {
   });
   indexClose.addEventListener('click', () => closeIndex({ returnFocus: true }));
 
+  indexList?.addEventListener('pointermove', (e) => {
+    if (!indexOpen || e.pointerType !== 'mouse') return;
+    const dest = e.target.closest?.('.index-dest');
+    if (dest && dest !== hotEl) setHoverFocus(dest);
+  }, { passive: true });
   indexList?.addEventListener('pointerleave', () => {
     if (indexOpen) setHoverFocus(null);
   });
-
-  indexPanel.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || !indexOpen) return;
-    const x = ((e.clientX / (window.innerWidth || 1)) * 100).toFixed(2);
-    const y = ((e.clientY / (window.innerHeight || 1)) * 100).toFixed(2);
-    indexPanel.style.setProperty('--imx', `${x}%`);
-    indexPanel.style.setProperty('--imy', `${y}%`);
-  }, { passive: true });
 
   const handleNavClick = (link) => (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
@@ -165,7 +168,9 @@ if (indexTrigger && indexPanel && indexClose) {
     dest.addEventListener('pointerenter', (e) => {
       if (e.pointerType === 'mouse') setHoverFocus(dest);
     });
-    dest.addEventListener('focus', () => setPreview(dest.dataset.dest));
+    dest.addEventListener('focus', () => {
+      if (dest.matches(':focus-visible')) setHoverFocus(dest);
+    });
     dest.addEventListener('click', handleNavClick(dest));
   });
 

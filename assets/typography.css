@@ -158,10 +158,10 @@ li {
 .index-name {
   font-family: var(--display);
   font-optical-sizing: auto;
-  font-size: clamp(2.4rem, 5.2vw, 4.7rem);
+  font-size: clamp(2.55rem, 5.7vw, 5.1rem);
   font-weight: 800;
-  line-height: 0.98;
-  letter-spacing: -0.04em;
+  line-height: 0.94;
+  letter-spacing: -0.045em;
 }
 
 .index-foot {
@@ -577,7 +577,7 @@ li {
   }
 
   .index-name {
-    font-size: clamp(2rem, 9.6vw, 2.9rem);
+    font-size: clamp(2.15rem, 10.4vw, 3.15rem);
   }
 
   .cover h1 {

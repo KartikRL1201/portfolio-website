@@ -13,7 +13,7 @@
   const clamp = gsap.utils.clamp;
 
   let choice, stop, scroller, smoothHandle, active = false, introduced = false, surveyed = false;
-  let indexTl, tabTween, conduitTl, notebookTrigger, portalTrigger, kickOrbitFn;
+  let tabTween, conduitTl, notebookTrigger, portalTrigger, kickOrbitFn;
   // Keep the current shot when a rotation changes the pin distance (including
   // tablet rotations that rebuild the desktop-only Notebook choreography).
   let shotWidth = window.innerWidth, shotProgress = 0;
@@ -980,7 +980,7 @@
       toggle.title = enabled ? 'Turn motion off' : 'Turn motion on';
       $('span', toggle).textContent = enabled ? 'Motion: On' : 'Motion: Off';
     }
-    indexStage.syncMotion(enabled);
+    window.PortfolioNavFX?.syncMotion?.(enabled);
     terrain?.enable(enabled);
     window.PortfolioStamp?.enableMotion?.(enabled);
     window.PortfolioNotebookFX?.mount?.(enabled);
@@ -1046,249 +1046,6 @@
   desktopPinQuery.addEventListener('change', apply);
   desktopWorkQuery.addEventListener('change', apply);
 
-  function createIndexStage() {
-    const panel = document.getElementById('site-index');
-    const canvas = panel ? $('.index-constellation', panel) : null;
-    const ctx = canvas?.getContext?.('2d') || null;
-    const accentPath = panel ? $('.index-curtain-accent', panel) : null;
-    const bgPath = panel ? $('.index-curtain-bg', panel) : null;
-    const TOTAL = 180;
-    const COLORS = ['#f8fafc', '#4f77ff', '#facc15'];
-    let raf = 0, w = 0, h = 0, dpr = 1, chapter = 'portrait', time = 0, isOpen = false, motionOn = false;
-    const ptr = { x: 0, y: 0, hot: false };
-    const curtain = { front: 0, bulge: 0 };
-
-    function buildChapterPoints(name) {
-      const pts = [];
-      const add = (x, y, c = 0) => pts.push({ x, y, c });
-      if (name === 'portrait') {
-        for (let i = 0; i < 84; i++) {
-          const a = (i / 84) * Math.PI * 2;
-          const ox = Math.cos(a) * .76, oy = Math.sin(a) * .30;
-          add(ox * Math.cos(-.48) - oy * Math.sin(-.48), ox * Math.sin(-.48) + oy * Math.cos(-.48), i % 9 === 0 ? 1 : 0);
-        }
-        for (let i = 0; i < 56; i++) {
-          const r = Math.sqrt((i + .5) / 56) * .22;
-          const a = i * 2.39996;
-          add(Math.cos(a) * r + .14, Math.sin(a) * r - .06, 2);
-        }
-        for (let i = 0; i < 40; i++) {
-          const t = (i / 39 - .5) * 1.48;
-          add(i % 2 === 0 ? 0 : t, i % 2 === 0 ? t : 0, 1);
-        }
-      } else if (name === 'notebook') {
-        for (let layer = 0; layer < 3; layer++) {
-          const dy = (layer - 1) * .34;
-          const col = layer === 1 ? 2 : layer === 0 ? 0 : 1;
-          for (let i = 0; i < 60; i++) {
-            const p = i / 60;
-            let u = 0, v = 0;
-            if (p < .25) { u = -1 + p * 8; v = -1; }
-            else if (p < .5) { u = 1; v = -1 + (p - .25) * 8; }
-            else if (p < .75) { u = 1 - (p - .5) * 8; v = 1; }
-            else { u = -1; v = 1 - (p - .75) * 8; }
-            add(u * .48 + v * .18, dy + v * .13 - u * .09, col);
-          }
-        }
-      } else if (name === 'work') {
-        const rects = [[-.50, -.10, .24, .56, 0], [0, .04, .28, .68, 1], [.50, -.06, .24, .48, 2]];
-        rects.forEach(([cx, cy, rw, rh, col]) => {
-          for (let i = 0; i < 44; i++) {
-            const p = i / 44;
-            let ux = 0, uy = 0;
-            if (p < .25) { ux = -1 + p * 8; uy = -1; }
-            else if (p < .5) { ux = 1; uy = -1 + (p - .25) * 8; }
-            else if (p < .75) { ux = 1 - (p - .5) * 8; uy = 1; }
-            else { ux = -1; uy = 1 - (p - .75) * 8; }
-            add(cx + ux * rw * .5, cy + uy * rh * .5, col);
-          }
-        });
-        for (let i = 0; i < 48; i++) {
-          const t = (i / 47) * 2 - 1;
-          add(t * .76, .52 + Math.sin(t * 4.2) * .09, 2);
-        }
-      } else if (name === 'certificates') {
-        for (let i = 0; i < 110; i++) {
-          const a = (i / 110) * Math.PI * 2;
-          const r = .62 + Math.cos(a * 12) * .12;
-          add(Math.cos(a) * r, Math.sin(a) * r, i % 5 === 0 ? 2 : 0);
-        }
-        for (let i = 0; i < 70; i++) {
-          const a = (i / 70) * Math.PI * 2;
-          const k = i < 40 ? .32 : .14;
-          const d = Math.abs(Math.cos(a)) + Math.abs(Math.sin(a)) || 1;
-          add((Math.cos(a) / d) * k, (Math.sin(a) / d) * k, i < 40 ? 1 : 2);
-        }
-      } else {
-        [.24, .48, .72].forEach((r, ringIdx) => {
-          const count = 28 + ringIdx * 18;
-          for (let i = 0; i < count; i++) {
-            const a = (i / count) * Math.PI * 2;
-            add(Math.cos(a) * r, Math.sin(a) * r, ringIdx === 0 ? 2 : ringIdx === 1 ? 1 : 0);
-          }
-        });
-        while (pts.length < TOTAL) {
-          const a = (pts.length / 40) * Math.PI * 2;
-          add(Math.cos(a) * .09, Math.sin(a) * .09, 2);
-        }
-      }
-      return pts.slice(0, TOTAL);
-    }
-
-    const targets = {
-      portrait: buildChapterPoints('portrait'),
-      notebook: buildChapterPoints('notebook'),
-      work: buildChapterPoints('work'),
-      certificates: buildChapterPoints('certificates'),
-      contact: buildChapterPoints('contact'),
-    };
-    const nodes = targets.portrait.map((pt) => ({ x: pt.x, y: pt.y, tx: pt.x, ty: pt.y, vx: 0, vy: 0, c: pt.c }));
-
-    function drawCurtain() {
-      const y = clamp(0, 100, curtain.front);
-      const b = curtain.bulge;
-      if (bgPath) bgPath.setAttribute('d', `M0 0 L100 0 L100 ${y.toFixed(2)} Q50 ${(y + b).toFixed(2)} 0 ${y.toFixed(2)} Z`);
-      const ay = clamp(0, 100, y + Math.abs(b) * .45);
-      if (accentPath) accentPath.setAttribute('d', `M0 0 L100 0 L100 ${ay.toFixed(2)} Q50 ${(ay + b * 1.18).toFixed(2)} 0 ${ay.toFixed(2)} Z`);
-    }
-
-    function resize() {
-      if (!canvas || !ctx) return false;
-      const box = canvas.getBoundingClientRect();
-      if (box.width < 20 || box.height < 20) return false;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const nw = Math.round(box.width * dpr);
-      const nh = Math.round(box.height * dpr);
-      if (canvas.width !== nw || canvas.height !== nh) {
-        canvas.width = nw;
-        canvas.height = nh;
-      }
-      w = box.width;
-      h = box.height;
-      return true;
-    }
-
-    if (canvas) {
-      canvas.addEventListener('pointermove', (e) => {
-        const r = canvas.getBoundingClientRect();
-        if (!r.width || !r.height) return;
-        ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
-        ptr.y = ((e.clientY - r.top) / r.height) * 2 - 1;
-        ptr.hot = true;
-      }, { passive: true });
-      canvas.addEventListener('pointerleave', () => { ptr.hot = false; }, { passive: true });
-    }
-
-    function drawFrame() {
-      if (!ctx || !resize()) return;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      const cx = w * .5;
-      const cy = h * .5;
-      const scale = Math.min(w, h) * .42;
-      const rot = chapter === 'certificates' ? time * .12 : Math.sin(time * .45) * .04;
-      const cosR = Math.cos(rot), sinR = Math.sin(rot);
-
-      nodes.forEach((n, i) => {
-        if (motionOn) {
-          n.vx = (n.vx + (n.tx - n.x) * .13) * .78;
-          n.vy = (n.vy + (n.ty - n.y) * .13) * .78;
-          if (ptr.hot) {
-            const dx = n.x - ptr.x;
-            const dy = n.y - ptr.y;
-            const d2 = dx * dx + dy * dy;
-            if (d2 > .0004 && d2 < .14) {
-              const push = (.14 - d2) * .12;
-              n.vx += (dx / Math.sqrt(d2)) * push;
-              n.vy += (dy / Math.sqrt(d2)) * push;
-            }
-          }
-          n.x += n.vx;
-          n.y += n.vy;
-        } else {
-          n.x = n.tx;
-          n.y = n.ty;
-        }
-
-        const rx = n.x * cosR - n.y * sinR + Math.cos(time * 1.1 + i * .2) * (motionOn ? .004 : 0);
-        const ry = n.x * sinR + n.y * cosR + Math.sin(time * .9 + i * .3) * (motionOn ? .004 : 0);
-        const px = cx + rx * scale;
-        const py = cy + ry * scale;
-        ctx.fillStyle = COLORS[n.c] || COLORS[0];
-        ctx.beginPath();
-        ctx.arc(px, py, n.c === 2 ? 2.1 : 1.7, 0, Math.PI * 2);
-        ctx.fill();
-      });
-    }
-
-    function loop() {
-      raf = 0;
-      if (!isOpen || !motionOn) return;
-      time += .016;
-      drawFrame();
-      raf = requestAnimationFrame(loop);
-    }
-
-    function setChapter(name) {
-      const next = targets[name] ? name : 'portrait';
-      const changed = chapter !== next;
-      chapter = next;
-      const set = targets[next];
-      nodes.forEach((n, i) => {
-        const t = set[i] || set[i % set.length];
-        n.tx = t.x;
-        n.ty = t.y;
-        n.c = t.c;
-        if (changed && motionOn) {
-          n.vx += (Math.random() - .5) * .065 - n.y * .035;
-          n.vy += (Math.random() - .5) * .065 + n.x * .035;
-        } else if (!motionOn) {
-          n.x = t.x;
-          n.y = t.y;
-        }
-      });
-      if (!motionOn && isOpen) drawFrame();
-    }
-
-    function stopLoop() {
-      if (raf) cancelAnimationFrame(raf);
-      raf = 0;
-    }
-
-    return {
-      curtain,
-      drawCurtain,
-      open(chapterName) {
-        isOpen = true;
-        setChapter(chapterName || panel?.dataset?.preview || 'portrait');
-        drawFrame();
-        if (motionOn && !raf) raf = requestAnimationFrame(loop);
-      },
-      close() {
-        isOpen = false;
-        stopLoop();
-      },
-      setChapter,
-      syncMotion(enabled) {
-        motionOn = Boolean(enabled);
-        if (!motionOn) {
-          stopLoop();
-          setChapter(chapter);
-        } else if (isOpen && !raf) {
-          raf = requestAnimationFrame(loop);
-        }
-      },
-    };
-  }
-
-  const indexStage = createIndexStage();
-
-  function clearIndexStyles(panel) {
-    gsap.set(panel, { clearProps: 'opacity,transform,y' });
-    gsap.set($$('.index-bar, .index-foot, .index-stage', panel), { clearProps: 'opacity,transform,y,scale' });
-    gsap.set($$('.index-dest .index-num, .index-dest .index-name', panel), { clearProps: 'opacity,transform,y,yPercent,clipPath' });
-  }
-
   window.PortfolioMotion = {
     scrollToWork(idx, animate = true) {
       const target = $$('.work-entry')[idx];
@@ -1335,75 +1092,23 @@
     },
 
     setIndexChapter(name) {
-      indexStage.setChapter(name);
+      window.PortfolioNavFX?.setChapter?.(name);
     },
 
     openIndex(panel, _trigger, _backdrop, _isMobile, onReady) {
-      indexTl?.kill();
-      clearIndexStyles(panel);
       scroller?.stop();
-      indexStage.open(panel.dataset.preview || 'portrait');
-
-      if (!active) {
-        indexStage.curtain.front = 100;
-        indexStage.curtain.bulge = 0;
-        indexStage.drawCurtain();
-        onReady();
-        return;
-      }
-
-      const chrome = $$('.index-bar, .index-foot', panel);
-      const destText = $$('.index-dest .index-num, .index-dest .index-name', panel);
-      const stage = $('.index-stage', panel);
-
-      indexStage.curtain.front = 0;
-      indexStage.curtain.bulge = 0;
-      indexStage.drawCurtain();
-
-      indexTl = gsap.timeline({
-        defaults: { ease: 'power3.out' },
-        onComplete: () => {
-          indexStage.curtain.front = 100;
-          indexStage.curtain.bulge = 0;
-          indexStage.drawCurtain();
-          clearIndexStyles(panel);
-          onReady();
-        },
-      })
-        .to(indexStage.curtain, { front: 100, duration: .44, ease: 'power3.inOut', onUpdate: indexStage.drawCurtain }, 0)
-        .to(indexStage.curtain, { bulge: 18, duration: .22, ease: 'power2.out', onUpdate: indexStage.drawCurtain }, 0)
-        .to(indexStage.curtain, { bulge: 0, duration: .22, ease: 'power2.in', onUpdate: indexStage.drawCurtain }, .22)
-        .fromTo(chrome, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: .28, stagger: .04 }, .16)
-        .fromTo(destText, { yPercent: 108, opacity: 0 }, { yPercent: 0, opacity: 1, duration: .46, stagger: .038, ease: 'power3.out' }, .18);
-
-      if (stage) {
-        indexTl.fromTo(stage, { scale: .94, opacity: 0 }, { scale: 1, opacity: 1, duration: .42, ease: 'power3.out' }, .22);
+      if (window.PortfolioNavFX?.open) {
+        window.PortfolioNavFX.open(panel.dataset.preview || 'portrait', onReady);
+      } else {
+        onReady?.();
       }
     },
-    closeIndex(panel, _trigger, _backdrop, _isMobile, done) {
-      indexTl?.kill();
-      indexStage.close();
-      if (!active || document.hidden) {
-        clearIndexStyles(panel);
-        done();
-        return;
+    closeIndex(_panel, _trigger, _backdrop, _isMobile, done) {
+      if (window.PortfolioNavFX?.close) {
+        window.PortfolioNavFX.close(done);
+      } else {
+        done?.();
       }
-
-      const content = $$('.index-bar, .index-foot, .index-dest .index-num, .index-dest .index-name, .index-stage', panel);
-
-      indexTl = gsap.timeline({
-        onComplete: () => {
-          indexStage.curtain.front = 0;
-          indexStage.curtain.bulge = 0;
-          indexStage.drawCurtain();
-          clearIndexStyles(panel);
-          done();
-        },
-      })
-        .to(content, { y: -14, opacity: 0, duration: .16, ease: 'power2.in', stagger: { each: .015, from: 'end' } }, 0)
-        .to(indexStage.curtain, { front: 0, duration: .34, ease: 'power3.inOut', onUpdate: indexStage.drawCurtain }, .06)
-        .to(indexStage.curtain, { bulge: 15, duration: .17, ease: 'power2.out', onUpdate: indexStage.drawCurtain }, .06)
-        .to(indexStage.curtain, { bulge: 0, duration: .17, ease: 'power2.in', onUpdate: indexStage.drawCurtain }, .23);
     },
     indexClosed() { scroller?.start(); },
     lockScroll() { scroller?.stop(); },

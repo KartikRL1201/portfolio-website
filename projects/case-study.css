@@ -2,15 +2,46 @@
 .cs-body{background:var(--paper);color:var(--ink)}
 .cs-main{position:relative;z-index:2;background:var(--paper)}
 
-/* Floating case study header reuses .mast / .mast-bar from styles.css */
-.cs-mast-left{display:inline-flex;align-items:center;gap:14px;min-width:0}
-.cs-crumb{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:12px;color:var(--muted);padding-left:14px;border-left:1px solid var(--notebook-line);white-space:nowrap}
-.cs-mast-actions{display:inline-flex;align-items:center;gap:14px}
-.cs-back{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 12px;border-radius:9999px;font-size:13.5px;font-weight:650;color:var(--ink);transition:color 160ms var(--ease),background-color 160ms var(--ease)}
-.cs-back:hover{background:#e7ebf5;color:var(--cover)}
+/* Floating case study header reuses dual-dock architectural styling from styles.css */
+.cs-mast-left,.cs-mast-actions{
+  pointer-events:auto;
+  display:inline-flex;
+  align-items:center;
+  min-height:46px;
+  background:rgba(244,245,248,.96);
+  color:var(--ink);
+  box-shadow:inset 0 0 0 1px rgba(23,25,30,.14);
+}
+.cs-mast-left{
+  gap:12px;
+  padding:0 16px 0 9px;
+  min-width:0;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%);
+}
+.cs-mast-left .identity{background:transparent!important;box-shadow:none!important;padding:0;clip-path:none}
+.cs-crumb{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:12px;color:var(--muted);padding-left:12px;border-left:1px solid var(--notebook-line);white-space:nowrap}
+.cs-mast-actions{
+  gap:10px;
+  padding:0 7px 0 14px;
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+}
+.cs-back{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 10px;font-size:13.5px;font-weight:650;color:var(--ink);transition:color 160ms var(--ease)}
+.cs-back:hover{color:var(--cover)}
 .cs-back .icon{width:14px;height:14px;transition:transform 180ms var(--ease)}
 .cs-back:hover .icon{transform:translateX(-3px)}
-.cs-repo{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 14px;border-radius:9999px;background:var(--ink);color:#fff;font-size:13px;font-weight:650;white-space:nowrap;transition:background-color 180ms var(--ease),color 180ms var(--ease)}
+.cs-repo{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  min-height:34px;
+  padding:0 14px;
+  clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);
+  background:var(--ink);
+  color:#fff;
+  font:650 13px/1 var(--mono);
+  white-space:nowrap;
+  transition:background-color 180ms var(--ease),color 180ms var(--ease);
+}
 .cs-repo:hover{background:var(--cover)}
 .cs-repo .icon{width:13px;height:13px}
 
