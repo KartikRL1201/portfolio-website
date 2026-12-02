@@ -214,7 +214,6 @@
     }
 
     if (prevIdx !== nextIdx) {
-      window.PortfolioSound?.flip?.();
       syncMetadata(nextIdx, { prevIdx, animate: true, dir: dir || 1 });
     }
 
@@ -614,16 +613,14 @@
     records.forEach(clearRecordProps);
   }
 
-  const idlePreloadTimer = setTimeout(preloadCertificates, 1100);
   const preloadObserver = new IntersectionObserver(
     (entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {
-        clearTimeout(idlePreloadTimer);
         preloadCertificates();
         preloadObserver.disconnect();
       }
     },
-    { rootMargin: '500px 0px' }
+    { rootMargin: '600px 0px' }
   );
   preloadObserver.observe(band);
 

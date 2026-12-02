@@ -1110,45 +1110,64 @@
     const band = $('.notebook-band');
     if (!band) return;
 
-    // 2. Rotary typographic seals + Build Skill Theater + Practice Topology Constellation
-    disposers.push(startSealRotation(band));
-    buildTheater = setupBuildSkillTheater(band);
-    if (buildTheater) {
-      disposers.push(() => buildTheater.dispose());
-      buildTheater.sync();
-    }
-    practiceLab = setupPracticeConstellation(band);
-    if (practiceLab) {
-      disposers.push(() => practiceLab.dispose());
-      practiceLab.sync();
+    let bandMounted = false;
+    function initBand() {
+      if (bandMounted) return;
+      bandMounted = true;
+
+      // 2. Rotary typographic seals + Build Skill Theater + Practice Topology Constellation
+      disposers.push(startSealRotation(band));
+      buildTheater = setupBuildSkillTheater(band);
+      if (buildTheater) {
+        disposers.push(() => buildTheater.dispose());
+        buildTheater.sync();
+      }
+      practiceLab = setupPracticeConstellation(band);
+      if (practiceLab) {
+        disposers.push(() => practiceLab.dispose());
+        practiceLab.sync();
+      }
+
+      // 3. Lusion Cobalt sweeping conduit + entrance reveal
+      if (motionOn && window.gsap) {
+        const sweep = $('.conduit-sweep', band);
+        if (sweep && sweep.getTotalLength) {
+          const len = sweep.getTotalLength();
+          gsap.set(sweep, { strokeDasharray: len, strokeDashoffset: len });
+          disposers.push(() => gsap.set(sweep, { clearProps: 'strokeDasharray,strokeDashoffset' }));
+        }
+        const revealIo = new IntersectionObserver(([entry]) => {
+          if (!entry?.isIntersecting || introPlayed) return;
+          introPlayed = true;
+          const h2 = $('#notebook-title', band);
+          const stmt = $('.study-statement', band);
+          const w1 = writeOnElement(h2, 0.55);
+          const w2 = writeOnElement(stmt, 0.72);
+          if (w1) disposers.push(() => w1.revert());
+          if (w2) disposers.push(() => w2.revert());
+          if (sweep) {
+            const t = gsap.to(sweep, { strokeDashoffset: 0, duration: 0.96, ease: 'power2.out' });
+            disposers.push(() => t.kill());
+          }
+          revealIo.disconnect();
+        }, { threshold: 0.14 });
+        revealIo.observe(band);
+        disposers.push(() => revealIo.disconnect());
+      }
     }
 
-    // 3. Lusion Cobalt sweeping conduit + entrance reveal
-    if (motionOn && window.gsap) {
-      const sweep = $('.conduit-sweep', band);
-      if (sweep && sweep.getTotalLength) {
-        const len = sweep.getTotalLength();
-        gsap.set(sweep, { strokeDasharray: len, strokeDashoffset: len });
-        disposers.push(() => gsap.set(sweep, { clearProps: 'strokeDasharray,strokeDashoffset' }));
-      }
-      const io = new IntersectionObserver(([entry]) => {
-        if (!entry?.isIntersecting || introPlayed) return;
-        introPlayed = true;
-        const h2 = $('#notebook-title', band);
-        const stmt = $('.study-statement', band);
-        const w1 = writeOnElement(h2, 0.55);
-        const w2 = writeOnElement(stmt, 0.72);
-        if (w1) disposers.push(() => w1.revert());
-        if (w2) disposers.push(() => w2.revert());
-        if (sweep) {
-          const t = gsap.to(sweep, { strokeDashoffset: 0, duration: 0.96, ease: 'power2.out' });
-          disposers.push(() => t.kill());
-        }
-        io.disconnect();
-      }, { threshold: 0.14 });
-      io.observe(band);
-      disposers.push(() => io.disconnect());
-    }
+    band._ensureMounted = initBand;
+    const bandIo = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      if (window.scrollY < 10 && entry.boundingClientRect.top >= window.innerHeight - 20) return;
+      bandIo.disconnect();
+      initBand();
+    }, { rootMargin: '140px 0px' });
+    bandIo.observe(band);
+    disposers.push(() => {
+      delete band._ensureMounted;
+      bandIo.disconnect();
+    });
   }
 
   function unmount() {
@@ -1170,6 +1189,7 @@
       currentSheetIdx = clamp(0, 2, Number(idx) || 0);
       const band = $('.notebook-band');
       if (!band) return;
+      band._ensureMounted?.();
 
       const counter = $('[data-notebook-counter]', band);
       if (counter) counter.textContent = `0${currentSheetIdx + 1} / 03`;

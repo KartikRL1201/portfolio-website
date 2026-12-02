@@ -264,18 +264,35 @@ window.createTerrain = function createTerrain() {
 
   canvas.hidden = false;
 
+  let dirtySize = true;
+  let inRange = false;
+  let ro = null;
+
   const observer = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    if (visible) {
+    const near = Boolean(entry?.isIntersecting);
+    visible = near;
+    if (near) {
+      if (!inRange) inRange = true;
+      if (dirtySize) {
+        dirtySize = false;
+        size();
+      }
       invalidate();
       syncLoop();
     } else {
       loopTl?.kill();
       loopTl = null;
     }
-  });
+  }, { rootMargin: '450px 0px' });
   observer.observe(canvas);
-  new ResizeObserver(size).observe(canvas);
+  ro = new ResizeObserver(() => {
+    dirtySize = true;
+    if (visible || inRange) {
+      dirtySize = false;
+      size();
+    }
+  });
+  ro.observe(canvas);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       loopTl?.kill();
@@ -285,8 +302,6 @@ window.createTerrain = function createTerrain() {
       syncLoop();
     }
   });
-  size();
-  invalidate();
 
   return {
     enable(active) {

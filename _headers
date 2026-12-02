@@ -6,6 +6,12 @@
 /*.html
   Cache-Control: public, max-age=0, must-revalidate
 
+/*.css
+  Cache-Control: public, max-age=0, must-revalidate
+
+/*.js
+  Cache-Control: public, max-age=0, must-revalidate
+
 /assets/fonts/*
   Cache-Control: public, max-age=31536000, immutable
 
@@ -13,6 +19,18 @@
   Cache-Control: public, max-age=31536000, immutable
 
 /assets/vendor/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/site*.v*.min.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/site*.v*.min.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/projects/case-study.v*.min.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/projects/case-study.v*.min.js
   Cache-Control: public, max-age=31536000, immutable
 
 /assets/*.webp

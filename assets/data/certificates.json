@@ -11,8 +11,8 @@
       "verifyUrl": "https://nptel.ac.in/verify/NOC-BZVR-RQY5-2K839",
       "recordNote": null,
       "skills": "Cloud Computing · Docker",
-      "width": 1440,
-      "height": 1019,
+      "width": 1080,
+      "height": 764,
       "image": "assets/certs/nptel-cloud-computing.webp",
       "alt": "NPTEL Elite + Gold certificate awarded to Kartik Ravindra Latthe for Cloud Computing with a 91% consolidated score from IIT Kharagpur"
     },
@@ -25,8 +25,8 @@
       "verifyUrl": "https://ude.my/UC-faf2b707-0de3-48ab-bca2-278ef39877dc",
       "recordNote": null,
       "skills": "Data Science · Machine Learning · Deep Learning · NLP",
-      "width": 1440,
-      "height": 1071,
+      "width": 1080,
+      "height": 803,
       "image": "assets/certs/udemy-data-science-bootcamp.webp",
       "alt": "Udemy certificate of completion awarded to Kartik Latthe for Complete Data Science, Machine Learning, DL, NLP Bootcamp spanning 101.5 hours"
     },
@@ -39,8 +39,8 @@
       "verifyUrl": null,
       "recordNote": "Issued hackathon credential · ID recorded on certificate",
       "skills": "IBM Watsonx Assistant · AI/ML API · AIML",
-      "width": 1019,
-      "height": 1440,
+      "width": 764,
+      "height": 1080,
       "image": "assets/certs/ibm-bob-hackathon.webp",
       "alt": "lablab.ai certificate of completion awarded to Kartik Latthe for submitting a solution in the IBM Bob 2.0 Hackathon using Antigravity and IBM Watsonx Assistant"
     },
@@ -53,8 +53,8 @@
       "verifyUrl": "https://coursera.org/verify/NCLYIM9AQVAS",
       "recordNote": null,
       "skills": "FastAPI · REST APIs",
-      "width": 1440,
-      "height": 1113,
+      "width": 1080,
+      "height": 835,
       "image": "assets/certs/coursera-fastapi-backend.webp",
       "alt": "Coursera and Packt course certificate awarded to Kartik Ravindra Latthe for Introduction to FastAPI and Backend Development Fundamentals"
     },
@@ -67,8 +67,8 @@
       "verifyUrl": "https://freecodecamp.org/certification/fcca699ab39-6f6b-4ba9-af05-b37ba0fbb43d/responsive-web-design-v9",
       "recordNote": null,
       "skills": "HTML5 · CSS3 · Responsive Design",
-      "width": 1278,
-      "height": 859,
+      "width": 1080,
+      "height": 726,
       "image": "assets/certs/freecodecamp-responsive-web-design.webp",
       "alt": "freeCodeCamp Responsive Web Design Developer Certification awarded to Kartik Latthe on July 25, 2026"
     },
@@ -81,8 +81,8 @@
       "verifyUrl": null,
       "recordNote": "Certificate code recorded on issued PDF",
       "skills": "JavaScript",
-      "width": 1440,
-      "height": 1019,
+      "width": 1080,
+      "height": 764,
       "image": "assets/certs/simplilearn-javascript-beginners.webp",
       "alt": "Simplilearn SkillUP certificate of completion awarded to Kartik Latthe for JavaScript for Beginners"
     }

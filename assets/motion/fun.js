@@ -195,7 +195,6 @@
           body.vx = (Math.random() - 0.5) * 580;
           body.still = 0;
           body.settledOnce = false;
-          window.PortfolioSound?.tick?.();
           wake();
         });
         bodies.push(body);
@@ -204,7 +203,6 @@
     }
 
     seal.addEventListener('click', () => {
-      window.PortfolioSound?.stamp?.();
       dropTokens(2);
     });
 
@@ -239,7 +237,6 @@
         e.stopPropagation();
         clicks = (clicks % 12) + 1;
         if (satNum) satNum.textContent = String(clicks).padStart(2, '0');
-        window.PortfolioSound?.ping?.();
         window.PortfolioMotion?.kickOrbit?.();
       });
     }
@@ -278,7 +275,6 @@
       loc.setAttribute('title', 'Click to toggle Bengaluru clock / coordinates');
       loc.addEventListener('click', () => {
         mode = (mode + 1) % 3;
-        window.PortfolioSound?.tick?.();
         syncLoc();
       });
     }
@@ -350,18 +346,11 @@
         },
       },
       {
-        group: 'Inspect & Play',
-        label: () => (window.PortfolioSound?.isEnabled?.() ? 'Mute Tactile Sound' : 'Enable Tactile Sound'),
-        hint: 'Audio',
-        run: () => window.PortfolioSound?.setEnabled?.(!window.PortfolioSound.isEnabled()),
-      },
-      {
         group: 'Action',
         label: 'Copy Email (kartiklatthe9@gmail.com)',
         hint: 'Clipboard',
         run: async () => {
           try { await navigator.clipboard.writeText('kartiklatthe9@gmail.com'); } catch {}
-          window.PortfolioSound?.ping?.();
         },
       },
     ];
@@ -414,7 +403,6 @@
         });
         btn.addEventListener('click', () => {
           close();
-          window.PortfolioSound?.tick?.();
           item.run();
         });
         li.append(btn);
@@ -429,7 +417,6 @@
       selected = 0;
       render();
       window.PortfolioMotion?.lockScroll?.();
-      window.PortfolioSound?.tick?.();
       requestAnimationFrame(() => input.focus());
     }
 
@@ -442,7 +429,6 @@
 
     input.addEventListener('input', () => {
       selected = 0;
-      window.PortfolioSound?.thock?.();
       render();
     });
 
@@ -461,7 +447,6 @@
         if (items[selected]) {
           const item = items[selected];
           close();
-          window.PortfolioSound?.ping?.();
           item.run();
         }
       }
@@ -491,7 +476,7 @@
     return { open, close };
   }
 
-  window.addEventListener('DOMContentLoaded', () => {
+  function initFun() {
     const pile = initContactPile();
     initHeroToys();
     const cmdk = initCommandPalette(pile);
@@ -499,5 +484,7 @@
       openPalette: () => cmdk?.open?.(),
       dropTokens: (n) => pile?.dropTokens?.(n),
     };
-  });
+  }
+  if (document.readyState !== 'loading') initFun();
+  else window.addEventListener('DOMContentLoaded', initFun, { once: true });
 })();

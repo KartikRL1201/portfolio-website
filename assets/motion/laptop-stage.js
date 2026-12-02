@@ -1,8 +1,8 @@
 // Procedural "KL Precision Workstation" 3D intro stage powered by vendored KLThree.
-// Instead of baking a blurry static canvas texture, projects the ACTUAL live `.cover`
-// DOM section (spinning dials, live fonts, full-res cutout, pointer spotlight) directly
-// onto the 3D laptop bezel corners via exact 4-point planar homography (`matrix3d`),
-// with a landscape display and a camera aperture that fits the visitor's viewport.
+// Projects the live `.cover` DOM section onto the 3D laptop bezel corners via exact
+// 4-point planar homography (`matrix3d`), pairing full metallic extruded geometry &
+// studio rim lighting with static matrix freezing, DOM style diffing, pointer damping,
+// and adaptive frame pacing for smooth 60fps playback.
 (() => {
   const BASE_H = 0.088;
   const BASE_FOV = 34;
@@ -12,6 +12,32 @@
   const easeOut = (t) => 1 - Math.pow(1 - t, 3);
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   const fmt = (n) => (Math.abs(n) < 1e-9 ? '0' : Number(n.toFixed(7)).toString());
+
+  function freezeStatic(obj) {
+    obj.updateMatrix();
+    obj.matrixAutoUpdate = false;
+    return obj;
+  }
+
+  function detectSoftwareGL() {
+    try {
+      const probe = document.createElement('canvas');
+      probe.width = 1;
+      probe.height = 1;
+      const gl = probe.getContext('webgl2') || probe.getContext('webgl');
+      if (!gl) return false;
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const name = String(
+        (ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) ||
+        gl.getParameter(gl.RENDERER) ||
+        ''
+      ).toLowerCase();
+      gl.getExtension('WEBGL_lose_context')?.loseContext?.();
+      return /swiftshader|llvmpipe|softpipe|mesa offscreen|software/.test(name);
+    } catch {
+      return false;
+    }
+  }
 
   function computeDims(aspect) {
     const scrH = 1.66;
@@ -161,13 +187,15 @@
     const targetCover = coverEl || portalEl?.querySelector?.('.cover') || document.querySelector('.cover');
     if (!stage || !canvas || !targetCover || !T) return null;
     const coverGrid = targetCover.querySelector('.cover-grid');
+    portalEl?.classList?.add('has-laptop');
 
+    const isSoftware = detectSoftwareGL();
     let renderer = null;
     try {
       renderer = new T.WebGLRenderer({
         canvas,
-        alpha: false,
-        antialias: true,
+        alpha: true,
+        antialias: !isSoftware,
         preserveDrawingBuffer: false,
         powerPreference: 'high-performance',
       });
@@ -175,13 +203,12 @@
       return null;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(isSoftware ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.14;
 
     const scene = new T.Scene();
-    scene.background = new T.Color(0x131a30);
     const camera = new T.PerspectiveCamera(BASE_FOV, 16 / 9, 0.08, 30);
 
     const hemi = new T.HemisphereLight(0xf8fafc, 0x1e3268, 1.65);
@@ -248,7 +275,7 @@
       });
       const baseMesh = new T.Mesh(baseGeo, [shellMat, trimMat]);
       baseMesh.rotation.x = -Math.PI * 0.5;
-      root.add(baseMesh);
+      root.add(freezeStatic(baseMesh));
       chassisDisposables.push(baseGeo);
 
       // 2. Recessed keyboard cavity & 62 physical chamfered keycaps
@@ -258,10 +285,10 @@
       const wellMesh = new T.Mesh(wellGeo, wellMat);
       wellMesh.rotation.x = -Math.PI * 0.5;
       wellMesh.position.y = BASE_H - 0.008;
-      root.add(wellMesh);
+      root.add(freezeStatic(wellMesh));
       chassisDisposables.push(wellGeo);
 
-      const keyExtrude = { depth: 0.018, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.005, bevelSegments: 1, curveSegments: 2 };
+      const keyExtrude = { depth: 0.018, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.005, bevelSegments: 1, curveSegments: 1 };
       [
         [keyShapes, keyMat],
         [escShapes, escMat],
@@ -272,7 +299,7 @@
         const mesh = new T.Mesh(geo, mat);
         mesh.rotation.x = -Math.PI * 0.5;
         mesh.position.y = BASE_H - 0.002;
-        root.add(mesh);
+        root.add(freezeStatic(mesh));
         chassisDisposables.push(geo);
       });
 
@@ -284,7 +311,7 @@
       const padMesh = new T.Mesh(padGeo, padMat);
       padMesh.rotation.x = -Math.PI * 0.5;
       padMesh.position.y = BASE_H;
-      root.add(padMesh);
+      root.add(freezeStatic(padMesh));
       chassisDisposables.push(padGeo);
 
       // 4. Dual barrel hinges
@@ -295,7 +322,7 @@
         const hm = new T.Mesh(hingeGeo, trimMat);
         hm.rotation.y = Math.PI * 0.5;
         hm.position.set(hx, BASE_H + 0.006, hingeZ);
-        root.add(hm);
+        root.add(freezeStatic(hm));
       });
       chassisDisposables.push(hingeGeo);
 
@@ -306,7 +333,7 @@
         const shMesh = new T.Mesh(shGeo, shMat);
         shMesh.rotation.x = -Math.PI * 0.5;
         shMesh.position.set(0, -0.02, 0.12);
-        root.add(shMesh);
+        root.add(freezeStatic(shMesh));
         chassisDisposables.push(shGeo, shMat);
       }
 
@@ -326,7 +353,7 @@
       });
       const lidMesh = new T.Mesh(lidGeo, [shellMat, trimMat]);
       lidMesh.position.z = -0.036;
-      lidPivot.add(lidMesh);
+      lidPivot.add(freezeStatic(lidMesh));
       chassisDisposables.push(lidGeo);
 
       if (window.KLStampFactory?.createStampGroup) {
@@ -334,7 +361,7 @@
         crest.group.scale.setScalar(0.19);
         crest.group.rotation.y = Math.PI;
         crest.group.position.set(0, lidH * 0.53, -0.044);
-        lidPivot.add(crest.group);
+        lidPivot.add(freezeStatic(crest.group));
         chassisDisposables.push(crest);
       }
 
@@ -342,34 +369,81 @@
       const bezelGeo = new T.ExtrudeGeometry(bezelShape, { depth: 0.008, bevelEnabled: false, curveSegments: 3 });
       const bezelMesh = new T.Mesh(bezelGeo, bezelMat);
       bezelMesh.position.z = -0.004;
-      lidPivot.add(bezelMesh);
+      lidPivot.add(freezeStatic(bezelMesh));
       chassisDisposables.push(bezelGeo);
 
       // Continue the live cover's cobalt to the bezel outside the portrait viewport.
       const cavityGeo = new T.PlaneGeometry(scrW, scrH);
       const cavityMesh = new T.Mesh(cavityGeo, cavityMat);
       cavityMesh.position.set(0, scrCy, 0.011);
-      lidPivot.add(cavityMesh);
+      lidPivot.add(freezeStatic(cavityMesh));
       chassisDisposables.push(cavityGeo);
     }
 
-    const state = { progress: 0, hoverX: 0, hoverY: 0, active: true, disposed: false, revealed: false };
+    const state = {
+      progress: 0,
+      hoverX: 0,
+      hoverY: 0,
+      currHoverX: 0,
+      currHoverY: 0,
+      active: true,
+      disposed: false,
+      revealed: false,
+      slowFrameMs: 0,
+    };
     const startClock = performance.now();
+    let lastTickMs = startClock;
     let idleRaf = 0;
+    let idleTimer = 0;
+    let hoverRaf = 0;
     let stageW, stageH, coverW, coverH;
     let contentCenter, contentHeight;
 
+    // Diff cache avoids redundant CSS style invalidation on every idle animation frame
+    let prevTransform = '';
+    let prevClip = '';
+    let prevRadius = '';
+    let prevShadow = '';
+    let willChangeOn = false;
+
     function clearCoverTransform() {
-      targetCover.style.transform = '';
-      targetCover.style.clipPath = '';
-      targetCover.style.borderRadius = '';
-      targetCover.style.boxShadow = '';
-      targetCover.style.willChange = '';
+      if (prevTransform) {
+        targetCover.style.transform = '';
+        prevTransform = '';
+      }
+      if (prevClip) {
+        targetCover.style.clipPath = '';
+        prevClip = '';
+      }
+      if (prevRadius) {
+        targetCover.style.borderRadius = '';
+        prevRadius = '';
+      }
+      if (prevShadow) {
+        targetCover.style.boxShadow = '';
+        prevShadow = '';
+      }
+      if (willChangeOn) {
+        targetCover.style.willChange = '';
+        willChangeOn = false;
+      }
+    }
+
+    function cancelIdle() {
+      if (idleRaf) {
+        cancelAnimationFrame(idleRaf);
+        idleRaf = 0;
+      }
+      if (idleTimer) {
+        clearTimeout(idleTimer);
+        idleTimer = 0;
+      }
     }
 
     function resize() {
       if (state.disposed) return;
-      const w = stage.clientWidth, h = stage.clientHeight;
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
       if (!w || !h) return;
       coverW = targetCover.offsetWidth;
       coverH = targetCover.offsetHeight;
@@ -382,8 +456,9 @@
         const aspect = clamp(camera.aspect, 1.5, 2.35);
         if (!dims || Math.abs(aspect - dims.aspect) > 0.012) buildChassis(aspect);
         // Preserve the opening shot's horizontal field of view on a tall phone.
-        camera.fov = 360 / Math.PI * Math.atan(Math.tan(BASE_FOV * Math.PI / 360) * Math.max(1, aspect / camera.aspect));
-        const cap = Math.min(1, 1280 / Math.max(w, h));
+        camera.fov = (360 / Math.PI) * Math.atan(Math.tan((BASE_FOV * Math.PI) / 360) * Math.max(1, aspect / camera.aspect));
+        const maxDim = isSoftware ? 720 : 1280;
+        const cap = Math.min(1, maxDim / Math.max(w, h));
         renderer.setSize(Math.round(w * cap), Math.round(h * cap), false);
         camera.updateProjectionMatrix();
       }
@@ -391,7 +466,7 @@
     }
 
     function renderFrame() {
-      if (state.disposed || !dims || !lidPivot) return;
+      if (state.disposed || !dims || !lidPivot) return 0;
       const p = clamp(state.progress, 0, 1);
 
       if (p >= 0.988) {
@@ -400,12 +475,19 @@
           state.revealed = true;
           document.documentElement.classList.remove('is-laptop-pending');
         }
-        return;
+        return 0;
       }
 
-      if (!state.active) return;
+      if (!state.active) return 0;
 
-      const tNow = (performance.now() - startClock) * 0.001;
+      const now = performance.now();
+      const dt = Math.min(0.08, Math.max(0.001, (now - lastTickMs) * 0.001));
+      lastTickMs = now;
+      const damp = 1 - Math.exp(-dt * 12);
+      state.currHoverX += (state.hoverX - state.currHoverX) * damp;
+      state.currHoverY += (state.hoverY - state.currHoverY) * damp;
+
+      const tNow = (now - startClock) * 0.001;
 
       // Hinge opens ~54 deg -> 98 deg -> 90 deg perpendicular square
       let lidRx;
@@ -436,7 +518,7 @@
       const hoverFade = clamp(1 - (p - 0.24) / 0.36, 0, 1);
       const idleFade = clamp(1 - (p - 0.14) / 0.44, 0, 1);
 
-      // Gentle ambient diagonal float & tilt even when visitor does not move pointer
+      // Gentle ambient diagonal float & tilt
       const driftX = Math.sin(tNow * 0.68) * 0.095 * idleFade;
       const driftY = Math.cos(tNow * 0.92) * 0.056 * idleFade;
       const driftRotY = Math.sin(tNow * 0.58) * 0.105 * idleFade;
@@ -445,8 +527,8 @@
 
       root.position.set(driftX, driftY, 0);
       root.rotation.set(
-        driftRotX + state.hoverY * -0.045 * hoverFade,
-        driftRotY + state.hoverX * 0.14 * hoverFade,
+        driftRotX + state.currHoverY * -0.045 * hoverFade,
+        driftRotY + state.currHoverX * 0.14 * hoverFade,
         driftRotZ
       );
 
@@ -458,8 +540,8 @@
       let cy = startPos[1] + (midPos[1] - startPos[1]) * aimMid;
       let cz = startPos[2] + (midPos[2] - startPos[2]) * aimMid;
 
-      cx = cx + (endPos[0] - cx) * zoomT + state.hoverX * 0.28 * hoverFade;
-      cy = cy + (endPos[1] - cy) * zoomT + state.hoverY * 0.14 * hoverFade;
+      cx = cx + (endPos[0] - cx) * zoomT + state.currHoverX * 0.28 * hoverFade;
+      cy = cy + (endPos[1] - cy) * zoomT + state.currHoverY * 0.14 * hoverFade;
       cz = cz + (endPos[2] - cz) * zoomT;
 
       const targetStart = [0, BASE_H + dims.lidH * 0.44, -0.02];
@@ -475,13 +557,17 @@
       keyLight.position.x = 2.8 - p * 1.4;
 
       // Update world matrices synchronously BEFORE projecting corners so DOM matches WebGL 1:1
+      const glStart = performance.now();
       camera.updateMatrixWorld(true);
       root.updateMatrixWorld(true);
       renderer.render(scene, camera);
+      const glCost = performance.now() - glStart;
+      state.slowFrameMs = glCost;
 
       // One uniform scale keeps type and portrait in proportion. Initially crop to
       // the physical bezel; by the end, the visible stage maps 1:1 to the real page.
-      const sx = dims.scrW / stageW, sy = dims.scrH / stageH;
+      const sx = dims.scrW / stageW;
+      const sy = dims.scrH / stageH;
       const portrait = stageW < stageH;
       const initialScale = portrait ? Math.min(sx, dims.scrH / (contentHeight + 24)) : Math.max(sx, sy);
       const scale = initialScale + (Math.min(sx, sy) - initialScale) * zoomT;
@@ -498,45 +584,79 @@
       const m = solveScreenMatrix3d(coverW, coverH, quad);
       if (m) {
         const edgeFade = 1 - easeInOut(clamp((p - 0.62) / 0.35, 0, 1));
-        const insetX = (stageW - dims.scrW / scale) / 2, halfH = dims.scrH / (2 * scale);
+        const insetX = (stageW - dims.scrW / scale) / 2;
+        const halfH = dims.scrH / (2 * scale);
         const clips = [centerY - halfH, coverW - stageW + insetX, coverH - centerY - halfH, insetX];
-        targetCover.style.clipPath = clips.some(x => x > 0.1) ? `inset(${clips.map(x => `${Math.max(0, x).toFixed(2)}px`).join(' ')})` : '';
-        targetCover.style.willChange = 'transform';
-        targetCover.style.transform = m;
-        targetCover.style.borderRadius = edgeFade > 0.02 ? `${(14 * edgeFade).toFixed(1)}px` : '';
-        targetCover.style.boxShadow =
-          edgeFade > 0.02
-            ? `inset 0 0 0 1px rgba(255,255,255,${(0.16 * edgeFade).toFixed(3)}), 0 18px 46px rgba(6,10,22,${(0.45 * edgeFade).toFixed(3)})`
-            : '';
+        const nextClip = clips.some((x) => x > 0.1)
+          ? `inset(${clips.map((x) => `${Math.max(0, x).toFixed(2)}px`).join(' ')})`
+          : '';
+        const nextRadius = edgeFade > 0.02 ? `${(14 * edgeFade).toFixed(1)}px` : '';
+        const nextShadow = edgeFade > 0.02
+          ? `inset 0 0 0 1px rgba(255,255,255,${(0.16 * edgeFade).toFixed(3)}), 0 18px 46px rgba(6,10,22,${(0.45 * edgeFade).toFixed(3)})`
+          : '';
+
+        if (!willChangeOn) {
+          targetCover.style.willChange = 'transform';
+          willChangeOn = true;
+        }
+        if (nextClip !== prevClip) {
+          targetCover.style.clipPath = nextClip;
+          prevClip = nextClip;
+        }
+        if (m !== prevTransform) {
+          targetCover.style.transform = m;
+          prevTransform = m;
+        }
+        if (nextRadius !== prevRadius) {
+          targetCover.style.borderRadius = nextRadius;
+          prevRadius = nextRadius;
+        }
+        if (nextShadow !== prevShadow) {
+          targetCover.style.boxShadow = nextShadow;
+          prevShadow = nextShadow;
+        }
       }
 
       if (!state.revealed) {
         state.revealed = true;
         document.documentElement.classList.remove('is-laptop-pending');
       }
+      return glCost;
     }
 
+    let lastLoopMs = 0;
     function loopIdle() {
       idleRaf = 0;
+      idleTimer = 0;
       if (state.disposed || !state.active || document.hidden || state.progress >= 0.988) return;
-      renderFrame();
-      // After the idle sway fades, draw only when scrolling changes the shot.
-      if (state.progress < 0.60) idleRaf = requestAnimationFrame(loopIdle);
-    }
+      const now = performance.now();
+      const elapsed = lastLoopMs ? now - lastLoopMs : 16;
+      lastLoopMs = now;
+      const cost = renderFrame();
+      if (state.progress >= 0.60) return;
 
-    function ensureIdleLoop() {
-      if (!idleRaf && !state.disposed && state.active && !document.hidden && state.progress < 0.988) {
+      // Full native rAF speed on hardware GPUs; adaptive breather on software rasterizers
+      // when end-to-end frame turnaround indicates CPU contention.
+      if (isSoftware && (cost > 18 || elapsed > 36)) {
+        idleTimer = setTimeout(() => {
+          idleTimer = 0;
+          if (!state.disposed && state.active && !document.hidden && state.progress < 0.60) {
+            idleRaf = requestAnimationFrame(loopIdle);
+          }
+        }, 160);
+      } else {
         idleRaf = requestAnimationFrame(loopIdle);
       }
     }
 
+    function ensureIdleLoop() {
+      if (idleRaf || idleTimer || state.disposed || !state.active || document.hidden || state.progress >= 0.60) return;
+      idleRaf = requestAnimationFrame(loopIdle);
+    }
+
     const onVisibilityChange = () => {
-      if (document.hidden) {
-        cancelAnimationFrame(idleRaf);
-        idleRaf = 0;
-      } else {
-        ensureIdleLoop();
-      }
+      if (document.hidden) cancelIdle();
+      else ensureIdleLoop();
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
 
@@ -551,26 +671,54 @@
       if (!r.width || !r.height) return;
       state.hoverX = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
       state.hoverY = clamp(-(((e.clientY - r.top) / r.height) * 2 - 1), -1, 1);
+      if (state.progress < 0.60) {
+        if (!idleRaf && !hoverRaf) {
+          hoverRaf = requestAnimationFrame(() => {
+            hoverRaf = 0;
+            ensureIdleLoop();
+          });
+        }
+      } else if (!hoverRaf) {
+        hoverRaf = requestAnimationFrame(() => {
+          hoverRaf = 0;
+          renderFrame();
+        });
+      }
     };
 
     const onPointerLeave = () => {
       state.hoverX = 0;
       state.hoverY = 0;
+      if (state.progress >= 0.60 && !hoverRaf) {
+        hoverRaf = requestAnimationFrame(() => {
+          hoverRaf = 0;
+          renderFrame();
+        });
+      }
     };
 
-    portalEl.addEventListener('pointermove', onPointerMove);
-    portalEl.addEventListener('pointerleave', onPointerLeave);
+    portalEl.addEventListener('pointermove', onPointerMove, { passive: true });
+    portalEl.addEventListener('pointerleave', onPointerLeave, { passive: true });
+
+    // Synchronous initial paint locks the hero screen into the 3D bezel right away
     resize();
-    ensureIdleLoop();
+
+    // Start ambient sway after initial paint; wait briefly on software GL so TTI settles
+    idleTimer = setTimeout(() => {
+      idleTimer = 0;
+      ensureIdleLoop();
+    }, isSoftware ? 450 : 120);
 
     return {
       setProgress(p) {
         state.progress = p;
-        if (p < 0.988) {
-          ensureIdleLoop();
-        } else {
-          renderFrame();
+        // Cancel passive delay timer on user scroll and lock 1:1 with the current frame
+        if (idleTimer) {
+          clearTimeout(idleTimer);
+          idleTimer = 0;
         }
+        renderFrame();
+        if (p < 0.60) ensureIdleLoop();
       },
       setActive(on) {
         if (state.active === Boolean(on)) return;
@@ -579,13 +727,16 @@
           renderFrame();
           ensureIdleLoop();
         } else {
-          cancelAnimationFrame(idleRaf);
-          idleRaf = 0;
+          cancelIdle();
         }
       },
       dispose() {
         state.disposed = true;
-        cancelAnimationFrame(idleRaf);
+        cancelIdle();
+        if (hoverRaf) {
+          cancelAnimationFrame(hoverRaf);
+          hoverRaf = 0;
+        }
         document.documentElement.classList.remove('is-laptop-pending');
         clearCoverTransform();
         document.removeEventListener('visibilitychange', onVisibilityChange);
@@ -598,4 +749,18 @@
       },
     };
   };
+
+  // Early boot during `defer` load before GSAP/ScrollTrigger settles
+  try {
+    const gate = document.querySelector('.laptop-gate');
+    const cover = document.querySelector('.cover');
+    const motionPref = localStorage.getItem('portfolio-motion');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const atTop = (!location.hash || location.hash === '#top') && window.scrollY <= 40;
+    let routeReturning = false;
+    try { routeReturning = Boolean(sessionStorage.getItem('kl-route-transition')); } catch {}
+    if (gate && cover && !reduced && motionPref !== 'off' && atTop && !routeReturning) {
+      window.__bootLaptopIntro = window.createLaptopIntro(gate, cover);
+    }
+  } catch { /* motion.js initializes normally */ }
 })();

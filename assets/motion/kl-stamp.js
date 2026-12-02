@@ -1,95 +1,9 @@
 // Precision 3D Notebook Sculptural Workbench powered by vendored KLThree.
-// Keeps `window.KLStampFactory` intact for laptop-stage.js while rendering three
+// Uses shared window.KLStampFactory (assets/motion/kl-crest.js) while rendering three
 // distinct CNC/architectural 3D instruments for Notebook (`Study`, `Build`, `Practice`)
 // with smooth idle harmonic motion, scroll-exploded depth, and drag-turret hand-offs.
 (() => {
-  const K_POINTS = [
-    [9, 12], [15, 12], [15, 22], [23, 12], [31, 12],
-    [20.3, 25], [28, 36], [20, 36], [15, 28], [15, 36], [9, 36],
-  ];
-  const L_POINTS = [
-    [30, 12], [36, 12], [36, 30], [42, 30], [42, 36], [30, 36],
-  ];
-
-  function toShape(T, pts, offsetX, scale = 0.088) {
-    const cx = 25.5;
-    const cy = 24;
-    const shape = new T.Shape();
-    pts.forEach(([x, y], i) => {
-      const px = (x + offsetX - cx) * scale;
-      const py = (cy - y) * scale;
-      if (i === 0) shape.moveTo(px, py);
-      else shape.lineTo(px, py);
-    });
-    shape.closePath();
-    return shape;
-  }
-
-  function createStampGroup(T, options = {}) {
-    const depth = options.depth ?? 0.44;
-    const bevelThickness = options.bevelThickness ?? 0.075;
-    const bevelSize = options.bevelSize ?? 0.05;
-    const scale = options.scale ?? 0.088;
-
-    const faceMat = new T.MeshStandardMaterial({
-      color: 0xfacc15,
-      roughness: 0.28,
-      metalness: 0.14,
-    });
-    const edgeMat = new T.MeshStandardMaterial({
-      color: 0x244fe4,
-      roughness: 0.22,
-      metalness: 0.26,
-    });
-
-    const extrudeOpts = {
-      depth,
-      bevelEnabled: true,
-      bevelThickness,
-      bevelSize,
-      bevelSegments: 2,
-      curveSegments: 6,
-    };
-
-    const kGeo = new T.ExtrudeGeometry(toShape(T, K_POINTS, -0.75, scale), extrudeOpts);
-    const lGeo = new T.ExtrudeGeometry(toShape(T, L_POINTS, 0.95, scale), extrudeOpts);
-    const halfZ = (depth + bevelThickness * 2) * 0.5 - bevelThickness;
-    kGeo.translate(0, 0, -halfZ);
-    lGeo.translate(0, 0, -halfZ);
-
-    const kMesh = new T.Mesh(kGeo, [faceMat, edgeMat]);
-    const lMesh = new T.Mesh(lGeo, [faceMat, edgeMat]);
-
-    const group = new T.Group();
-    group.add(kMesh, lMesh);
-    return {
-      group,
-      faceMat,
-      edgeMat,
-      dispose() {
-        kGeo.dispose();
-        lGeo.dispose();
-        faceMat.dispose();
-        edgeMat.dispose();
-      },
-    };
-  }
-
-  function makeContactShadowTexture(T) {
-    const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 128;
-    const g = c.getContext('2d');
-    const grad = g.createRadialGradient(128, 64, 12, 128, 64, 118);
-    grad.addColorStop(0, 'rgba(18, 26, 54, 0.28)');
-    grad.addColorStop(0.55, 'rgba(18, 26, 54, 0.11)');
-    grad.addColorStop(1, 'rgba(18, 26, 54, 0)');
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 256, 128);
-    return new T.CanvasTexture(c);
-  }
-
-  window.KLStampFactory = { createStampGroup, makeContactShadowTexture };
+  const { createStampGroup, makeContactShadowTexture } = window.KLStampFactory || {};
 
   // Procedural geometry helpers strictly using KLThree Shape + ExtrudeGeometry
   function makeRingGeometry(T, rOuter, rInner, depth, bevel = 0.012, segs = 24) {
@@ -562,6 +476,8 @@
     const startClock = performance.now();
     const mouse = matchMedia('(hover: hover) and (pointer: fine)');
 
+    let initialized = false;
+    let prewarmTimer = 0;
     let renderer = null;
     let scene = null;
     let camera = null;
@@ -571,80 +487,103 @@
     let mats = null;
     let shadowMesh = null;
     let shadowTex = null;
+    let disposed = false;
     const disposables = [];
 
-    if (T && canvas) {
-      try {
-        renderer = new T.WebGLRenderer({
-          canvas,
-          alpha: true,
-          antialias: true,
-          preserveDrawingBuffer: false,
-          powerPreference: 'high-performance',
-        });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
-        renderer.outputColorSpace = T.SRGBColorSpace;
-        renderer.toneMapping = T.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.12;
-
-        scene = new T.Scene();
-        camera = new T.PerspectiveCamera(37, 1, 0.1, 30);
-        camera.position.set(0, 0.08, 5.15);
-        camera.lookAt(0, -0.02, 0);
-
-        const hemi = new T.HemisphereLight(0xfffaf0, 0x243b7a, 1.5);
-        keyLight = new T.DirectionalLight(0xfffdf8, 2.35);
-        keyLight.position.set(3.2, 4.6, 5.2);
-        const rim = new T.DirectionalLight(0x88b0ff, 1.55);
-        rim.position.set(-4.2, 2.0, -2.8);
-        const fill = new T.DirectionalLight(0xffffff, 0.65);
-        fill.position.set(0, -2.4, 3.2);
-        scene.add(hemi, keyLight, rim, fill);
-
-        turret = new T.Group();
-        turret.position.set(0, 0.06, 0);
-        scene.add(turret);
-
-        mats = buildSharedMaterials(T);
-        Object.values(mats).forEach((m) => disposables.push(m));
-
-        const modelBuilders = [buildStudyAstrolabe, buildComputeStack, buildAlgorithmGraph];
-        models = [null, null, null];
-        function getModel(idx) {
-          if (!models[idx] && modelBuilders[idx] && T && mats && turret) {
-            const built = modelBuilders[idx](T, mats, disposables);
-            built.group.visible = idx === currentIdx;
-            built.group.scale.setScalar(idx === currentIdx ? 1 : 0.001);
-            turret.add(built.group);
-            models[idx] = built;
-          }
-          return models[idx];
-        }
-        getModel(0);
-        stage._ensureModel = getModel;
-
-        shadowTex = makeContactShadowTexture(T);
-        const shadowGeo = new T.PlaneGeometry(4.4, 1.9);
-        const shadowMat = new T.MeshBasicMaterial({
-          map: shadowTex,
-          transparent: true,
-          depthWrite: false,
-        });
-        shadowMesh = new T.Mesh(shadowGeo, shadowMat);
-        shadowMesh.rotation.x = -Math.PI / 2;
-        shadowMesh.position.set(0, -1.66, 0);
-        scene.add(shadowMesh);
-        disposables.push(shadowGeo, shadowMat);
-
-        stage.dataset.stampMode = 'webgl';
-      } catch {
-        renderer?.dispose?.();
-        renderer = null;
-      }
+    function schedulePrewarm() {
+      if (prewarmTimer || disposed) return;
+      prewarmTimer = setTimeout(() => {
+        prewarmTimer = 0;
+        if (disposed || !renderer || !scene || !camera) return;
+        const doWarm = () => {
+          if (disposed || !renderer || !scene || !camera) return;
+          stage._ensureModel?.(1);
+          stage._ensureModel?.(2);
+          renderer.compile?.(scene, camera);
+          renderOnce();
+        };
+        if ('requestIdleCallback' in window) requestIdleCallback(doWarm, { timeout: 900 });
+        else doWarm();
+      }, 180);
     }
 
-    if (!renderer) {
-      stage.dataset.stampMode = 'fallback';
+    function ensureWebGL() {
+      if (initialized || disposed) return;
+      initialized = true;
+      if (T && canvas) {
+        try {
+          renderer = new T.WebGLRenderer({
+            canvas,
+            alpha: true,
+            antialias: true,
+            preserveDrawingBuffer: false,
+            powerPreference: 'high-performance',
+          });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
+          renderer.outputColorSpace = T.SRGBColorSpace;
+          renderer.toneMapping = 0;
+
+          scene = new T.Scene();
+          camera = new T.PerspectiveCamera(37, 1, 0.1, 30);
+          camera.position.set(0, 0.08, 5.15);
+          camera.lookAt(0, -0.02, 0);
+
+          const hemi = new T.HemisphereLight(0xfffaf0, 0x243b7a, 1.5);
+          keyLight = new T.DirectionalLight(0xfffdf8, 2.35);
+          keyLight.position.set(3.2, 4.6, 5.2);
+          const rim = new T.DirectionalLight(0x88b0ff, 1.55);
+          rim.position.set(-4.2, 2.0, -2.8);
+          const fill = new T.DirectionalLight(0xffffff, 0.65);
+          fill.position.set(0, -2.4, 3.2);
+          scene.add(hemi, keyLight, rim, fill);
+
+          turret = new T.Group();
+          turret.position.set(0, 0.06, 0);
+          scene.add(turret);
+
+          mats = buildSharedMaterials(T);
+          Object.values(mats).forEach((m) => disposables.push(m));
+
+          const modelBuilders = [buildStudyAstrolabe, buildComputeStack, buildAlgorithmGraph];
+          models = [null, null, null];
+          function getModel(idx) {
+            if (!models[idx] && modelBuilders[idx] && T && mats && turret) {
+              const built = modelBuilders[idx](T, mats, disposables);
+              built.group.visible = idx === currentIdx;
+              built.group.scale.setScalar(idx === currentIdx ? 1 : 0.001);
+              turret.add(built.group);
+              models[idx] = built;
+            }
+            return models[idx];
+          }
+          getModel(currentIdx);
+          stage._ensureModel = getModel;
+
+          shadowTex = makeContactShadowTexture(T);
+          const shadowGeo = new T.PlaneGeometry(4.4, 1.9);
+          const shadowMat = new T.MeshBasicMaterial({
+            map: shadowTex,
+            transparent: true,
+            depthWrite: false,
+          });
+          shadowMesh = new T.Mesh(shadowGeo, shadowMat);
+          shadowMesh.rotation.x = -Math.PI / 2;
+          shadowMesh.position.set(0, -1.66, 0);
+          scene.add(shadowMesh);
+          disposables.push(shadowGeo, shadowMat);
+
+          stage.dataset.stampMode = 'webgl';
+          resize();
+          schedulePrewarm();
+        } catch {
+          renderer?.dispose?.();
+          renderer = null;
+        }
+      }
+
+      if (!renderer) {
+        stage.dataset.stampMode = 'fallback';
+      }
     }
 
     function applyFallbackPose() {
@@ -853,6 +792,7 @@
 
     stage.addEventListener('pointerdown', (e) => {
       if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      ensureWebGL();
       settleTween?.kill();
       settleTween = null;
       dragState.active = true;
@@ -953,9 +893,19 @@
       }
     });
 
+    const nearObserver = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      if (window.scrollY < 10 && entry.boundingClientRect.top >= window.innerHeight - 20) return;
+      nearObserver.disconnect();
+      ensureWebGL();
+      requestRender(true);
+    }, { rootMargin: '140px 0px' });
+    nearObserver.observe(stage);
+
     const visObserver = new IntersectionObserver(([entry]) => {
       visible = Boolean(entry?.isIntersecting);
       if (visible) {
+        ensureWebGL();
         resize();
         requestRender(true);
       } else if (raf) {
@@ -967,7 +917,7 @@
 
     let resizeRaf = 0;
     const resizeObserver = new ResizeObserver(() => {
-      if (resizeRaf) return;
+      if (!initialized || resizeRaf) return;
       resizeRaf = requestAnimationFrame(() => {
         resizeRaf = 0;
         resize();
@@ -978,34 +928,26 @@
       if (document.hidden && raf) {
         cancelAnimationFrame(raf);
         raf = 0;
-      } else if (!document.hidden && visible) {
+      } else if (!document.hidden && visible && initialized) {
         requestRender(true);
       }
     }
     document.addEventListener('visibilitychange', onVisChange);
 
-    resize();
-    const prewarmTimer = setTimeout(() => {
-      if (renderer && scene && camera) {
-        stage._ensureModel?.(1);
-        stage._ensureModel?.(2);
-        renderer.compile?.(scene, camera);
-        renderOnce();
-      }
-    }, 2400);
-
     return {
       select(idx, animate = true) {
+        ensureWebGL();
         setPosition(idx, { animate: animate && motionEnabled, notify: false });
       },
       setFocusTier(tier) {
         const next = tier === null || tier === undefined ? null : Math.max(0, Math.min(3, Number(tier)));
         if (state.focusTier === next) return;
         state.focusTier = Number.isFinite(next) ? next : null;
-        requestRender(true);
+        if (initialized) requestRender(true);
       },
       scrub(progress) {
         if (!motionEnabled || dragState.active) return;
+        ensureWebGL();
         const p = Math.max(0, Math.min(1, progress));
         state.scrollSpin = (p - 0.5) * 0.45;
         state.scrollPitch = Math.sin(p * Math.PI) * 0.12;
@@ -1033,11 +975,13 @@
           });
           applyPoseFromProgress(currentIdx);
         }
-        requestRender(true);
+        if (initialized) requestRender(true);
       },
       destroy() {
-        clearTimeout(prewarmTimer);
+        disposed = true;
+        if (prewarmTimer) clearTimeout(prewarmTimer);
         if (raf) cancelAnimationFrame(raf);
+        nearObserver.disconnect();
         settleTween?.kill();
         morphTween?.kill();
         visObserver.disconnect();
