@@ -184,6 +184,7 @@ html[data-motion=off] .index-close:hover .index-close-cross{transform:none}
   position:relative;
   display:grid;
   grid-template-columns:minmax(0,1fr);
+  min-height:100svh;
   background:#111520;
 }
 .cover-portal > .laptop-gate{
@@ -196,6 +197,7 @@ html[data-motion=off] .index-close:hover .index-close-cross{transform:none}
 }
 .cover-portal:not(.has-laptop) > :is(.laptop-gate,.laptop-hud){display:none}
 .cover-portal.has-laptop{overflow:clip}
+html.is-laptop-pending .cover-portal > .cover{min-height:100svh}
 .cover-portal > .cover{
   grid-area:1/1;
   z-index:3;

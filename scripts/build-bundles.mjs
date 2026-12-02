@@ -320,7 +320,7 @@ function writeRel(rel, content) {
   return content.length;
 }
 
-const V = 'v15';
+const V = 'v16';
 
 // 1. Main site CSS bundle (replaces 5 render-blocking stylesheets)
 const siteCss = minifyCss([
@@ -357,6 +357,8 @@ function buildJsBundle(entries, outRel) {
 }
 
 const bootJsSize = buildJsBundle([
+  { rel: 'assets/vendor/three-kl.min.js', alreadyMin: true },
+  { rel: 'assets/motion/kl-crest.js', alreadyMin: false },
   { rel: 'assets/motion/laptop-stage.js', alreadyMin: false },
 ], `assets/site-boot.${V}.min.js`);
 
@@ -376,7 +378,6 @@ const interactiveJsSize = buildJsBundle([
 ], `assets/site-interactive.${V}.min.js`);
 
 const belowJsSize = buildJsBundle([
-  { rel: 'assets/vendor/three-kl.min.js', alreadyMin: true },
   { rel: 'assets/vendor/Draggable.min.js', alreadyMin: true },
   { rel: 'assets/motion/terrain.js', alreadyMin: false },
   { rel: 'assets/motion/kl-stamp.js', alreadyMin: false },
