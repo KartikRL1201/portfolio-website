@@ -2,7 +2,7 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const cover = $('.cover'), toggle = $('.motion-switch');
-  const terrain = window.createTerrain?.();
+  let terrain = window.createTerrain?.() || null;
   if (!window.gsap || !window.ScrollTrigger) return;
   gsap.registerPlugin(ScrollTrigger);
   const system = matchMedia('(prefers-reduced-motion: reduce)');
@@ -568,12 +568,12 @@
 
   function start() {
     const controller = new AbortController(), signal = controller.signal, disposers = [];
-    disposers.push(smoothScroll(signal));
-    attachPointerSuite(signal, disposers);
+    const immediateFull = window.scrollY > 40 || (location.hash && location.hash !== '#top');
 
-    const ctx = gsap.context(() => {
-      attachEditorialTypography(disposers);
+    let ctx = null;
+    const runInCtx = (fn) => (ctx ? ctx.add(fn) : fn());
 
+    ctx = gsap.context(() => {
       const portal = $('.cover-portal');
       const gate = $('.laptop-gate');
       const hud = $('.laptop-hud', portal || document);
@@ -583,7 +583,9 @@
 
       if (portal && gate && cover && !system.matches) {
         portal.classList.add('has-laptop');
-        const laptopIntro = window.createLaptopIntro?.(gate, cover);
+        const laptopIntro = window.__bootLaptopIntro || window.createLaptopIntro?.(gate, cover);
+        const hadBoot = Boolean(window.__bootLaptopIntro);
+        window.__bootLaptopIntro = null;
         if (!laptopIntro) {
           portal.classList.remove('has-laptop');
           document.documentElement.classList.remove('is-laptop-pending');
@@ -651,6 +653,7 @@
           }, { signal, once: true });
           disposers.push(disposeLaptop);
         }
+        if (hadBoot) introduced = true;
       } else {
         document.documentElement.classList.remove('is-laptop-pending');
       }
@@ -674,287 +677,278 @@
       if (!introduced && (!location.hash || location.hash === '#top') && scrollY < cover.offsetHeight) {
         const intro = gsap.timeline({ defaults: { ease: 'power3.out' } });
         intro.from('.name-ink', { yPercent: 105, rotation: 2, transformOrigin: 'left bottom', duration: .68, stagger: .08 }, 0)
-          .from('.cover-intro', { y: 16, opacity: 0, duration: .56 }, .14)
-          .from('.cover-actions', { y: 14, opacity: 0, duration: .5 }, .22)
-          .from(register, { rotation: -45, opacity: .15, duration: .88 }, .04)
-          .from('.orbit-lean', { scale: .82, rotation: -7, duration: .85 }, 0)
-          .from('.photo-lean', { y: 24, opacity: 0, duration: .76 }, .06)
-          .from('.location', { rotation: -11, y: 10, opacity: 0, duration: .48 }, .38)
+          .from('.cover-intro', { y: 14, duration: .52 }, .12)
+          .from('.cover-actions', { y: 12, duration: .48 }, .18)
+          .from(register, { rotation: -45, opacity: .35, duration: .88 }, .04)
+          .from('.orbit-lean', { scale: .88, rotation: -6, duration: .85 }, 0)
+          .from('.photo-lean', { y: 20, scale: .97, duration: .72 }, .04)
+          .from('.location', { rotation: -11, y: 10, duration: .48 }, .32)
           .fromTo(orbit, { arrival: -.82 }, { arrival: 0, duration: 1.25, ease: 'power2.out', onUpdate: plotOrbit }, 0);
       } else {
         plotOrbit();
       }
       introduced = true;
 
-      const cueLine = $('.cover-cue-line');
-      const dialTick = $('.portrait-register circle:first-child');
-      const dialArcs = $('.portrait-register circle + circle');
-      const nbAnchor = $('.notebook-band');
-      const cueLoop = cueLine
-        ? gsap.fromTo(cueLine, { yPercent: -100 }, { yPercent: 200, duration: 1.6, ease: 'power2.inOut', repeat: -1, paused: true })
-        : null;
-      const dialLoop = dialTick
-        ? gsap.to(dialTick, { rotation: 360, svgOrigin: '305 298', duration: 24, ease: 'none', repeat: -1, paused: true })
-        : null;
-      const arcLoop = dialArcs
-        ? gsap.to(dialArcs, { rotation: -360, svgOrigin: '305 298', duration: 38, ease: 'none', repeat: -1, paused: true })
-        : null;
-      if (cueLoop || dialLoop || arcLoop) {
-        const heroEndY = () => {
-          if (portalTrigger) return portalTrigger.end + (cover?.offsetHeight || window.innerHeight);
-          return nbAnchor ? nbAnchor.getBoundingClientRect().top + window.scrollY : (cover?.offsetHeight || window.innerHeight);
-        };
-        const syncHeroLoops = (active) => {
-          if (active) { cueLoop?.play(); dialLoop?.play(); arcLoop?.play(); }
-          else { cueLoop?.pause(); dialLoop?.pause(); arcLoop?.pause(); }
-        };
-        const heroLoopSt = ScrollTrigger.create({
-          start: -1,
-          end: heroEndY,
-          invalidateOnRefresh: true,
-          onToggle: (self) => syncHeroLoops(self.isActive),
-          onRefresh: (self) => syncHeroLoops(self.isActive || window.scrollY <= heroEndY()),
+      const setupPointerAndType = () => {
+        if (signal.aborted) return;
+        runInCtx(() => {
+          disposers.push(smoothScroll(signal));
+          attachPointerSuite(signal, disposers);
+          attachEditorialTypography(disposers);
+          if (mouse.matches) {
+            attachCursorDot(signal, disposers);
+            function lean(hit, bindings) {
+              const moves = bindings.map(([el, x, y]) => [gsap.quickTo(el, 'x', { duration: .45, ease: 'power3.out' }), gsap.quickTo(el, 'y', { duration: .45, ease: 'power3.out' }), x, y]);
+              function set(x, y) { moves.forEach(([mx, my, sx, sy]) => { mx(x * sx); my(y * sy); }); }
+              hit.addEventListener('pointermove', (e) => {
+                if (e.pointerType !== 'mouse') return;
+                const r = hit.getBoundingClientRect();
+                set(clamp(-1, 1, 2 * (e.clientX - r.left) / r.width - 1), clamp(-1, 1, 2 * (e.clientY - r.top) / r.height - 1));
+              }, { signal });
+              hit.addEventListener('pointerleave', () => set(0, 0), { signal });
+            }
+            lean(cover, [[$('.orbit-lean'), -18, -10], [$('.photo-lean'), 8, 5]]);
+          }
+          if (mouse.matches && cover) {
+            const setMx = gsap.quickTo(cover, '--mx', { duration: .35, ease: 'power3.out', unit: '%' });
+            const setMy = gsap.quickTo(cover, '--my', { duration: .35, ease: 'power3.out', unit: '%' });
+            cover.addEventListener('pointermove', (e) => {
+              if (e.pointerType !== 'mouse') return;
+              const r = cover.getBoundingClientRect();
+              setMx(clamp(0, 100, ((e.clientX - r.left) / r.width) * 100));
+              setMy(clamp(0, 100, ((e.clientY - r.top) / r.height) * 100));
+            }, { signal });
+          }
         });
-        syncHeroLoops(heroLoopSt.isActive || window.scrollY <= heroEndY());
-      }
+      };
 
-      // Dynamic blueprint spotlight on Cover hover (`--mx`, `--my`).
-      if (mouse.matches && cover) {
-        const setMx = gsap.quickTo(cover, '--mx', { duration: .35, ease: 'power3.out', unit: '%' });
-        const setMy = gsap.quickTo(cover, '--my', { duration: .35, ease: 'power3.out', unit: '%' });
-        cover.addEventListener('pointermove', (e) => {
-          if (e.pointerType !== 'mouse') return;
-          const r = cover.getBoundingClientRect();
-          setMx(clamp(0, 100, ((e.clientX - r.left) / r.width) * 100));
-          setMy(clamp(0, 100, ((e.clientY - r.top) / r.height) * 100));
-        }, { signal });
-      }
+      const setupScrollScenes = () => {
+        if (signal.aborted) return;
+        runInCtx(() => {
+          const cueLine = $('.cover-cue-line');
+          const dialTick = $('.portrait-register circle:first-child');
+          const dialArcs = $('.portrait-register circle + circle');
+          const nbAnchor = $('.notebook-band');
+          const cueLoop = cueLine
+            ? gsap.fromTo(cueLine, { yPercent: -100 }, { yPercent: 200, duration: 1.6, ease: 'power2.inOut', repeat: -1, paused: true })
+            : null;
+          const dialLoop = dialTick
+            ? gsap.to(dialTick, { rotation: 360, svgOrigin: '305 298', duration: 24, ease: 'none', repeat: -1, paused: true })
+            : null;
+          const arcLoop = dialArcs
+            ? gsap.to(dialArcs, { rotation: -360, svgOrigin: '305 298', duration: 38, ease: 'none', repeat: -1, paused: true })
+            : null;
+          if (cueLoop || dialLoop || arcLoop) {
+            const heroEndY = () => {
+              if (portalTrigger) return portalTrigger.end + (cover?.offsetHeight || window.innerHeight);
+              return nbAnchor ? nbAnchor.getBoundingClientRect().top + window.scrollY : (cover?.offsetHeight || window.innerHeight);
+            };
+            const syncHeroLoops = (on) => {
+              if (on) { cueLoop?.play(); dialLoop?.play(); arcLoop?.play(); }
+              else { cueLoop?.pause(); dialLoop?.pause(); arcLoop?.pause(); }
+            };
+            const heroLoopSt = ScrollTrigger.create({
+              start: -1,
+              end: heroEndY,
+              invalidateOnRefresh: true,
+              onToggle: (self) => syncHeroLoops(self.isActive),
+              onRefresh: (self) => syncHeroLoops(self.isActive || window.scrollY <= heroEndY()),
+            });
+            syncHeroLoops(heroLoopSt.isActive || window.scrollY <= heroEndY());
+          }
 
-      // Cover GPU-only exit parallax (`orbit-depth`, `photo-depth`, `cover-copy`, subtle orbit sweep).
-      const nbSec = $('.notebook-band');
-      const heroScroll = gsap.timeline({
-        defaults: { ease: 'none' },
-        scrollTrigger: {
-          trigger: nbSec || cover,
-          start: nbSec ? 'top bottom' : 'top top',
-          end: nbSec ? 'top top' : 'bottom top',
-          scrub: true,
-        },
-      });
-      heroScroll
-        .to('.cover-copy', { yPercent: -10, opacity: .68 }, 0)
-        .to('.orbit-depth', { yPercent: 20, rotation: 6 }, 0)
-        .to('.photo-depth', { yPercent: 9 }, 0)
-        .to(orbit, { travel: .26, onUpdate: plotOrbit }, 0);
-
-      // Top reading progress rule (`scrollProgress`).
-      const rule = $('.scroll-progress');
-      if (rule) {
-        gsap.fromTo(rule, { scaleX: 0 }, {
-          scaleX: 1,
-          ease: 'none',
-          scrollTrigger: { start: 0, end: 'max', scrub: true },
-        });
-      }
-
-      // Sticky architectural Notebook track (`pinnedScene` + 1:1 3D KL orbit).
-      const mast = $('.mast');
-      notebookTrigger?.kill();
-      notebookTrigger = null;
-      const nbTrack = $('.notebook-track');
-      if (nbTrack && desktopPinQuery.matches) {
-        notebookTrigger = ScrollTrigger.create({
-          trigger: nbTrack,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: true,
-          onUpdate: (self) => {
-            window.PortfolioStamp?.scrub?.(self.progress);
-            const milestone = self.progress < .34 ? 0 : self.progress < .68 ? 1 : 2;
-            window.PortfolioNotebookSelect?.(milestone);
-          },
-        });
-      }
-
-      // Asymmetric 3D Parallax Exhibition Dioramas (zero scroll-halting pins, pure Lenis flow).
-      const curtain = $('.work-curtain');
-      const workEntries = $$('.work-entry');
-
-      if (curtain && workEntries.length) {
-        workEntries.forEach((entry, idx) => {
-          const plate = $('.plate', entry);
-          const body = $('.work-entry-body', entry);
-          const bgNum = $('.work-bg-num', entry);
-          const arts = $$('[data-parallax-art]', entry);
-
-          ScrollTrigger.create({
-            trigger: entry,
-            start: 'top 64%',
-            end: 'bottom 36%',
-            onToggle: (self) => {
-              if (self.isActive) window.PortfolioWorkSelect?.(idx);
-            },
-          });
-
-          if (!desktopWorkQuery.matches) return;
-
-          const startRotY = idx % 2 === 1 ? -10 : 10;
-          const endRotY = idx % 2 === 1 ? 8 : -8;
-          const scrubTl = gsap.timeline({
+          const nbSec = $('.notebook-band');
+          const heroScroll = gsap.timeline({
             defaults: { ease: 'none' },
             scrollTrigger: {
-              trigger: entry,
-              start: 'top 98%',
-              end: 'bottom 2%',
+              trigger: nbSec || cover,
+              start: nbSec ? 'top bottom' : 'top top',
+              end: nbSec ? 'top top' : 'bottom top',
               scrub: true,
             },
           });
+          heroScroll
+            .to('.cover-copy', { yPercent: -10, opacity: .68 }, 0)
+            .to('.orbit-depth', { yPercent: 20, rotation: 6 }, 0)
+            .to('.photo-depth', { yPercent: 9 }, 0)
+            .to(orbit, { travel: .26, onUpdate: plotOrbit }, 0);
 
-          if (plate) {
-            gsap.set(plate, { transformPerspective: 1300 });
-            scrubTl
-              .fromTo(
-                plate,
-                { rotationY: startRotY, rotationX: 6, y: 26, scale: 0.92, opacity: 0.56 },
-                { rotationY: 0, rotationX: 0, y: 0, scale: 1, opacity: 1, duration: 0.5 },
-                0
-              )
-              .to(
-                plate,
-                { rotationY: endRotY, rotationX: -5, y: -24, scale: 0.94, opacity: 0.72, duration: 0.5 },
-                0.5
-              );
+          const rule = $('.scroll-progress');
+          if (rule) {
+            gsap.fromTo(rule, { scaleX: 0 }, {
+              scaleX: 1,
+              ease: 'none',
+              scrollTrigger: { start: 0, end: 'max', scrub: true },
+            });
           }
 
-          if (body) {
-            scrubTl.fromTo(body, { y: -22, opacity: 0.6 }, { y: 22, opacity: 1, duration: 1 }, 0);
-          }
-
-          if (bgNum) {
-            scrubTl.fromTo(bgNum, { y: 58 }, { y: -58, duration: 1 }, 0);
-          }
-
-          if (arts.length) {
-            scrubTl.fromTo(arts, { yPercent: -5, scale: 1.07 }, { yPercent: 5, scale: 1.07, duration: 1 }, 0);
-          }
-        });
-
-        disposers.push(() => {
-          $$('.work-entry .plate, .work-entry .work-entry-body, .work-entry .work-bg-num, .work-entry [data-parallax-art]').forEach((el) => {
-            gsap.set(el, { clearProps: 'transform,transformPerspective,rotationY,rotationX,y,yPercent,scale,opacity' });
-          });
-        });
-      }
-
-      // Smart floating header theme (`navTheme`), accounting cleanly for .cover-portal pin spacer.
-      if (mast) {
-        const line = () => mast.offsetHeight + 18;
-        $$('[data-nav-theme]').forEach((sec) => {
-          if (sec === mast || sec.classList.contains('site-footer')) return;
-          if (sec.classList.contains('cover-portal')) {
-            ScrollTrigger.create({
-              start: 0,
-              end: () => Math.max(200, (portalTrigger?.end ?? 0) + (cover?.offsetHeight || window.innerHeight) - line()),
-              invalidateOnRefresh: true,
-              onToggle: (self) => {
-                if (self.isActive) mast.setAttribute('data-nav-theme', sec.dataset.navTheme);
+          const mast = $('.mast');
+          notebookTrigger?.kill();
+          notebookTrigger = null;
+          const nbTrack = $('.notebook-track');
+          if (nbTrack && desktopPinQuery.matches) {
+            notebookTrigger = ScrollTrigger.create({
+              trigger: nbTrack,
+              start: 'top top',
+              end: 'bottom bottom',
+              scrub: true,
+              onUpdate: (self) => {
+                window.PortfolioStamp?.scrub?.(self.progress);
+                const milestone = self.progress < .34 ? 0 : self.progress < .68 ? 1 : 2;
+                window.PortfolioNotebookSelect?.(milestone);
               },
             });
-            return;
           }
-          const isContact = sec.classList.contains('contact-band');
-          ScrollTrigger.create({
-            trigger: sec,
-            start: () => `top ${line()}`,
-            end: () => (isContact ? 'max' : `bottom ${line()}`),
-            onToggle: (self) => {
-              if (self.isActive) mast.setAttribute('data-nav-theme', sec.dataset.navTheme);
-            },
-          });
-        });
-        disposers.push(() => mast.setAttribute('data-nav-theme', 'cover'));
-      }
 
-      if (terrain && !surveyed) {
-        ScrollTrigger.create({
-          trigger: '.terrain-plate',
-          start: 'top 85%',
-          once: true,
-          onEnter: () => { surveyed = true; terrain.enter(); },
-        });
-      }
+          const curtain = $('.work-curtain');
+          const workEntries = $$('.work-entry');
+          if (curtain && workEntries.length) {
+            workEntries.forEach((entry, idx) => {
+              const plate = $('.plate', entry);
+              const body = $('.work-entry-body', entry);
+              const bgNum = $('.work-bg-num', entry);
+              const arts = $$('[data-parallax-art]', entry);
 
-      if (mouse.matches) {
-        attachCursorDot(signal, disposers);
-        function lean(hit, bindings) {
-          const moves = bindings.map(([el, x, y]) => [gsap.quickTo(el, 'x', { duration: .45, ease: 'power3.out' }), gsap.quickTo(el, 'y', { duration: .45, ease: 'power3.out' }), x, y]);
-          function set(x, y) { moves.forEach(([mx, my, sx, sy]) => { mx(x * sx); my(y * sy); }); }
-          hit.addEventListener('pointermove', (e) => {
-            if (e.pointerType !== 'mouse') return;
-            const r = hit.getBoundingClientRect();
-            set(clamp(-1, 1, 2 * (e.clientX - r.left) / r.width - 1), clamp(-1, 1, 2 * (e.clientY - r.top) / r.height - 1));
-          }, { signal });
-          hit.addEventListener('pointerleave', () => set(0, 0), { signal });
-        }
-        lean(cover, [[$('.orbit-lean'), -18, -10], [$('.photo-lean'), 8, 5]]);
-      }
+              ScrollTrigger.create({
+                trigger: entry,
+                start: 'top 64%',
+                end: 'bottom 36%',
+                onToggle: (self) => {
+                  if (self.isActive) window.PortfolioWorkSelect?.(idx);
+                },
+              });
 
-      // Closing Contact GPU settle + seal + Sticky Footer parallax.
-      const contactBand = $('.contact-band');
-      if (contactBand) {
-        gsap.from(contactBand, {
-          y: 22,
-          duration: .48,
-          ease: 'power3.out',
-          scrollTrigger: { trigger: contactBand, start: 'top 92%', once: true },
-          clearProps: 'transform,y',
-        });
-      }
+              if (!desktopWorkQuery.matches) return;
 
-      const seal = $('.contact-trace');
-      if (seal) {
-        gsap.fromTo(seal, { rotation: -14, scale: .9 }, {
-          rotation: -7,
-          scale: 1,
-          ease: 'power2.out',
-          scrollTrigger: { trigger: '.contact-band', start: 'top 90%', end: 'top 62%', scrub: .35 },
-        });
-      }
+              const startRotY = idx % 2 === 1 ? -10 : 10;
+              const endRotY = idx % 2 === 1 ? 8 : -8;
+              const scrubTl = gsap.timeline({
+                defaults: { ease: 'none' },
+                scrollTrigger: {
+                  trigger: entry,
+                  start: 'top 98%',
+                  end: 'bottom 2%',
+                  scrub: true,
+                },
+              });
 
-      const footerRow = $('[data-footer-parallax]');
-      const footer = $('.site-footer');
-      if (footerRow && footer && desktopWorkQuery.matches) {
-        gsap.fromTo(footerRow, { y: -26, opacity: .45 }, {
-          y: 0,
-          opacity: 1,
-          ease: 'none',
-          scrollTrigger: { trigger: contactBand || footer, start: 'bottom bottom', end: 'max', scrub: true },
-        });
-      }
+              if (plate) {
+                gsap.set(plate, { transformPerspective: 1300 });
+                scrubTl
+                  .fromTo(plate, { rotationY: startRotY, rotationX: 6, y: 26, scale: 0.92 }, { rotationY: 0, rotationX: 0, y: 0, scale: 1, duration: 0.5 }, 0)
+                  .to(plate, { rotationY: endRotY, rotationX: -5, y: -24, scale: 0.94, duration: 0.5 }, 0.5);
+              }
+              if (body) scrubTl.fromTo(body, { y: -22 }, { y: 22, duration: 1 }, 0);
+              if (bgNum) scrubTl.fromTo(bgNum, { y: 58 }, { y: -58, duration: 1 }, 0);
+              if (arts.length) scrubTl.fromTo(arts, { yPercent: -5, scale: 1.07 }, { yPercent: 5, scale: 1.07, duration: 1 }, 0);
+            });
 
-      if (/^https?:$/.test(location.protocol)) {
-        const arts = $$('.project-type .plate-art,.project-admissions .plate-art');
-        const hydrated = new WeakSet();
-        const hydrateArt = (el) => {
-          if (hydrated.has(el) || signal.aborted) return;
-          hydrated.add(el);
-          artFor(el).then((parts) => { if (!signal.aborted) illustrate(el, parts, signal, disposers); }).catch(() => {});
-        };
-        const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          observer.unobserve(entry.target);
-          hydrateArt(entry.target);
-        }), { rootMargin: '220px' });
-        arts.forEach((el) => observer.observe(el));
-        // Pre-warm inline SVG layers during initial idle window so scrolling into #projects never pauses to fetch/parse
-        const idleTimer = setTimeout(() => {
-          if ('requestIdleCallback' in window) {
-            arts.forEach((el) => requestIdleCallback(() => hydrateArt(el), { timeout: 1800 }));
-          } else {
-            arts.forEach(hydrateArt);
+            disposers.push(() => {
+              $$('.work-entry .plate, .work-entry .work-entry-body, .work-entry .work-bg-num, .work-entry [data-parallax-art]').forEach((el) => {
+                gsap.set(el, { clearProps: 'transform,transformPerspective,rotationY,rotationX,y,yPercent,scale,opacity' });
+              });
+            });
           }
-        }, 700);
-        disposers.push(() => { clearTimeout(idleTimer); observer.disconnect(); });
+
+          if (mast) {
+            const line = () => mast.offsetHeight + 18;
+            $$('[data-nav-theme]').forEach((sec) => {
+              if (sec === mast || sec.classList.contains('site-footer')) return;
+              if (sec.classList.contains('cover-portal')) {
+                ScrollTrigger.create({
+                  start: 0,
+                  end: () => Math.max(200, (portalTrigger?.end ?? 0) + (cover?.offsetHeight || window.innerHeight) - line()),
+                  invalidateOnRefresh: true,
+                  onToggle: (self) => {
+                    if (self.isActive) mast.setAttribute('data-nav-theme', sec.dataset.navTheme);
+                  },
+                });
+                return;
+              }
+              const isContact = sec.classList.contains('contact-band');
+              ScrollTrigger.create({
+                trigger: sec,
+                start: () => `top ${line()}`,
+                end: () => (isContact ? 'max' : `bottom ${line()}`),
+                onToggle: (self) => {
+                  if (self.isActive) mast.setAttribute('data-nav-theme', sec.dataset.navTheme);
+                },
+              });
+            });
+            disposers.push(() => mast.setAttribute('data-nav-theme', 'cover'));
+          }
+
+          if (terrain && !surveyed) {
+            ScrollTrigger.create({
+              trigger: '.terrain-plate',
+              start: 'top 85%',
+              once: true,
+              onEnter: () => { surveyed = true; terrain.enter(); },
+            });
+          }
+
+          const contactBand = $('.contact-band');
+          if (contactBand) {
+            gsap.from(contactBand, {
+              y: 22,
+              duration: .48,
+              ease: 'power3.out',
+              scrollTrigger: { trigger: contactBand, start: 'top 92%', once: true },
+              clearProps: 'transform,y',
+            });
+          }
+
+          const seal = $('.contact-trace');
+          if (seal) {
+            gsap.fromTo(seal, { rotation: -14, scale: .9 }, {
+              rotation: -7,
+              scale: 1,
+              ease: 'power2.out',
+              scrollTrigger: { trigger: '.contact-band', start: 'top 90%', end: 'top 62%', scrub: .35 },
+            });
+          }
+
+          const footerRow = $('[data-footer-parallax]');
+          const footer = $('.site-footer');
+          if (footerRow && footer && desktopWorkQuery.matches) {
+            gsap.fromTo(footerRow, { y: -26 }, {
+              y: 0,
+              ease: 'none',
+              scrollTrigger: { trigger: contactBand || footer, start: 'bottom bottom', end: 'max', scrub: true },
+            });
+          }
+
+          if (/^https?:$/.test(location.protocol)) {
+            const arts = $$('.project-type .plate-art,.project-admissions .plate-art');
+            const hydrated = new WeakSet();
+            const hydrateArt = (el) => {
+              if (hydrated.has(el) || signal.aborted) return;
+              hydrated.add(el);
+              artFor(el).then((parts) => { if (!signal.aborted) illustrate(el, parts, signal, disposers); }).catch(() => {});
+            };
+            const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              observer.unobserve(entry.target);
+              hydrateArt(entry.target);
+            }), { rootMargin: '650px 0px' });
+            arts.forEach((el) => observer.observe(el));
+            disposers.push(() => observer.disconnect());
+          }
+          ScrollTrigger.sort();
+          ScrollTrigger.refresh();
+        });
+      };
+
+      if (immediateFull) {
+        setupPointerAndType();
+        setupScrollScenes();
+      } else {
+        const t1 = setTimeout(() => {
+          setupPointerAndType();
+          const t2 = setTimeout(setupScrollScenes, 0);
+          disposers.push(() => clearTimeout(t2));
+        }, 0);
+        disposers.push(() => clearTimeout(t1));
       }
     });
 
@@ -988,8 +982,6 @@
     if (activeTab) placeTabIndicator(activeTab, false);
     if (enabled) {
       stop = start();
-      ScrollTrigger.sort();
-      ScrollTrigger.refresh();
     }
   }
 
@@ -1127,6 +1119,15 @@
       smoothHandle?.scrollTo?.(y, { immediate: true, force: true });
       ScrollTrigger?.update?.();
     },
+    syncBelowFold() {
+      if (!terrain && window.createTerrain) {
+        terrain = window.createTerrain();
+      }
+      terrain?.enable?.(active);
+      window.PortfolioNavFX?.syncMotion?.(active);
+      window.PortfolioNotebookFX?.mount?.(active);
+      if (active) ScrollTrigger?.refresh?.();
+    },
   };
 
   let resizeRaf = 0;
@@ -1138,6 +1139,10 @@
       if (activeTab) placeTabIndicator(activeTab, false);
     });
   });
-  apply();
+  if (window.scrollY > 40 || (location.hash && location.hash !== '#top') || sessionStorage.getItem?.('kl-route-transition')) {
+    apply();
+  } else {
+    setTimeout(apply, 0);
+  }
   document.fonts.ready.then(() => { if (active) ScrollTrigger.refresh(); });
 })();

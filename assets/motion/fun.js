@@ -476,7 +476,7 @@
     return { open, close };
   }
 
-  window.addEventListener('DOMContentLoaded', () => {
+  function initFun() {
     const pile = initContactPile();
     initHeroToys();
     const cmdk = initCommandPalette(pile);
@@ -484,5 +484,7 @@
       openPalette: () => cmdk?.open?.(),
       dropTokens: (n) => pile?.dropTokens?.(n),
     };
-  });
+  }
+  if (document.readyState !== 'loading') initFun();
+  else window.addEventListener('DOMContentLoaded', initFun, { once: true });
 })();

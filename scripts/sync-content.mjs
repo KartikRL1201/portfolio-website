@@ -42,7 +42,7 @@ function renderProjects(projects) {
 
       const figureBlock = `              <figure class="plate ${escapeHtml(p.plateClass)}">
                 <div class="plate-art">
-                  <img src="${escapeHtml(p.image)}" data-parallax-art alt="${escapeHtml(p.alt)}" width="${p.width}" height="${p.height}">${canvasLine}
+                  <img src="${escapeHtml(p.image)}" data-parallax-art alt="${escapeHtml(p.alt)}" width="${p.width}" height="${p.height}" loading="lazy" decoding="async">${canvasLine}
                   <span class="plate-sheen" aria-hidden="true"></span>
                 </div>
                 <figcaption class="plate-bar ${escapeHtml(p.barClass)}">
@@ -64,7 +64,7 @@ function renderProjects(projects) {
                 </a>
                 <div class="work-entry-foot">
                   <span class="work-tools">${escapeHtml(p.tools)}</span>
-                  <a class="repo-link" href="${escapeHtml(p.githubUrl)}" data-hover="underline">GitHub <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
+                  <a class="repo-link" href="${escapeHtml(p.githubUrl)}" aria-label="GitHub repository for ${escapeHtml(p.title)}" data-hover="underline">GitHub <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
                 </div>
               </div>`;
 
@@ -80,13 +80,10 @@ ${children}
 }
 
 function renderCertCards(certs) {
-  const n = certs.length;
   return certs
     .map((c, idx) => {
       const isPortrait = c.height > c.width;
-      const isEager = idx < 2 || idx === n - 1;
       const cls = isPortrait ? 'cert-img cert-img-portrait' : 'cert-img';
-      const lazyAttr = isEager ? '' : '\n                      loading="lazy"';
       return `              <figure class="cert-card" data-cert="${idx}" data-slug="${escapeHtml(c.id)}" data-active="${idx === 0}">
                 <div class="cert-mat">
                   <div class="cert-tilt">
@@ -95,7 +92,8 @@ function renderCertCards(certs) {
                       src="${escapeHtml(c.image)}"
                       width="${c.width}"
                       height="${c.height}"
-                      alt="${escapeHtml(c.alt)}"${lazyAttr}
+                      alt="${escapeHtml(c.alt)}"
+                      loading="lazy"
                       decoding="async"
                     >
                   </div>
@@ -119,10 +117,13 @@ function renderCertTabs(certs) {
 function renderCertRecords(certs) {
   return certs
     .map((c, idx) => {
+      const isActive = idx === 0;
+      const inactiveAttrs = isActive ? '' : ' inert';
       const actionHtml = c.verifyUrl
         ? `                  <a
                     class="cert-verify"
                     href="${escapeHtml(c.verifyUrl)}"
+                    aria-label="Verify credential for ${escapeHtml(c.title)}"
                     target="_blank"
                     rel="noopener noreferrer"
                     data-magnetic
@@ -132,7 +133,7 @@ function renderCertRecords(certs) {
                   </a>`
         : `                  <p class="cert-record-note">${escapeHtml(c.recordNote || 'Credential recorded on issued certificate')}</p>`;
 
-      return `              <article id="cert-record-${idx}" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-${idx}" data-cert="${idx}" data-slug="${escapeHtml(c.id)}" data-active="${idx === 0}">
+      return `              <div id="cert-record-${idx}" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-${idx}" aria-hidden="${!isActive}" data-cert="${idx}" data-slug="${escapeHtml(c.id)}" data-active="${isActive}"${inactiveAttrs}>
                 <div class="cert-caption-head">
                   <h3 class="cert-caption-title">${escapeHtml(c.title)}</h3>
                   <span class="cert-caption-merit">${escapeHtml(c.merit)}</span>
@@ -145,7 +146,7 @@ function renderCertRecords(certs) {
                 <div class="cert-actions">
 ${actionHtml}
                 </div>
-              </article>`;
+              </div>`;
     })
     .join('\n\n');
 }

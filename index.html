@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-interactive-src="assets/site-interactive.v15.min.js" data-below-src="assets/site-below.v15.min.js">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,12 +14,8 @@
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/kartik-cutout.webp" as="image" type="image/webp">
-  <link rel="stylesheet" href="styles.css?v=12">
-  <link rel="stylesheet" href="assets/vendor/lenis.css">
-  <link rel="stylesheet" href="assets/motion/motion.css?v=12">
-  <link rel="stylesheet" href="assets/certificates.css?v=12">
-  <link rel="stylesheet" href="assets/typography.css?v=12">
+  <link rel="preload" href="assets/kartik-cutout.webp" as="image" type="image/webp" fetchpriority="high">
+  <link rel="stylesheet" href="assets/site.v15.min.css">
   <script>
     try {
       const root = document.documentElement;
@@ -31,21 +27,8 @@
       }
     } catch { /* The unenhanced cover is always available. */ }
   </script>
-  <script src="assets/vendor/gsap.min.js" defer></script>
-  <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
-  <script src="assets/vendor/Draggable.min.js" defer></script>
-  <script src="assets/vendor/lenis.min.js" defer></script>
-  <script src="assets/vendor/three-kl.min.js" defer></script>
-  <script src="assets/motion/transition.js?v=12" defer></script>
-  <script src="assets/motion/terrain.js?v=12" defer></script>
-  <script src="assets/motion/kl-stamp.js?v=12" defer></script>
-  <script src="assets/motion/notebook-fx.js?v=12" defer></script>
-  <script src="assets/motion/laptop-stage.js?v=12" defer></script>
-  <script src="assets/motion/nav-fx.js?v=12" defer></script>
-  <script src="assets/motion/motion.js?v=12" defer></script>
-  <script src="assets/motion/certificates.js?v=12" defer></script>
-  <script src="assets/motion/fun.js?v=12" defer></script>
-  <script src="portfolio.js?v=12" defer></script>
+  <script src="assets/site-boot.v15.min.js" defer></script>
+  <script src="assets/site-core.v15.min.js" defer></script>
 </head>
 <body id="top">
   <div class="scroll-progress" aria-hidden="true"></div>
@@ -191,7 +174,7 @@
           </div>
           <div class="portrait">
             <div class="orbit-depth"><div class="orbit-lean"><img class="plot" src="assets/portrait-plot.svg" alt="" width="600" height="540"><svg class="orbit-signal" viewBox="0 0 600 540" width="600" height="540" aria-hidden="true"><g class="portrait-register"><circle cx="305" cy="298" r="198" pathLength="100" stroke-dasharray=".18 1.82"/><circle cx="305" cy="298" r="208" pathLength="100" stroke-dasharray="17 32 8 43"/></g><g transform="rotate(-31 305 298)"><ellipse class="orbit-arc" cx="305" cy="298" rx="257" ry="96" pathLength="100"/><g class="satellite" transform="translate(562 298) rotate(31)"><circle r="17"/><circle r="12"/><text text-anchor="middle" y="4">01</text></g></g></svg></div></div>
-            <div class="photo-depth"><div class="photo-lean"><img class="cutout" src="assets/kartik-cutout.webp" width="422" height="571" alt="Kartik Latthe wearing a blue suit and red tie" fetchpriority="high"></div></div>
+            <div class="photo-depth"><div class="photo-lean"><img class="cutout" src="assets/kartik-cutout.webp" width="422" height="571" alt="Kartik Latthe wearing a blue suit and red tie" fetchpriority="high" decoding="sync"></div></div>
             <span class="location"><svg class="icon" aria-hidden="true"><use href="#pin"/></svg><span>Bengaluru, India</span></span>
           </div>
         </div>
@@ -267,7 +250,7 @@
             <!-- Bare-paper Full-Viewport Chapter Deck -->
             <div class="notebook-right">
               <div class="notebook-deck">
-                <article id="study-panel" class="sheet sheet-study" data-sheet="0" data-active="true">
+                <div id="study-panel" class="sheet sheet-study" role="tabpanel" aria-labelledby="study-tab" aria-hidden="false" data-sheet="0" data-active="true">
                   <div class="study-editorial">
                     <div class="study-ed-top">
                       <div class="study-ed-heading">
@@ -347,9 +330,9 @@
                       <span class="stat-label">NPTEL Cloud · IIT Kharagpur</span>
                     </div>
                   </div>
-                </article>
+                </div>
 
-                <article id="build-panel" class="sheet sheet-build" data-sheet="1" data-active="false">
+                <div id="build-panel" class="sheet sheet-build" role="tabpanel" aria-labelledby="build-tab" aria-hidden="true" data-sheet="1" data-active="false" inert>
                   <div class="study-editorial build-editorial">
                     <div class="study-ed-top">
                       <div class="study-ed-heading">
@@ -457,9 +440,9 @@
                       </div>
                     </div>
                   </div>
-                </article>
+                </div>
 
-                <article id="practice-panel" class="sheet sheet-practice" data-sheet="2" data-active="false">
+                <div id="practice-panel" class="sheet sheet-practice" role="tabpanel" aria-labelledby="practice-tab" aria-hidden="true" data-sheet="2" data-active="false" inert>
                   <div class="study-editorial practice-editorial">
                     <div class="study-ed-top">
                       <div class="study-ed-heading">
@@ -548,7 +531,7 @@
                       <canvas class="practice-constellation-canvas" aria-hidden="true"></canvas>
                     </div>
                   </div>
-                </article>
+                </div>
               </div>
             </div>
           </div>
@@ -584,7 +567,7 @@
 
               <figure class="plate terrain-plate">
                 <div class="plate-art">
-                  <img src="assets/terrasentinel.svg" data-parallax-art alt="Illustrated relief model of a mountain ridge" width="780" height="370">
+                  <img src="assets/terrasentinel.svg" data-parallax-art alt="Illustrated relief model of a mountain ridge" width="780" height="370" loading="lazy" decoding="async">
                   <canvas class="relief" data-parallax-art aria-hidden="true" hidden></canvas>
                   <span class="plate-sheen" aria-hidden="true"></span>
                 </div>
@@ -609,7 +592,7 @@
                 </a>
                 <div class="work-entry-foot">
                   <span class="work-tools">Python · XGBoost · FastAPI · PostGIS</span>
-                  <a class="repo-link" href="https://github.com/KartikRL1201/TerraSentinel" data-hover="underline">GitHub <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
+                  <a class="repo-link" href="https://github.com/KartikRL1201/TerraSentinel" aria-label="GitHub repository for TerraSentinel" data-hover="underline">GitHub <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
                 </div>
               </div>
             </article>
@@ -631,13 +614,13 @@
                 </a>
                 <div class="work-entry-foot">
                   <span class="work-tools">Python · NumPy · Beam Search · Trie</span>
-                  <a class="repo-link" href="https://github.com/KartikRL1201/IntelliType" data-hover="underline">GitHub <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
+                  <a class="repo-link" href="https://github.com/KartikRL1201/IntelliType" aria-label="GitHub repository for IntelliType" data-hover="underline">GitHub <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
                 </div>
               </div>
 
               <figure class="plate type-plate">
                 <div class="plate-art">
-                  <img src="assets/intellitype.svg" data-parallax-art alt="Four raised keycaps spelling TYPE" width="780" height="370">
+                  <img src="assets/intellitype.svg" data-parallax-art alt="Four raised keycaps spelling TYPE" width="780" height="370" loading="lazy" decoding="async">
                   <span class="plate-sheen" aria-hidden="true"></span>
                 </div>
                 <figcaption class="plate-bar type-bar">
@@ -656,7 +639,7 @@
 
               <figure class="plate admit-plate">
                 <div class="plate-art">
-                  <img src="assets/admissions.svg" data-parallax-art alt="An admissions folder with an application record and enrollment chart" width="780" height="370">
+                  <img src="assets/admissions.svg" data-parallax-art alt="An admissions folder with an application record and enrollment chart" width="780" height="370" loading="lazy" decoding="async">
                   <span class="plate-sheen" aria-hidden="true"></span>
                 </div>
                 <figcaption class="plate-bar admit-bar">
@@ -682,7 +665,7 @@
                 </a>
                 <div class="work-entry-foot">
                   <span class="work-tools">React · Express · MySQL · REST APIs · JWT</span>
-                  <a class="repo-link" href="https://github.com/KartikRL1201/Admission-System-Project" data-hover="underline">GitHub <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
+                  <a class="repo-link" href="https://github.com/KartikRL1201/Admission-System-Project" aria-label="GitHub repository for College Admission System" data-hover="underline">GitHub <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
                 </div>
               </div>
             </article>
@@ -715,9 +698,10 @@
                     <img
                       class="cert-img"
                       src="assets/certs/nptel-cloud-computing.webp"
-                      width="1440"
-                      height="1019"
+                      width="1080"
+                      height="764"
                       alt="NPTEL Elite + Gold certificate awarded to Kartik Ravindra Latthe for Cloud Computing with a 91% consolidated score from IIT Kharagpur"
+                      loading="lazy"
                       decoding="async"
                     >
                   </div>
@@ -731,9 +715,10 @@
                     <img
                       class="cert-img"
                       src="assets/certs/udemy-data-science-bootcamp.webp"
-                      width="1440"
-                      height="1071"
+                      width="1080"
+                      height="803"
                       alt="Udemy certificate of completion awarded to Kartik Latthe for Complete Data Science, Machine Learning, DL, NLP Bootcamp spanning 101.5 hours"
+                      loading="lazy"
                       decoding="async"
                     >
                   </div>
@@ -747,8 +732,8 @@
                     <img
                       class="cert-img cert-img-portrait"
                       src="assets/certs/ibm-bob-hackathon.webp"
-                      width="1019"
-                      height="1440"
+                      width="764"
+                      height="1080"
                       alt="lablab.ai certificate of completion awarded to Kartik Latthe for submitting a solution in the IBM Bob 2.0 Hackathon using Antigravity and IBM Watsonx Assistant"
                       loading="lazy"
                       decoding="async"
@@ -764,8 +749,8 @@
                     <img
                       class="cert-img"
                       src="assets/certs/coursera-fastapi-backend.webp"
-                      width="1440"
-                      height="1113"
+                      width="1080"
+                      height="835"
                       alt="Coursera and Packt course certificate awarded to Kartik Ravindra Latthe for Introduction to FastAPI and Backend Development Fundamentals"
                       loading="lazy"
                       decoding="async"
@@ -781,8 +766,8 @@
                     <img
                       class="cert-img"
                       src="assets/certs/freecodecamp-responsive-web-design.webp"
-                      width="1278"
-                      height="859"
+                      width="1080"
+                      height="726"
                       alt="freeCodeCamp Responsive Web Design Developer Certification awarded to Kartik Latthe on July 25, 2026"
                       loading="lazy"
                       decoding="async"
@@ -798,9 +783,10 @@
                     <img
                       class="cert-img"
                       src="assets/certs/simplilearn-javascript-beginners.webp"
-                      width="1440"
-                      height="1019"
+                      width="1080"
+                      height="764"
                       alt="Simplilearn SkillUP certificate of completion awarded to Kartik Latthe for JavaScript for Beginners"
+                      loading="lazy"
                       decoding="async"
                     >
                   </div>
@@ -838,7 +824,7 @@
 
             <div class="cert-records" aria-live="polite">
               <!-- CERT_RECORDS:START -->
-              <article id="cert-record-0" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-0" data-cert="0" data-slug="nptel-cloud-computing" data-active="true">
+              <div id="cert-record-0" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-0" aria-hidden="false" data-cert="0" data-slug="nptel-cloud-computing" data-active="true">
                 <div class="cert-caption-head">
                   <h3 class="cert-caption-title">Cloud Computing</h3>
                   <span class="cert-caption-merit">Elite + Gold · Top 5% · 91%</span>
@@ -852,6 +838,7 @@
                   <a
                     class="cert-verify"
                     href="https://nptel.ac.in/verify/NOC-BZVR-RQY5-2K839"
+                    aria-label="Verify credential for Cloud Computing"
                     target="_blank"
                     rel="noopener noreferrer"
                     data-magnetic
@@ -860,9 +847,9 @@
                     <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
                   </a>
                 </div>
-              </article>
+              </div>
 
-              <article id="cert-record-1" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-1" data-cert="1" data-slug="udemy-data-science-bootcamp" data-active="false">
+              <div id="cert-record-1" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-1" aria-hidden="true" data-cert="1" data-slug="udemy-data-science-bootcamp" data-active="false" inert>
                 <div class="cert-caption-head">
                   <h3 class="cert-caption-title">Complete Data Science, Machine Learning, DL, NLP Bootcamp</h3>
                   <span class="cert-caption-merit">101.5 hours · ML, DL &amp; NLP</span>
@@ -876,6 +863,7 @@
                   <a
                     class="cert-verify"
                     href="https://ude.my/UC-faf2b707-0de3-48ab-bca2-278ef39877dc"
+                    aria-label="Verify credential for Complete Data Science, Machine Learning, DL, NLP Bootcamp"
                     target="_blank"
                     rel="noopener noreferrer"
                     data-magnetic
@@ -884,9 +872,9 @@
                     <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
                   </a>
                 </div>
-              </article>
+              </div>
 
-              <article id="cert-record-2" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-2" data-cert="2" data-slug="ibm-bob-hackathon" data-active="false">
+              <div id="cert-record-2" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-2" aria-hidden="true" data-cert="2" data-slug="ibm-bob-hackathon" data-active="false" inert>
                 <div class="cert-caption-head">
                   <h3 class="cert-caption-title">IBM Bob 2.0 Hackathon</h3>
                   <span class="cert-caption-merit">Antigravity · Watsonx · AIML</span>
@@ -899,9 +887,9 @@
                 <div class="cert-actions">
                   <p class="cert-record-note">Issued hackathon credential · ID recorded on certificate</p>
                 </div>
-              </article>
+              </div>
 
-              <article id="cert-record-3" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-3" data-cert="3" data-slug="coursera-fastapi-backend" data-active="false">
+              <div id="cert-record-3" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-3" aria-hidden="true" data-cert="3" data-slug="coursera-fastapi-backend" data-active="false" inert>
                 <div class="cert-caption-head">
                   <h3 class="cert-caption-title">Introduction to FastAPI and Backend Development Fundamentals</h3>
                   <span class="cert-caption-merit">Verified identity · Packt</span>
@@ -915,6 +903,7 @@
                   <a
                     class="cert-verify"
                     href="https://coursera.org/verify/NCLYIM9AQVAS"
+                    aria-label="Verify credential for Introduction to FastAPI and Backend Development Fundamentals"
                     target="_blank"
                     rel="noopener noreferrer"
                     data-magnetic
@@ -923,9 +912,9 @@
                     <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
                   </a>
                 </div>
-              </article>
+              </div>
 
-              <article id="cert-record-4" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-4" data-cert="4" data-slug="freecodecamp-responsive-web-design" data-active="false">
+              <div id="cert-record-4" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-4" aria-hidden="true" data-cert="4" data-slug="freecodecamp-responsive-web-design" data-active="false" inert>
                 <div class="cert-caption-head">
                   <h3 class="cert-caption-title">Responsive Web Design Developer Certification</h3>
                   <span class="cert-caption-merit">~300 hours · HTML5 &amp; CSS</span>
@@ -939,6 +928,7 @@
                   <a
                     class="cert-verify"
                     href="https://freecodecamp.org/certification/fcca699ab39-6f6b-4ba9-af05-b37ba0fbb43d/responsive-web-design-v9"
+                    aria-label="Verify credential for Responsive Web Design Developer Certification"
                     target="_blank"
                     rel="noopener noreferrer"
                     data-magnetic
@@ -947,9 +937,9 @@
                     <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
                   </a>
                 </div>
-              </article>
+              </div>
 
-              <article id="cert-record-5" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-5" data-cert="5" data-slug="simplilearn-javascript-beginners" data-active="false">
+              <div id="cert-record-5" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-5" aria-hidden="true" data-cert="5" data-slug="simplilearn-javascript-beginners" data-active="false" inert>
                 <div class="cert-caption-head">
                   <h3 class="cert-caption-title">JavaScript for Beginners</h3>
                   <span class="cert-caption-merit">Online course completion</span>
@@ -962,7 +952,7 @@
                 <div class="cert-actions">
                   <p class="cert-record-note">Certificate code recorded on issued PDF</p>
                 </div>
-              </article>
+              </div>
               <!-- CERT_RECORDS:END -->
             </div>
           </div>
@@ -1031,7 +1021,7 @@
 
       <div class="cert-lb-stage">
         <div class="cert-lb-frame">
-          <img class="cert-lb-img" src="assets/certs/nptel-cloud-computing.webp" alt="" decoding="async">
+          <img class="cert-lb-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" loading="lazy" decoding="async">
         </div>
       </div>
 
@@ -1040,7 +1030,7 @@
           <h3 id="cert-lb-title" class="cert-lb-title">Cloud Computing</h3>
           <p class="cert-lb-sub"></p>
         </div>
-        <a class="cert-lb-verify" href="#" target="_blank" rel="noopener noreferrer" hidden>
+        <a class="cert-lb-verify" href="#" aria-label="Verify active certificate credential" target="_blank" rel="noopener noreferrer" hidden>
           <span>Verify credential</span>
           <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
         </a>

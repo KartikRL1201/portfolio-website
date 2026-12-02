@@ -21,6 +21,18 @@
 /assets/vendor/*
   Cache-Control: public, max-age=31536000, immutable
 
+/assets/site*.v*.min.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/site*.v*.min.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/projects/case-study.v*.min.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/projects/case-study.v*.min.js
+  Cache-Control: public, max-age=31536000, immutable
+
 /assets/*.webp
   Cache-Control: public, max-age=31536000, immutable
 

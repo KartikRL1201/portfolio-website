@@ -105,6 +105,10 @@ if (indexTrigger && indexPanel && indexClose) {
 
   function openIndex() {
     if (indexOpen) return;
+    if (!window.PortfolioNavFX && document.documentElement.dataset.interactiveSrc) {
+      window.PortfolioLoadInteractive?.(() => openIndex());
+      return;
+    }
     indexOpen = true;
     syncCurrentChapter(nearestSection());
     setHoverFocus(null);
@@ -177,7 +181,9 @@ if (indexTrigger && indexPanel && indexClose) {
   const cmdkTrigger = indexPanel.querySelector('.cmdk-trigger');
   cmdkTrigger?.addEventListener('click', () => {
     closeIndex({ returnFocus: false });
-    setTimeout(() => window.PortfolioFun?.openPalette?.(), 90);
+    const fire = () => setTimeout(() => window.PortfolioFun?.openPalette?.(), 90);
+    if (window.PortfolioFun) fire();
+    else window.PortfolioLoadInteractive?.(fire);
   });
 
   document.addEventListener('keydown', (e) => {
@@ -266,16 +272,26 @@ if (notebookSpread && stampTabs.length && notebookSheets.length) {
     });
   });
 
-  stampInstance = window.createKLStamp?.(stampStage, {
-    onSelect(idx) {
-      manualLockUntil = performance.now() + 1100;
-      selectNotebook(idx, { syncStamp: false });
-    },
-    onTelemetry(info) {
-      window.PortfolioNotebookFX?.onTelemetry?.(info);
-    },
-  });
-  window.PortfolioStamp = stampInstance;
+  function mountStamp() {
+    if (stampInstance || !window.createKLStamp) return stampInstance;
+    stampInstance = window.createKLStamp(stampStage, {
+      onSelect(idx) {
+        manualLockUntil = performance.now() + 1100;
+        selectNotebook(idx, { syncStamp: false });
+      },
+      onTelemetry(info) {
+        window.PortfolioNotebookFX?.onTelemetry?.(info);
+      },
+    });
+    window.PortfolioStamp = stampInstance;
+    const motionAttr = document.documentElement.dataset.motion;
+    if (motionAttr) stampInstance?.enableMotion?.(motionAttr !== 'off');
+    stampInstance?.select?.(activeNotebook, false);
+    return stampInstance;
+  }
+
+  window.PortfolioStampInit = mountStamp;
+  mountStamp();
   window.PortfolioNotebookSelect = (idx) => selectNotebook(idx, { syncStamp: true, fromScroll: true });
   selectNotebook(0, { syncStamp: true, force: true });
 }
@@ -379,3 +395,105 @@ const sealBtn = document.querySelector('.contact-seal');
 sealBtn?.addEventListener('click', () => {
   window.PortfolioMotion?.pulseSeal?.(sealBtn);
 });
+
+// Lazy-load interactive enhancement & below-the-fold modules off the critical startup path
+(() => {
+  const rootDs = document.documentElement.dataset;
+  const interactiveSrc = rootDs.interactiveSrc;
+  const belowSrc = rootDs.belowSrc;
+  let interPromise = null;
+  let belowStarted = false;
+
+  function loadInteractive(cb) {
+    if (window.PortfolioNavFX && window.PortfolioNotebookFX && window.PortfolioFun) {
+      cb?.();
+      return Promise.resolve();
+    }
+    if (!interactiveSrc) {
+      cb?.();
+      return Promise.resolve();
+    }
+    if (!interPromise) {
+      interPromise = new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = interactiveSrc;
+        s.async = false;
+        s.onload = () => {
+          const motionEnabled = document.documentElement.dataset.motion !== 'off';
+          window.PortfolioNavFX?.syncMotion?.(motionEnabled);
+          window.PortfolioNotebookFX?.mount?.(motionEnabled);
+          window.PortfolioMotion?.syncBelowFold?.();
+          resolve();
+        };
+        s.onerror = resolve;
+        document.head.append(s);
+      });
+    }
+    if (cb) interPromise.then(cb);
+    return interPromise;
+  }
+
+  window.PortfolioLoadInteractive = loadInteractive;
+
+  if (interactiveSrc) {
+    const kickInteractive = () => {
+      ['pointermove', 'pointerdown', 'keydown', 'scroll', 'wheel', 'touchstart'].forEach((ev) =>
+        window.removeEventListener(ev, kickInteractive)
+      );
+      loadInteractive();
+    };
+    ['pointermove', 'pointerdown', 'keydown', 'scroll', 'wheel', 'touchstart'].forEach((ev) =>
+      window.addEventListener(ev, kickInteractive, { passive: true, once: true })
+    );
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        loadInteractive(() => window.PortfolioFun?.openPalette?.());
+      } else if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(e.target?.tagName) && !e.target?.isContentEditable) {
+        e.preventDefault();
+        loadInteractive(() => window.PortfolioFun?.openPalette?.());
+      }
+    });
+  }
+
+  if (!belowSrc) return;
+  function loadBelowFold() {
+    if (belowStarted || (window.createKLStamp && window.createTerrain)) return;
+    belowStarted = true;
+    ['scroll', 'wheel', 'touchstart'].forEach((ev) => window.removeEventListener(ev, loadBelowFold));
+    loadInteractive().then(() => {
+      const s = document.createElement('script');
+      s.src = belowSrc;
+      s.async = false;
+      s.onload = () => {
+        window.PortfolioStampInit?.();
+        window.PortfolioMotion?.syncBelowFold?.();
+      };
+      document.head.append(s);
+    });
+  }
+  const hasHash = /#(notebook|projects|certificates|contact)/.test(location.hash);
+  let hasReturn = false;
+  try { hasReturn = Boolean(sessionStorage.getItem('kl-route-transition')); } catch {}
+  if (hasHash || hasReturn || window.scrollY > 40) {
+    loadInteractive();
+    loadBelowFold();
+    return;
+  }
+  ['scroll', 'wheel', 'touchstart'].forEach((ev) => window.addEventListener(ev, loadBelowFold, { passive: true, once: true }));
+  const triggerTargets = ['#notebook', '#projects', '#certificates'].map((sel) => document.querySelector(sel)).filter(Boolean);
+  if (triggerTargets.length && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting && (window.scrollY > 20 || e.boundingClientRect.top < window.innerHeight - 10))) {
+        io.disconnect();
+        loadBelowFold();
+      }
+    }, { rootMargin: '300px 0px' });
+    triggerTargets.forEach((el) => io.observe(el));
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.stamp-tab, .cert-tab, a[href="#notebook"], a[href="#projects"], a[href="#certificates"], .index-trigger')) {
+      loadBelowFold();
+    }
+  }, { passive: true });
+})();
