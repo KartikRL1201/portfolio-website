@@ -222,7 +222,6 @@
       const rainInput = $('.cs-rain-range');
       const rainVal = $('[data-rain-val]');
       const rainRisk = $('[data-rain-risk]');
-      let lastRainSound = 0;
 
       if (fills.length) {
         gsap.from(fills, {
@@ -252,11 +251,6 @@
           rainInput.addEventListener('input', () => {
             const mm = Number(rainInput.value) || 145;
             applyRain(mm);
-            const now = performance.now();
-            if (now - lastRainSound > 70) {
-              lastRainSound = now;
-              window.PortfolioSound?.tick?.();
-            }
           });
         }
         if (terrainPlate) {
@@ -370,7 +364,6 @@
       typoButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
           typed = btn.dataset.typo || '';
-          window.PortfolioSound?.thock?.();
           applyDecode(typed, btn);
         });
       });
@@ -381,17 +374,14 @@
         if (t === 'INPUT' || t === 'TEXTAREA') return;
         if (e.key === 'Backspace') {
           typed = typed.slice(0, -1);
-          window.PortfolioSound?.thock?.();
           applyDecode(typed || 'helko');
         } else if (/^[a-zA-Z]$/.test(e.key)) {
           typed = (typed + e.key.toLowerCase()).slice(-12);
-          window.PortfolioSound?.thock?.();
           applyDecode(typed);
         } else if (e.key === ' ' && typed) {
           e.preventDefault();
           const { word } = decodeSample(typed);
           typed = '';
-          window.PortfolioSound?.ping?.();
           if (rawOut) rawOut.textContent = word;
           if (decodedOut) decodedOut.textContent = `${word} · locked`;
           gsap.fromTo(facesAll[5], { y: 0 }, { y: 6, duration: .1, yoyo: true, repeat: 1 });
@@ -431,7 +421,6 @@
         const letters = ['h', 'e', 'k', 'l', 'o'];
         const focusKey = () => {
           vizTl.pause();
-          window.PortfolioSound?.thock?.();
           if (i < letters.length) {
             typed = (typed + letters[i]).slice(-10);
             applyDecode(typed);
@@ -478,7 +467,6 @@
         const winnerPkt = aWins ? pktA : pktB;
         const loserPkt = aWins ? pktB : pktA;
         if (seats) seats.textContent = '1 seat';
-        window.PortfolioSound?.tick?.();
 
         const race = gsap.timeline({
           onComplete: () => { aWins = !aWins; },
@@ -487,7 +475,6 @@
           .fromTo([pktA, pktB], { x: 0, opacity: 1 }, { x: 148, duration: .34, stagger: aWins ? .04 : -.04, ease: 'power2.out' }, 0)
           .to(lockBadge, { scale: 1.08, duration: .14, yoyo: true, repeat: 1, transformOrigin: 'center' }, .34)
           .call(() => {
-            window.PortfolioSound?.stamp?.();
             if (seats) seats.textContent = '0 seats';
             if (outA) outA.innerHTML = aWins ? 'Req A · <strong>COMMIT 201</strong>' : 'Req A · <span class="cs-caption-rollback">409 CONFLICT</span>';
             if (outB) outB.innerHTML = aWins ? 'Req B · <span class="cs-caption-rollback">409 CONFLICT</span>' : 'Req B · <strong>COMMIT 201</strong>';

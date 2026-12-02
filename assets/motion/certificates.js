@@ -214,7 +214,6 @@
     }
 
     if (prevIdx !== nextIdx) {
-      window.PortfolioSound?.flip?.();
       syncMetadata(nextIdx, { prevIdx, animate: true, dir: dir || 1 });
     }
 

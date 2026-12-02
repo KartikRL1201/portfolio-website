@@ -1,5 +1,4 @@
 html.lenis{scroll-behavior:auto}
-html.index-open-mobile{overflow:hidden}
 
 /* Shared curved route curtain transition (page-covers.md) */
 html.is-curtain-entering::before{
@@ -90,20 +89,20 @@ html.is-curtain-entering::before{
 .motion-switch{
   display:inline-flex;
   align-items:center;
-  gap:7px;
-  min-height:30px;
-  padding:0 10px;
-  border:1px solid #2d3549;
-  border-radius:9999px;
-  background:#191f2e;
-  color:#c5cde2;
-  font:600 11.5px/1 var(--mono);
+  gap:8px;
+  min-height:36px;
+  padding:4px 2px;
+  border:0;
+  border-bottom:1px solid transparent;
+  background:transparent;
+  color:#c5cfe6;
+  font:500 13px/1 var(--mono);
   white-space:nowrap;
   transition:border-color 160ms var(--ease),color 160ms var(--ease);
 }
 .motion-switch svg{width:16px;height:12px;fill:none;stroke:var(--yellow);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.motion-switch[aria-pressed="false"] svg{stroke:#7d87a4}
-.motion-switch:hover{border-color:var(--yellow);color:#fff}
+.motion-switch[aria-pressed="false"] svg{stroke:#93a0c2}
+.motion-switch:hover{border-color:rgba(250,204,21,.55);color:var(--yellow)}
 
 /* Split-line & name masks (split-entrances.md) */
 .cover h1 .name-window,.cover h1 .name-ink{display:block;color:inherit;width:max-content}
@@ -147,15 +146,29 @@ html[data-motion=off] .cursor{display:none!important}
 html[data-motion=off] .mast-bar,
 html[data-motion=off] .round-arrow,
 html[data-motion=off] .index-trigger,
+html[data-motion=off] .index-dots,
+html[data-motion=off] .index-close,
+html[data-motion=off] .index-close-cross,
+html[data-motion=off] .index-brand,
 html[data-motion=off] .index-dest,
-html[data-motion=off] .index-dest .icon,
-html[data-motion=off] .preview-scene,
+html[data-motion=off] .index-num,
+html[data-motion=off] .index-name,
+html[data-motion=off] .index-roll-primary,
+html[data-motion=off] .index-roll-hot,
+html[data-motion=off] .index-dest-rule,
 html[data-motion=off] .work-entry h3,
 html[data-motion=off] .work-bg-num,
 html[data-motion=off] .plate-sheen,
 html[data-motion=off] .stamp-fallback-mark,
 html[data-motion=off] .cursor,
 html[data-motion=off] .stamp-tab{transition:none}
+html[data-motion=off] .index-roll-hot{display:none}
+html[data-motion=off] .index-dest.is-hot .index-roll-primary,
+html[data-motion=off] .index-dest:is(:hover,:focus-visible) .index-roll-primary{transform:none;color:var(--yellow)}
+html[data-motion=off] .index-dest.is-hot .index-name,
+html[data-motion=off] .index-dest:is(:hover,:focus-visible) .index-name{transform:none}
+html[data-motion=off] .index-trigger:hover .index-dots,
+html[data-motion=off] .index-close:hover .index-close-cross{transform:none}
 
 @media(min-width:701px) and (max-width:920px){
   .portrait{overflow:clip}
@@ -175,6 +188,7 @@ html[data-motion=off] .stamp-tab{transition:none}
   position:relative;
   display:grid;
   grid-template-columns:minmax(0,1fr);
+  background:#111520;
 }
 .cover-portal > .laptop-gate{
   grid-area:1/1;
@@ -268,24 +282,23 @@ html[data-motion="off"] .laptop-hud,
 html.is-portal-bypassed .laptop-gate,
 html.is-portal-bypassed .laptop-hud{display:none!important}
 
-/* Tucked Sound & Command Palette buttons in #site-index footer */
-.index-foot-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.sound-switch,.cmdk-trigger{
+/* Tucked Command Palette trigger in #site-index footer */
+.index-foot-tools{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+.cmdk-trigger{
   display:inline-flex;
   align-items:center;
   gap:6px;
-  min-height:30px;
-  padding:0 10px;
-  border:1px solid #2d3549;
-  border-radius:9999px;
-  background:#191f2e;
-  color:#c5cde2;
-  font:600 11.5px/1 var(--mono);
+  min-height:34px;
+  padding:0 11px;
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:6px;
+  background:rgba(255,255,255,.04);
+  color:#c5cfe6;
+  font:600 12px/1 var(--mono);
   white-space:nowrap;
-  transition:border-color 160ms var(--ease),color 160ms var(--ease);
+  transition:border-color 160ms var(--ease),color 160ms var(--ease),background-color 160ms var(--ease);
 }
-.sound-switch:hover,.cmdk-trigger:hover{border-color:var(--yellow);color:#fff}
-.sound-switch[aria-pressed="true"]{border-color:#244fe4;color:#facc15}
+.cmdk-trigger:hover{border-color:var(--yellow);background:rgba(250,204,21,.08);color:var(--yellow)}
 
 /* Tactile 2D Physics Pile inside .contact-band */
 .contact-pile-layer{

@@ -37,7 +37,6 @@
   <script src="assets/vendor/lenis.min.js" defer></script>
   <script src="assets/vendor/three-kl.min.js" defer></script>
   <script src="assets/motion/transition.js" defer></script>
-  <script src="assets/motion/sound.js" defer></script>
   <script src="assets/motion/terrain.js" defer></script>
   <script src="assets/motion/kl-stamp.js?v=8" defer></script>
   <script src="assets/motion/notebook-fx.js?v=7" defer></script>
@@ -76,74 +75,107 @@
           <a class="mast-link" href="#projects" data-hover="underline">Work</a>
           <a class="mast-link mast-cv" href="Kartik_CV.pdf" download="Kartik_Latthe_CV.pdf" data-hover="underline">CV <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
           <noscript><a class="mast-link" href="#notebook">Notebook</a><a class="mast-link" href="#certificates">Credentials</a><a class="mast-link" href="#contact">Contact</a></noscript>
-          <button class="index-trigger" type="button" hidden aria-expanded="false" aria-controls="site-index" aria-haspopup="dialog" data-magnetic>
+          <button class="index-trigger" type="button" hidden aria-expanded="false" aria-controls="site-index" aria-haspopup="dialog" data-magnetic data-hover="roll">
             <span class="index-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
-            <span>Index</span>
+            <span data-roll-label>Index</span>
           </button>
         </nav>
       </div>
-      <div class="index-backdrop" hidden></div>
-      <div id="site-index" class="index-panel" role="dialog" aria-modal="false" aria-label="Portfolio navigation" data-preview="portrait" hidden>
-        <div class="index-panel-inner">
+    </div>
+  </header>
+
+  <div id="site-index" class="index-panel" role="dialog" aria-modal="true" aria-label="Portfolio navigation" data-preview="portrait" hidden>
+        <div class="index-curtain" aria-hidden="true">
+          <svg class="index-curtain-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <path class="index-curtain-accent" d="M0 0 H100 V100 H0 Z"></path>
+            <path class="index-curtain-bg" d="M0 0 H100 V100 H0 Z"></path>
+          </svg>
+        </div>
+
+        <div class="index-panel-inner wrap">
           <div class="index-bar">
-            <span class="index-panel-title">01 — 05</span>
-            <button class="index-close" type="button" aria-label="Close index">
-              <svg class="icon" aria-hidden="true"><use href="#close"/></svg>
+            <a class="index-brand" href="#top">
+              <img src="assets/mark.svg" width="28" height="28" alt="">
+              <span>Kartik Latthe</span>
+            </a>
+            <button class="index-close" type="button" aria-label="Close index" data-magnetic>
+              <span class="index-close-cross" aria-hidden="true"><span></span><span></span></span>
+              <span>Close</span>
             </button>
           </div>
-          <ul class="index-list">
-            <li>
-              <a class="index-dest" href="#top" data-dest="portrait" data-current="true">
-                <span class="index-num">01</span>
-                <span class="index-name">Portrait</span>
-                <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
-              </a>
-            </li>
-            <li>
-              <a class="index-dest" href="#notebook" data-dest="notebook">
-                <span class="index-num">02</span>
-                <span class="index-name">Notebook</span>
-                <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
-              </a>
-            </li>
-            <li>
-              <a class="index-dest" href="#projects" data-dest="work">
-                <span class="index-num">03</span>
-                <span class="index-name">Selected work</span>
-                <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
-              </a>
-            </li>
-            <li>
-              <a class="index-dest" href="#certificates" data-dest="certificates">
-                <span class="index-num">04</span>
-                <span class="index-name">Credentials</span>
-                <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
-              </a>
-            </li>
-            <li>
-              <a class="index-dest" href="#contact" data-dest="contact">
-                <span class="index-num">05</span>
-                <span class="index-name">Contact</span>
-                <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
-              </a>
-            </li>
-          </ul>
 
-          <div class="index-preview" aria-hidden="true">
-            <div class="preview-scene" data-scene="portrait" data-active="true">
-              <span>01 · Bengaluru · Backend &amp; ML</span>
-            </div>
-            <div class="preview-scene" data-scene="notebook">
-              <span>02 · JSSATE ’28 · FastAPI · ML · 90+ DSA</span>
-            </div>
-            <div class="preview-scene" data-scene="work">
-              <span>03 · TerraSentinel · IntelliType · Admissions</span>
-            </div>
-            <div class="preview-scene" data-scene="certificates">
-              <span>04 · NPTEL Gold · Coursera · Udemy</span>
-            </div>
-            <div class="preview-scene" data-scene="contact">
-              <span>05 · kartiklatthe9@gmail.com</span>
+          <div class="index-stage-grid">
+            <nav class="index-nav" aria-label="Sections">
+              <ul class="index-list">
+                <li>
+                  <a class="index-dest" href="#top" data-dest="portrait" data-current="true">
+                    <span class="index-num">01</span>
+                    <span class="index-name">
+                      <span class="index-roll-clip">
+                        <span class="index-roll-primary">Portrait</span>
+                        <span class="index-roll-hot" aria-hidden="true">Portrait</span>
+                      </span>
+                    </span>
+                    <span class="index-dest-rule" aria-hidden="true"></span>
+                  </a>
+                </li>
+                <li>
+                  <a class="index-dest" href="#notebook" data-dest="notebook">
+                    <span class="index-num">02</span>
+                    <span class="index-name">
+                      <span class="index-roll-clip">
+                        <span class="index-roll-primary">Notebook</span>
+                        <span class="index-roll-hot" aria-hidden="true">Notebook</span>
+                      </span>
+                    </span>
+                    <span class="index-dest-rule" aria-hidden="true"></span>
+                  </a>
+                </li>
+                <li>
+                  <a class="index-dest" href="#projects" data-dest="work">
+                    <span class="index-num">03</span>
+                    <span class="index-name">
+                      <span class="index-roll-clip">
+                        <span class="index-roll-primary">Work</span>
+                        <span class="index-roll-hot" aria-hidden="true">Work</span>
+                      </span>
+                    </span>
+                    <span class="index-dest-rule" aria-hidden="true"></span>
+                  </a>
+                </li>
+                <li>
+                  <a class="index-dest" href="#certificates" data-dest="certificates">
+                    <span class="index-num">04</span>
+                    <span class="index-name">
+                      <span class="index-roll-clip">
+                        <span class="index-roll-primary">Credentials</span>
+                        <span class="index-roll-hot" aria-hidden="true">Credentials</span>
+                      </span>
+                    </span>
+                    <span class="index-dest-rule" aria-hidden="true"></span>
+                  </a>
+                </li>
+                <li>
+                  <a class="index-dest" href="#contact" data-dest="contact">
+                    <span class="index-num">05</span>
+                    <span class="index-name">
+                      <span class="index-roll-clip">
+                        <span class="index-roll-primary">Contact</span>
+                        <span class="index-roll-hot" aria-hidden="true">Contact</span>
+                      </span>
+                    </span>
+                    <span class="index-dest-rule" aria-hidden="true"></span>
+                  </a>
+                </li>
+              </ul>
+            </nav>
+
+            <div class="index-stage" aria-hidden="true">
+              <span class="index-cross index-cross-tl"></span>
+              <span class="index-cross index-cross-tr"></span>
+              <span class="index-cross index-cross-bl"></span>
+              <span class="index-cross index-cross-br"></span>
+              <canvas class="index-constellation"></canvas>
             </div>
           </div>
 
@@ -153,21 +185,16 @@
                 <svg viewBox="0 0 24 18" aria-hidden="true"><path d="M1 9h3l3-6 5 12 5-12 3 6h3"/></svg>
                 <span>Motion: On</span>
               </button>
-              <button class="sound-switch" type="button" hidden aria-label="Sound cues" aria-pressed="false">
-                <span>Sound: Off</span>
-              </button>
               <button class="cmdk-trigger" type="button" aria-label="Open command palette" title="Quick jump (Ctrl+K or /)">⌘K</button>
             </div>
             <div class="index-foot-links">
-              <a href="Kartik_CV.pdf" download="Kartik_Latthe_CV.pdf">CV</a>
-              <a href="https://github.com/KartikRL1201">GitHub</a>
-              <a href="https://www.linkedin.com/in/kartik-latthe-02568632b/">LinkedIn</a>
+              <a href="Kartik_CV.pdf" download="Kartik_Latthe_CV.pdf" data-hover="underline">CV</a>
+              <a href="https://github.com/KartikRL1201" data-hover="underline">GitHub</a>
+              <a href="https://www.linkedin.com/in/kartik-latthe-02568632b/" data-hover="underline">LinkedIn</a>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </header>
 
   <main id="main">
     <div class="cover-portal" data-nav-theme="cover">

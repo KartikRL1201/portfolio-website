@@ -149,38 +149,19 @@ li {
   font-weight: 650;
 }
 
-.index-panel {
-  width: 382px;
-}
-
-.index-panel-inner {
-  width: 380px;
-}
-
-.index-panel-title {
-  font-family: var(--mono);
-  font-size: 12.5px;
-  color: #9ba6c4;
-}
-
 .index-num {
   font-family: var(--mono);
-  font-size: 13px;
-  color: #9ba6c4;
+  font-size: 12.5px;
+  color: #a3b1d1;
 }
 
 .index-name {
   font-family: var(--display);
   font-optical-sizing: auto;
-  font-size: 18.5px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-}
-
-.preview-scene {
-  font-family: var(--mono);
-  font-size: 12.5px;
-  color: #c7d1eb;
+  font-size: clamp(2.4rem, 5.2vw, 4.7rem);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
 }
 
 .index-foot {
@@ -188,10 +169,10 @@ li {
 }
 
 .motion-switch {
-  min-height: 32px;
-  padding: 0 12px;
+  min-height: 36px;
+  padding: 4px 2px;
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 /* Chapter 01: Cobalt Blueprint Cover */
@@ -595,16 +576,8 @@ li {
     font-size: 13.5px;
   }
 
-  .index-panel {
-    width: auto;
-  }
-
-  .index-panel-inner {
-    width: 100%;
-  }
-
   .index-name {
-    font-size: 18px;
+    font-size: clamp(2rem, 9.6vw, 2.9rem);
   }
 
   .cover h1 {

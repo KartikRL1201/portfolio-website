@@ -20,35 +20,29 @@ for (const link of document.querySelectorAll('a[data-project]')) {
   });
 }
 
-// Expanding Index control (desktop anchored growth + mobile full sheet + tucked Motion switch).
+// Fullscreen Spatial Index Navigation Drawer (`menuOverlay` + `curveCover` + Constellation Stage).
 const mast = document.querySelector('.mast');
 const indexTrigger = document.querySelector('.index-trigger');
 const indexPanel = document.getElementById('site-index');
-const indexBackdrop = document.querySelector('.index-backdrop');
 const indexClose = indexPanel?.querySelector('.index-close');
+const indexBrand = indexPanel?.querySelector('.index-brand');
+const indexList = indexPanel?.querySelector('.index-list');
 const indexDests = indexPanel ? [...indexPanel.querySelectorAll('.index-dest')] : [];
-const indexPreviews = indexPanel ? [...indexPanel.querySelectorAll('.preview-scene')] : [];
-const mobileSheetQuery = matchMedia('(max-width: 700px)');
 const bgLandmarks = [
+  mast,
   document.querySelector('main'),
   document.querySelector('footer'),
-  document.querySelector('.identity'),
-  ...document.querySelectorAll('.mast-link'),
 ].filter(Boolean);
 
 if (indexTrigger && indexPanel && indexClose) {
   indexTrigger.hidden = false;
   let indexOpen = false;
+  let activeChapter = 'portrait';
 
   function setPreview(destName) {
     if (!destName) return;
     indexPanel.dataset.preview = destName;
-    indexDests.forEach((item) => {
-      item.dataset.current = String(item.dataset.dest === destName);
-    });
-    indexPreviews.forEach((scene) => {
-      scene.dataset.active = String(scene.dataset.scene === destName);
-    });
+    window.PortfolioMotion?.setIndexChapter?.(destName);
   }
 
   function nearestSection() {
@@ -68,19 +62,34 @@ if (indexTrigger && indexPanel && indexClose) {
     return current;
   }
 
+  function syncCurrentChapter(destName) {
+    activeChapter = destName;
+    indexDests.forEach((item) => {
+      item.dataset.current = String(item.dataset.dest === destName);
+    });
+    setPreview(destName);
+  }
+
+  function setHoverFocus(destEl) {
+    indexList?.classList.toggle('has-hover', Boolean(destEl));
+    indexDests.forEach((item) => {
+      item.classList.toggle('is-hot', item === destEl);
+    });
+    setPreview(destEl?.dataset?.dest || activeChapter);
+  }
+
   function syncModalState(open) {
-    const isMobile = mobileSheetQuery.matches;
     mast?.classList.toggle('is-index-open', open);
-    indexPanel.setAttribute('aria-modal', String(open && isMobile));
-    if (indexBackdrop) indexBackdrop.hidden = !(open && isMobile);
-    document.documentElement.classList.toggle('index-open-mobile', open && isMobile);
+    indexPanel.setAttribute('aria-modal', String(open));
+    document.documentElement.classList.toggle('index-open', open);
     bgLandmarks.forEach((el) => {
-      el.inert = Boolean(open && isMobile);
+      el.inert = Boolean(open);
     });
   }
 
   function finishClose(returnFocus) {
     indexPanel.hidden = true;
+    setHoverFocus(null);
     syncModalState(false);
     indexTrigger.setAttribute('aria-expanded', 'false');
     if (returnFocus) indexTrigger.focus({ preventScroll: true });
@@ -90,14 +99,15 @@ if (indexTrigger && indexPanel && indexClose) {
   function openIndex() {
     if (indexOpen) return;
     indexOpen = true;
-    setPreview(nearestSection());
+    syncCurrentChapter(nearestSection());
+    setHoverFocus(null);
     indexTrigger.setAttribute('aria-expanded', 'true');
     indexPanel.hidden = false;
     syncModalState(true);
     const animate = window.PortfolioMotion?.openIndex;
-    const focusTarget = indexDests[0] || indexClose;
+    const focusTarget = indexDests.find((d) => d.dataset.current === 'true') || indexDests[0] || indexClose;
     if (animate) {
-      animate(indexPanel, indexTrigger, indexBackdrop, mobileSheetQuery.matches, () => {
+      animate(indexPanel, indexTrigger, null, false, () => {
         focusTarget.focus({ preventScroll: true });
       });
     } else {
@@ -105,12 +115,18 @@ if (indexTrigger && indexPanel && indexClose) {
     }
   }
 
-  function closeIndex({ returnFocus = true } = {}) {
+  function closeIndex({ returnFocus = true, scrollTarget = null } = {}) {
     if (!indexOpen) return;
     indexOpen = false;
+    if (scrollTarget) {
+      document.documentElement.classList.remove('index-open');
+      bgLandmarks.forEach((el) => { el.inert = false; });
+      window.PortfolioMotion?.indexClosed?.();
+      window.PortfolioMotion?.scrollToElement?.(scrollTarget);
+    }
     const animateClose = window.PortfolioMotion?.closeIndex;
     if (animateClose) {
-      animateClose(indexPanel, indexTrigger, indexBackdrop, mobileSheetQuery.matches, () => finishClose(returnFocus));
+      animateClose(indexPanel, indexTrigger, null, false, () => finishClose(returnFocus));
     } else {
       finishClose(returnFocus);
     }
@@ -121,22 +137,42 @@ if (indexTrigger && indexPanel && indexClose) {
     else openIndex();
   });
   indexClose.addEventListener('click', () => closeIndex({ returnFocus: true }));
-  indexBackdrop?.addEventListener('click', () => closeIndex({ returnFocus: true }));
+
+  indexList?.addEventListener('pointerleave', () => {
+    if (indexOpen) setHoverFocus(null);
+  });
+
+  indexPanel.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || !indexOpen) return;
+    const x = ((e.clientX / (window.innerWidth || 1)) * 100).toFixed(2);
+    const y = ((e.clientY / (window.innerHeight || 1)) * 100).toFixed(2);
+    indexPanel.style.setProperty('--imx', `${x}%`);
+    indexPanel.style.setProperty('--imy', `${y}%`);
+  }, { passive: true });
+
+  const handleNavClick = (link) => (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    const href = link.getAttribute('href') || '';
+    if (!href.startsWith('#')) return;
+    e.preventDefault();
+    const target = document.getElementById(href.slice(1));
+    closeIndex({ returnFocus: false, scrollTarget: target });
+  };
+
+  indexBrand?.addEventListener('click', handleNavClick(indexBrand));
 
   indexDests.forEach((dest) => {
     dest.addEventListener('pointerenter', (e) => {
-      if (e.pointerType === 'mouse') setPreview(dest.dataset.dest);
+      if (e.pointerType === 'mouse') setHoverFocus(dest);
     });
     dest.addEventListener('focus', () => setPreview(dest.dataset.dest));
-    dest.addEventListener('click', () => {
-      closeIndex({ returnFocus: false });
-    });
+    dest.addEventListener('click', handleNavClick(dest));
   });
 
   const cmdkTrigger = indexPanel.querySelector('.cmdk-trigger');
   cmdkTrigger?.addEventListener('click', () => {
     closeIndex({ returnFocus: false });
-    setTimeout(() => window.PortfolioFun?.openPalette?.(), 60);
+    setTimeout(() => window.PortfolioFun?.openPalette?.(), 90);
   });
 
   document.addEventListener('keydown', (e) => {
@@ -146,7 +182,7 @@ if (indexTrigger && indexPanel && indexClose) {
       closeIndex({ returnFocus: true });
       return;
     }
-    if (e.key === 'Tab' && mobileSheetQuery.matches) {
+    if (e.key === 'Tab') {
       const focusable = [...indexPanel.querySelectorAll('a[href], button:not([disabled]):not([hidden])')];
       if (!focusable.length) return;
       const first = focusable[0];
@@ -159,25 +195,6 @@ if (indexTrigger && indexPanel && indexClose) {
         first.focus();
       }
     }
-  });
-
-  document.addEventListener('pointerdown', (e) => {
-    if (!indexOpen || mobileSheetQuery.matches) return;
-    if (!indexPanel.contains(e.target) && !indexTrigger.contains(e.target)) {
-      closeIndex({ returnFocus: false });
-    }
-  });
-
-  indexPanel.addEventListener('focusout', (e) => {
-    if (!indexOpen || mobileSheetQuery.matches) return;
-    const next = e.relatedTarget;
-    if (next && !indexPanel.contains(next) && !indexTrigger.contains(next)) {
-      closeIndex({ returnFocus: false });
-    }
-  });
-
-  mobileSheetQuery.addEventListener('change', () => {
-    if (indexOpen) syncModalState(true);
   });
 }
 
@@ -217,7 +234,6 @@ if (notebookSpread && stampTabs.length && notebookSheets.length) {
     if (syncStamp) stampInstance?.select(idx, !force);
     window.PortfolioNotebookFX?.onSelect?.(idx);
     if (!force && prev !== idx) {
-      if (!fromScroll) window.PortfolioSound?.tick?.();
       window.PortfolioMotion?.swapNotebookSheet?.(notebookSheets[prev], notebookSheets[idx]);
     }
   }
