@@ -723,14 +723,6 @@ main{position:relative;z-index:2;background:var(--paper)}
 }
 .study-coursework-line span{transition:color 140ms var(--ease)}
 .study-coursework-line span:hover{color:var(--cover)}
-.study-academic-note{
-  margin:0;
-  font-family:var(--mono);
-  font-size:12px;
-  font-weight:500;
-  line-height:1.45;
-  color:#4b5264;
-}
 
 .sheet-links{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;margin-top:2px}
 
@@ -777,6 +769,15 @@ main{position:relative;z-index:2;background:var(--paper)}
   letter-spacing:.03em;
   color:#4b5264;
 }
+.study-stat--compact{gap:5px;padding-bottom:2px}
+.study-stat--compact .stat-value{
+  font-size:clamp(1.35rem,2.1vw,2.15rem);
+  font-weight:700;
+  letter-spacing:-.035em;
+  color:#41485c;
+  line-height:1.05;
+}
+.study-stat--compact .stat-label{font-size:11.5px;color:#555c6e}
 
 /* Folio 02 (Build — Spatial Skill Spotlight & Kinetic Theater) */
 .build-editorial{gap:clamp(14px,1.8vh,22px)}
@@ -1291,6 +1292,7 @@ main{position:relative;z-index:2;background:var(--paper)}
   .domain-row{min-height:34px;padding:4px 2px}
   .study-stats,.build-skill-theater,.practice-bottom-stage{padding-top:8px}
   .stat-value{font-size:clamp(2.3rem,4.0vw,4.35rem)}
+  .study-stat--compact .stat-value{font-size:clamp(1.2rem,1.8vw,1.8rem)}
   .skill-ribbon--major .skill-token{font-size:clamp(1.6rem,2.5vw,2.7rem)}
   .practice-field-wrap{height:88px}
 }
@@ -1330,6 +1332,7 @@ main{position:relative;z-index:2;background:var(--paper)}
   .study-ed-top{align-items:center;gap:12px}
   .study-rotary-seal{width:76px;height:76px;margin-top:0}
   .stat-value{font-size:clamp(1.85rem,8.6vw,3rem)}
+  .study-stat--compact .stat-value{font-size:clamp(1.18rem,5.2vw,1.65rem)}
 }
 
 @media(max-width:920px){

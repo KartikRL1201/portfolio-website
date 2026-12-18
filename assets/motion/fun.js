@@ -311,7 +311,7 @@
 
     const actions = [
       { group: 'Jump', label: 'Cover & Intro', hint: '#top', run: () => navigate('#top') },
-      { group: 'Jump', label: 'Notebook · Study, Build & Practice', hint: '#notebook', run: () => navigate('#notebook') },
+      { group: 'Jump', label: 'Profile · Study, Build & Practice', hint: '#notebook', run: () => navigate('#notebook') },
       { group: 'Jump', label: 'Selected Work', hint: '#projects', run: () => navigate('#projects') },
       { group: 'Jump', label: 'Credentials Deck', hint: '#certificates', run: () => navigate('#certificates') },
       { group: 'Jump', label: 'Contact & Closing Stamp', hint: '#contact', run: () => navigate('#contact') },
