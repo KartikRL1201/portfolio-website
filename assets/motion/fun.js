@@ -25,7 +25,7 @@
       { label: '91% Gold', tone: 'gold' },
       { label: 'MySQL ACID', tone: 'dark' },
       { label: 'PostGIS', tone: 'blue' },
-      { label: '90+ DSA', tone: 'gold' },
+      { label: 'SIH ’26', tone: 'gold' },
       { label: 'Docker', tone: 'dark' },
       { label: 'KL', tone: 'gold' },
       { label: 'BLR', tone: 'blue' },
@@ -311,7 +311,7 @@
 
     const actions = [
       { group: 'Jump', label: 'Cover & Intro', hint: '#top', run: () => navigate('#top') },
-      { group: 'Jump', label: 'Notebook · Study, Build & Practice', hint: '#notebook', run: () => navigate('#notebook') },
+      { group: 'Jump', label: 'Profile · Study, Build & Practice', hint: '#notebook', run: () => navigate('#notebook') },
       { group: 'Jump', label: 'Selected Work', hint: '#projects', run: () => navigate('#projects') },
       { group: 'Jump', label: 'Credentials Deck', hint: '#certificates', run: () => navigate('#certificates') },
       { group: 'Jump', label: 'Contact & Closing Stamp', hint: '#contact', run: () => navigate('#contact') },

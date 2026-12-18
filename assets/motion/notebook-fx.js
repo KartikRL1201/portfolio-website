@@ -236,8 +236,8 @@
       }
 
       const effStep = Number(stageEl.dataset.dotStep || (maxFontPx > 72 ? 4 : step));
-      const dotLarge = effStep > 3 ? 2.7 : 2.2;
-      const dotSmall = effStep > 3 ? 2.1 : 1.7;
+      const dotLarge = effStep <= 2 ? 1.6 : effStep > 3 ? 2.7 : 2.2;
+      const dotSmall = effStep <= 2 ? 1.25 : effStep > 3 ? 2.1 : 1.7;
       const data = og.getImageData(0, 0, w, h).data;
       pts = [];
       for (let y = 0; y < h; y += effStep) {
@@ -403,8 +403,13 @@
     });
     ro.observe(textEl);
 
+    const onDown = (e) => {
+      if (!motionOn || !fineMouse.matches || e.button !== 0) return;
+      if (stageEl.dataset.dotBurst === '1') scatterBurst(0.85);
+    };
     stageEl.addEventListener('pointermove', onMove, { passive: true });
     stageEl.addEventListener('pointerleave', onLeave);
+    stageEl.addEventListener('pointerdown', onDown, { passive: true });
 
     return {
       stageEl,
@@ -417,6 +422,7 @@
         ro.disconnect();
         stageEl.removeEventListener('pointermove', onMove);
         stageEl.removeEventListener('pointerleave', onLeave);
+        stageEl.removeEventListener('pointerdown', onDown);
         clearVisualMask();
       },
     };
@@ -1149,11 +1155,27 @@
             const t = gsap.to(sweep, { strokeDashoffset: 0, duration: 0.96, ease: 'power2.out' });
             disposers.push(() => t.kill());
           }
+          const studyBursts = particleFields.filter((f) => f.hasBurst && band.contains(f.stageEl));
+          studyBursts.forEach((f, idx) => {
+            const bt = setTimeout(() => f.burst(0.42), 180 + idx * 75);
+            disposers.push(() => clearTimeout(bt));
+          });
           revealIo.disconnect();
         }, { threshold: 0.14 });
         revealIo.observe(band);
         disposers.push(() => revealIo.disconnect());
       }
+
+      // Spin rotary credential seal smoothly when hovering Study subjects or metrics
+      const kickSeal = (e) => {
+        if (!motionOn || e.pointerType !== 'mouse') return;
+        sealState.boost = Math.min(180, sealState.boost + 44);
+      };
+      const studyTargets = $$('#study-panel .k-word, .study-stat, .study-stat-mini', band);
+      studyTargets.forEach((el) => {
+        el.addEventListener('pointerenter', kickSeal, { passive: true });
+        disposers.push(() => el.removeEventListener('pointerenter', kickSeal));
+      });
     }
 
     band._ensureMounted = initBand;

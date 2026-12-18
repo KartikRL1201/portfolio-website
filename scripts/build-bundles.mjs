@@ -320,7 +320,7 @@ function writeRel(rel, content) {
   return content.length;
 }
 
-const V = 'v16';
+const V = 'v19';
 
 // 1. Main site CSS bundle (replaces 5 render-blocking stylesheets)
 const siteCss = minifyCss([
