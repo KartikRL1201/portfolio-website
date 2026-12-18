@@ -731,7 +731,7 @@ main{position:relative;z-index:2;background:var(--paper)}
   grid-row:2;
   pointer-events:auto;
   display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(240px,.85fr);
   gap:clamp(16px,2.8vw,48px);
   padding-top:clamp(14px,2vh,22px);
   border-top:1px solid rgba(23,25,30,.14);
@@ -769,15 +769,43 @@ main{position:relative;z-index:2;background:var(--paper)}
   letter-spacing:.03em;
   color:#4b5264;
 }
-.study-stat--compact{gap:5px;padding-bottom:2px}
-.study-stat--compact .stat-value{
-  font-size:clamp(1.35rem,2.1vw,2.15rem);
-  font-weight:700;
-  letter-spacing:-.035em;
-  color:#41485c;
-  line-height:1.05;
+.study-stat-stack{
+  display:grid;
+  gap:0;
+  align-self:end;
+  min-width:210px;
 }
-.study-stat--compact .stat-label{font-size:11.5px;color:#555c6e}
+.study-stat-mini{
+  position:relative;
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:18px;
+  padding:7px 0;
+  cursor:default;
+}
+.study-stat-mini + .study-stat-mini{
+  border-top:1px solid rgba(23,25,30,.1);
+}
+.mini-label{
+  font-family:var(--mono);
+  font-size:12px;
+  font-weight:500;
+  color:#525868;
+  white-space:nowrap;
+  transition:color 180ms var(--ease);
+}
+.study-stat-mini:hover .mini-label{color:var(--cover)}
+.mini-val{
+  display:inline-block;
+  font-family:var(--display);
+  font-size:clamp(1.05rem,1.45vw,1.35rem);
+  font-weight:750;
+  letter-spacing:-.025em;
+  color:#383f52;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
 
 /* Folio 02 (Build — Spatial Skill Spotlight & Kinetic Theater) */
 .build-editorial{gap:clamp(14px,1.8vh,22px)}
@@ -933,38 +961,24 @@ main{position:relative;z-index:2;background:var(--paper)}
 
 /* Folio 03 (Practice — Spatial Pattern Index & Interactive Bézier Concept Graph) */
 .practice-editorial{gap:clamp(12px,1.6vh,20px)}
-.practice-statement .k-word{
+:is(.study-statement,.practice-statement) .k-word{
   position:relative;
-  display:inline-block;
-  transition:color 220ms var(--ease),transform 220ms var(--ease);
+  display:inline;
+  padding-bottom:1px;
+  background-image:linear-gradient(var(--cover),var(--cover));
+  background-repeat:no-repeat;
+  background-size:0% 2px;
+  background-position:0 100%;
+  transition:color 220ms var(--ease),background-size 240ms var(--ease);
 }
-.practice-statement .k-word::after{
-  content:"";
-  position:absolute;
-  left:0;
-  right:0;
-  bottom:-1px;
-  height:2px;
-  background:var(--cover);
-  transform:scaleX(0);
-  transform-origin:left center;
-  transition:transform 240ms var(--ease);
-}
-.practice-statement .k-word[data-lit="true"]{color:var(--cover);transform:translateY(-1px)}
-.practice-statement .k-word[data-lit="true"]::after{transform:scaleX(1)}
+.study-statement .k-word:hover,
+.practice-statement .k-word:hover,
+.practice-statement .k-word[data-lit="true"]{color:var(--cover);background-size:100% 2px}
 .practice-actions-row{
   display:flex;
   align-items:center;
-  justify-content:space-between;
+  justify-content:flex-end;
   gap:16px;
-}
-.practice-foundations{
-  margin:0;
-  font-family:var(--mono);
-  font-size:12.5px;
-  line-height:1.48;
-  color:#3e4556;
-  max-width:34ch;
 }
 .orbital-cta{
   position:relative;
@@ -1292,7 +1306,7 @@ main{position:relative;z-index:2;background:var(--paper)}
   .domain-row{min-height:34px;padding:4px 2px}
   .study-stats,.build-skill-theater,.practice-bottom-stage{padding-top:8px}
   .stat-value{font-size:clamp(2.3rem,4.0vw,4.35rem)}
-  .study-stat--compact .stat-value{font-size:clamp(1.2rem,1.8vw,1.8rem)}
+  .mini-val{font-size:clamp(1rem,1.3vw,1.2rem)}
   .skill-ribbon--major .skill-token{font-size:clamp(1.6rem,2.5vw,2.7rem)}
   .practice-field-wrap{height:88px}
 }
@@ -1310,6 +1324,7 @@ main{position:relative;z-index:2;background:var(--paper)}
   .stamp-tabs{grid-row:3;width:100%;max-width:420px}
   .study-editorial{grid-column:1;grid-row:1;gap:16px}
   .study-stats{grid-column:1;grid-row:2;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 20px}
+  .study-stat-stack{grid-column:1/-1;min-width:0}
   .build-skill-theater{
     grid-column:1;
     grid-row:2;
@@ -1332,7 +1347,6 @@ main{position:relative;z-index:2;background:var(--paper)}
   .study-ed-top{align-items:center;gap:12px}
   .study-rotary-seal{width:76px;height:76px;margin-top:0}
   .stat-value{font-size:clamp(1.85rem,8.6vw,3rem)}
-  .study-stat--compact .stat-value{font-size:clamp(1.18rem,5.2vw,1.65rem)}
 }
 
 @media(max-width:920px){

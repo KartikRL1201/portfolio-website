@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-interactive-src="assets/site-interactive.v18.min.js" data-below-src="assets/site-below.v18.min.js">
+<html lang="en" data-interactive-src="assets/site-interactive.v19.min.js" data-below-src="assets/site-below.v19.min.js">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,7 +15,7 @@
   <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/kartik-cutout.webp" as="image" type="image/webp" fetchpriority="high">
-  <link rel="stylesheet" href="assets/site.v18.min.css">
+  <link rel="stylesheet" href="assets/site.v19.min.css">
   <script>
     try {
       const root = document.documentElement;
@@ -27,8 +27,8 @@
       }
     } catch { /* The unenhanced cover is always available. */ }
   </script>
-  <script src="assets/site-boot.v18.min.js" defer></script>
-  <script src="assets/site-core.v18.min.js" defer></script>
+  <script src="assets/site-boot.v19.min.js" defer></script>
+  <script src="assets/site-core.v19.min.js" defer></script>
 </head>
 <body id="top">
   <div class="scroll-progress" aria-hidden="true"></div>
@@ -278,21 +278,12 @@
 
                     <!-- Inaacionalikil-inspired two-weight bare editorial statement -->
                     <p class="study-statement" data-nb-write>
-                      <span class="stmt-muted">Architecting software foundations in Bengaluru — </span><strong class="stmt-bold">8.61 GPA across Data Structures, Algorithms, DBMS, Operating Systems, Computer Networks &amp; OOP.</strong>
+                      <span class="stmt-muted">Architecting software foundations in Bengaluru — </span><strong class="stmt-bold">8.61 GPA across <span class="k-word">Data Structures</span>, <span class="k-word">Algorithms</span>, <span class="k-word">DBMS</span>, <span class="k-word">Operating Systems</span>, <span class="k-word">Computer Networks</span> &amp; <span class="k-word">OOP</span>.</strong>
                     </p>
-
-                    <div class="study-coursework-line" aria-label="Core coursework">
-                      <span>Data Structures &amp; Algorithms</span>
-                      <span>Design &amp; Analysis</span>
-                      <span>DBMS</span>
-                      <span>Operating Systems</span>
-                      <span>Computer Networks</span>
-                      <span>OOP</span>
-                    </div>
 
                     <div class="sheet-links">
                       <a class="quiet-link" href="Kartik_CV.pdf" download="Kartik_Latthe_CV.pdf" data-hover="underline">Download CV <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
-                      <a class="quiet-link" href="#certificates" data-hover="underline">NPTEL Gold 91% · 6 credentials <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+                      <a class="quiet-link" href="#certificates" data-hover="underline">View credentials <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
                     </div>
                   </div>
 
@@ -314,18 +305,21 @@
                       <span class="stat-label">NPTEL Cloud · IIT Kharagpur</span>
                     </div>
 
-                    <div class="study-stat study-stat--compact" data-stat="95.68%">
-                      <div class="stat-figure-stage">
-                        <span class="stat-value">95.68%</span>
+                    <div class="study-stat-stack" aria-label="School academic records">
+                      <div class="study-stat-mini" data-stat="95.68%">
+                        <span class="mini-label">Class X · Secondary</span>
+                        <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="18" data-dot-pad-y="12" data-dot-radius="46" data-dot-step="2" data-dot-burst="1">
+                          <strong class="mini-val dot-text">95.68%</strong>
+                          <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
+                        </div>
                       </div>
-                      <span class="stat-label">Class X · Secondary</span>
-                    </div>
-
-                    <div class="study-stat study-stat--compact" data-stat="90.83%">
-                      <div class="stat-figure-stage">
-                        <span class="stat-value">90.83%</span>
+                      <div class="study-stat-mini" data-stat="90.83%">
+                        <span class="mini-label">Class XII · PUC II</span>
+                        <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="18" data-dot-pad-y="12" data-dot-radius="46" data-dot-step="2" data-dot-burst="1">
+                          <strong class="mini-val dot-text">90.83%</strong>
+                          <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
+                        </div>
                       </div>
-                      <span class="stat-label">PUC II · Class XII</span>
                     </div>
                   </div>
                 </div>
@@ -386,7 +380,7 @@
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">04</span>
                         <span class="domain-name" data-text="Systems &amp; Core CS"><span>Systems &amp; Core CS</span></span>
-                        <span class="domain-preview">Python · C++ · Linux · Git</span>
+                        <span class="domain-preview">Python · C++ · Linux</span>
                         <span class="domain-count">Runtime</span>
                       </button>
                     </div>
@@ -497,7 +491,6 @@
                     </div>
 
                     <div class="practice-actions-row">
-                      <p class="practice-foundations">Applied in 50k beam tries &amp; spatial graphs · 90+ LeetCode</p>
                       <a class="orbital-cta" href="https://leetcode.com/u/KartikRL1201/" aria-label="Open Kartik's LeetCode profile">
                         <svg class="orbital-rings" viewBox="0 0 112 112" aria-hidden="true">
                           <circle class="orb-ring-1" cx="56" cy="56" r="52" pathLength="100"/>
