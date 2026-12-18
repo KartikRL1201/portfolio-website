@@ -25,7 +25,7 @@
       { label: '91% Gold', tone: 'gold' },
       { label: 'MySQL ACID', tone: 'dark' },
       { label: 'PostGIS', tone: 'blue' },
-      { label: '90+ DSA', tone: 'gold' },
+      { label: 'SIH ’26', tone: 'gold' },
       { label: 'Docker', tone: 'dark' },
       { label: 'KL', tone: 'gold' },
       { label: 'BLR', tone: 'blue' },

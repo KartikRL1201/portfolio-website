@@ -723,6 +723,14 @@ main{position:relative;z-index:2;background:var(--paper)}
 }
 .study-coursework-line span{transition:color 140ms var(--ease)}
 .study-coursework-line span:hover{color:var(--cover)}
+.study-academic-note{
+  margin:0;
+  font-family:var(--mono);
+  font-size:12px;
+  font-weight:500;
+  line-height:1.45;
+  color:#4b5264;
+}
 
 .sheet-links{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;margin-top:2px}
 
