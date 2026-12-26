@@ -5,17 +5,15 @@
   let terrain = window.createTerrain?.() || null;
   if (!window.gsap || !window.ScrollTrigger) return;
   gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.config({ ignoreMobileResize: true });
   const system = matchMedia('(prefers-reduced-motion: reduce)');
   const mouse = matchMedia('(hover: hover) and (pointer: fine)');
-  const desktopPinQuery = matchMedia('(min-width: 1021px)');
   const desktopWorkQuery = matchMedia('(min-width: 921px)');
   const svgNS = 'http://www.w3.org/2000/svg';
   const clamp = gsap.utils.clamp;
 
   let choice, stop, scroller, smoothHandle, active = false, introduced = false, surveyed = false;
-  let tabTween, conduitTl, notebookTrigger, portalTrigger, kickOrbitFn;
-  // Keep the current shot when a rotation changes the pin distance (including
-  // tablet rotations that rebuild the desktop-only Notebook choreography).
+  let tabTween, kickOrbitFn, portalTrigger;
   let shotWidth = window.innerWidth, shotProgress = 0;
   try { choice = localStorage.getItem('portfolio-motion'); } catch { /* Storage is optional. */ }
 
@@ -207,7 +205,7 @@
     disposers.push(() => { cursor.classList.remove('is-hot'); gsap.set(cursor, { clearProps: 'all', autoAlpha: 0 }); });
   }
 
-  // `split-entrances.md` headline masks + `print-effects.md` registration slip.
+  // Reveal headings once, preserving their accessible name.
   function attachEditorialTypography(disposers) {
     $$('[data-split-reveal]').forEach((heading) => {
       const original = heading.innerHTML;
@@ -262,81 +260,6 @@
       });
     });
 
-    // `scrubStatement` (`scroll-effects.md`) word luminance sweep on Notebook statement.
-    $$('[data-scrub-statement]').forEach((el) => {
-      const original = el.textContent;
-      const words = original.trim().split(/\s+/);
-      el.setAttribute('aria-label', original.trim());
-      el.replaceChildren(...words.flatMap((w, i) => {
-        const span = document.createElement('span');
-        span.className = 'scrub-word';
-        span.setAttribute('aria-hidden', 'true');
-        span.textContent = w;
-        return i < words.length - 1 ? [span, ' '] : [span];
-      }));
-      const pieces = $$('.scrub-word', el);
-      gsap.fromTo(pieces, { opacity: .58 }, {
-        opacity: 1,
-        ease: 'none',
-        stagger: .08,
-        scrollTrigger: { trigger: el, start: 'clamp(top 92%)', end: 'clamp(top 42%)', scrub: .35 },
-      });
-      disposers.push(() => {
-        el.removeAttribute('aria-label');
-        el.textContent = original;
-      });
-    });
-
-    // `registrationSlip` (`print-effects.md`) on closing Contact heading.
-    const regTarget = $('[data-reg-slip]');
-    if (regTarget) {
-      let slipCopy = null;
-      const trigger = ScrollTrigger.create({
-        trigger: regTarget,
-        start: 'clamp(top 88%)',
-        once: true,
-        onEnter() {
-          const parent = regTarget.parentElement;
-          if (!parent) return;
-          slipCopy = regTarget.cloneNode(true);
-          slipCopy.removeAttribute('id');
-          slipCopy.setAttribute('aria-hidden', 'true');
-          const rb = regTarget.getBoundingClientRect();
-          const pb = parent.getBoundingClientRect();
-          Object.assign(slipCopy.style, {
-            position: 'absolute',
-            left: `${rb.left - pb.left}px`,
-            top: `${rb.top - pb.top}px`,
-            width: `${rb.width}px`,
-            margin: '0',
-            color: '#facc15',
-            opacity: '.55',
-            pointerEvents: 'none',
-            zIndex: '0',
-          });
-          if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
-          regTarget.style.position = 'relative';
-          regTarget.style.zIndex = '1';
-          parent.append(slipCopy);
-          gsap.timeline({
-            onComplete: () => {
-              slipCopy?.remove();
-              slipCopy = null;
-              regTarget.style.removeProperty('position');
-              regTarget.style.removeProperty('zIndex');
-            },
-          })
-            .fromTo(slipCopy, { x: 14, y: 5 }, { x: -2, y: -1, duration: .34, ease: 'power2.out' })
-            .to(slipCopy, { x: 0, y: 0, opacity: 0, duration: .26, ease: 'back.out(2.2)' });
-        },
-      });
-      disposers.push(() => {
-        trigger.kill();
-        slipCopy?.remove();
-        regTarget.style.removeProperty('position');
-        regTarget.style.removeProperty('zIndex');
-      });
-    }
   }
 
   // Inline vector artwork layers for IntelliType and Admissions.
@@ -346,7 +269,10 @@
     const task = (async () => {
       const img = $('img', art), res = await fetch(img.src);
       if (!res.ok) throw Error('Plate unavailable');
-      const svg = new DOMParser().parseFromString(await res.text(), 'image/svg+xml').documentElement;
+      const markup = await res.text();
+      // A second jump may have started while the illustration was in flight.
+      if (window.PortfolioScenes.moving()) await new Promise(window.PortfolioScenes.whenStill);
+      const svg = new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement;
       if (svg.localName !== 'svg') throw Error('Invalid plate');
       svg.classList.add('layer-art');
       svg.style.pointerEvents = 'auto';
@@ -541,8 +467,7 @@
   const bead = $('.satellite'), arc = $('.orbit-arc'), circumference = arc.getTotalLength();
   function placeOrbit(phase) {
     const p = ((phase % 1) + 1) % 1, pt = arc.getPointAtLength(p * circumference);
-    bead.setAttribute('transform', `translate(${pt.x} ${pt.y}) rotate(31)`);
-    arc.style.strokeDashoffset = String(16 - p * 100);
+    bead.setAttribute('transform', `translate(${pt.x} ${pt.y})`);
   }
   placeOrbit(.94);
 
@@ -590,12 +515,18 @@
           portal.classList.remove('has-laptop');
           document.documentElement.classList.remove('is-laptop-pending');
         } else {
+          let lastProgress = -1;
           const syncLaptop = ({ progress: p }) => {
             if (window.innerWidth === shotWidth) shotProgress = p;
             const done = p >= 0.988;
+            if (lastProgress === p) return;
+            const wasOpen = lastProgress >= .988;
+            lastProgress = p;
             laptopIntro.setProgress(p);
             laptopIntro.setActive(!done);
             gate.style.visibility = done ? 'hidden' : 'visible';
+            portal.classList.toggle('is-projecting', !done);
+            if (!wasOpen && done) window.dispatchEvent(new Event('portfolio:opened'));
             if (hud) {
               const opacity = clamp(0, 1, 1 - (p - 0.72) / 0.16);
               hud.style.opacity = opacity;
@@ -637,7 +568,7 @@
             portalTrigger?.kill();
             portalTrigger = null;
             laptopIntro.dispose();
-            portal.classList.remove('has-laptop');
+            portal.classList.remove('has-laptop', 'is-projecting');
             gate.style.removeProperty('visibility');
             if (hud) {
               hud.style.removeProperty('opacity');
@@ -659,9 +590,17 @@
       }
 
       const orbit = { arrival: 0, travel: 0, hand: 0, note: .94 };
-      const register = $('.portrait-register');
+
       function plotOrbit() { placeOrbit(orbit.note + orbit.arrival + orbit.travel + orbit.hand); }
+      const ribbons = $$('.portrait .orbit-field');
+      const pulse = gsap.timeline({ paused: true })
+        .to(ribbons, {
+          xPercent: i => (i - 1) * 4, yPercent: i => (1 - i) * 5,
+          skewY: i => 8 - i * 9, duration: .4, stagger: .065, ease: 'power2.out',
+        })
+        .to(ribbons, { xPercent: 0, yPercent: 0, skewY: 0, stagger: .055, duration: .68, ease: 'power3.out' });
       kickOrbitFn = () => {
+        pulse.restart();
         gsap.to(orbit, {
           hand: orbit.hand + 1,
           duration: 1.15,
@@ -670,19 +609,24 @@
           onUpdate: plotOrbit,
         });
       };
-      disposers.push(() => { kickOrbitFn = null; });
-      gsap.set(register, { svgOrigin: '305 298', rotation: 0 });
+      const spin = $('.orbit-control');
+      spin.hidden = false;
+      spin.addEventListener('click', kickOrbitFn, { signal });
+      disposers.push(() => {
+        spin.hidden = true;
+        kickOrbitFn = null;
+        gsap.killTweensOf(orbit);
+      });
 
-      // Cover intro + SVG architectural stroke drawIn + vertical scroll cue loop.
       if (!introduced && (!location.hash || location.hash === '#top') && scrollY < cover.offsetHeight) {
         const intro = gsap.timeline({ defaults: { ease: 'power3.out' } });
         intro.from('.name-ink', { yPercent: 105, rotation: 2, transformOrigin: 'left bottom', duration: .68, stagger: .08 }, 0)
           .from('.cover-intro', { y: 14, duration: .52 }, .12)
           .from('.cover-actions', { y: 12, duration: .48 }, .18)
-          .from(register, { rotation: -45, opacity: .35, duration: .88 }, .04)
-          .from('.orbit-lean', { scale: .88, rotation: -6, duration: .85 }, 0)
+          .from('.orbit-lean', { scale: .68, rotation: -24, duration: 1.12 }, 0)
+          .from(ribbons, { rotationX: 65, rotationY: i => -42 + 32 * i, stagger: .075, duration: 1.05 }, 0)
+          .from('.orbit-arc', { strokeDashoffset: 85, duration: 1.25 }, 0)
           .from('.photo-lean', { y: 20, scale: .97, duration: .72 }, .04)
-          .from('.location', { rotation: -11, y: 10, duration: .48 }, .32)
           .fromTo(orbit, { arrival: -.82 }, { arrival: 0, duration: 1.25, ease: 'power2.out', onUpdate: plotOrbit }, 0);
       } else {
         plotOrbit();
@@ -709,69 +653,15 @@
             }
             lean(cover, [[$('.orbit-lean'), -18, -10], [$('.photo-lean'), 8, 5]]);
           }
-          if (mouse.matches && cover) {
-            const setMx = gsap.quickTo(cover, '--mx', { duration: .35, ease: 'power3.out', unit: '%' });
-            const setMy = gsap.quickTo(cover, '--my', { duration: .35, ease: 'power3.out', unit: '%' });
-            cover.addEventListener('pointermove', (e) => {
-              if (e.pointerType !== 'mouse') return;
-              const r = cover.getBoundingClientRect();
-              setMx(clamp(0, 100, ((e.clientX - r.left) / r.width) * 100));
-              setMy(clamp(0, 100, ((e.clientY - r.top) / r.height) * 100));
-            }, { signal });
-          }
         });
       };
 
       const setupScrollScenes = () => {
         if (signal.aborted) return;
         runInCtx(() => {
-          const cueLine = $('.cover-cue-line');
-          const dialTick = $('.portrait-register circle:first-child');
-          const dialArcs = $('.portrait-register circle + circle');
-          const nbAnchor = $('.notebook-band');
-          const cueLoop = cueLine
-            ? gsap.fromTo(cueLine, { yPercent: -100 }, { yPercent: 200, duration: 1.6, ease: 'power2.inOut', repeat: -1, paused: true })
-            : null;
-          const dialLoop = dialTick
-            ? gsap.to(dialTick, { rotation: 360, svgOrigin: '305 298', duration: 24, ease: 'none', repeat: -1, paused: true })
-            : null;
-          const arcLoop = dialArcs
-            ? gsap.to(dialArcs, { rotation: -360, svgOrigin: '305 298', duration: 38, ease: 'none', repeat: -1, paused: true })
-            : null;
-          if (cueLoop || dialLoop || arcLoop) {
-            const heroEndY = () => {
-              if (portalTrigger) return portalTrigger.end + (cover?.offsetHeight || window.innerHeight);
-              return nbAnchor ? nbAnchor.getBoundingClientRect().top + window.scrollY : (cover?.offsetHeight || window.innerHeight);
-            };
-            const syncHeroLoops = (on) => {
-              if (on) { cueLoop?.play(); dialLoop?.play(); arcLoop?.play(); }
-              else { cueLoop?.pause(); dialLoop?.pause(); arcLoop?.pause(); }
-            };
-            const heroLoopSt = ScrollTrigger.create({
-              start: -1,
-              end: heroEndY,
-              invalidateOnRefresh: true,
-              onToggle: (self) => syncHeroLoops(self.isActive),
-              onRefresh: (self) => syncHeroLoops(self.isActive || window.scrollY <= heroEndY()),
-            });
-            syncHeroLoops(heroLoopSt.isActive || window.scrollY <= heroEndY());
-          }
-
-          const nbSec = $('.notebook-band');
-          const heroScroll = gsap.timeline({
-            defaults: { ease: 'none' },
-            scrollTrigger: {
-              trigger: nbSec || cover,
-              start: nbSec ? 'top bottom' : 'top top',
-              end: nbSec ? 'top top' : 'bottom top',
-              scrub: true,
-            },
-          });
-          heroScroll
-            .to('.cover-copy', { yPercent: -10, opacity: .68 }, 0)
-            .to('.orbit-depth', { yPercent: 20, rotation: 6 }, 0)
-            .to('.photo-depth', { yPercent: 9 }, 0)
-            .to(orbit, { travel: .26, onUpdate: plotOrbit }, 0);
+          const { traceWork, paperEdge } = window.PortfolioContinuity;
+          disposers.push(traceWork(arc, bead, orbit, plotOrbit));
+          for (const curve of $$('.section-curve')) disposers.push(paperEdge(curve));
 
           const rule = $('.scroll-progress');
           if (rule) {
@@ -782,31 +672,12 @@
             });
           }
 
-          const mast = $('.mast');
-          notebookTrigger?.kill();
-          notebookTrigger = null;
-          const nbTrack = $('.notebook-track');
-          if (nbTrack && desktopPinQuery.matches) {
-            notebookTrigger = ScrollTrigger.create({
-              trigger: nbTrack,
-              start: 'top top',
-              end: 'bottom bottom',
-              scrub: true,
-              onUpdate: (self) => {
-                window.PortfolioStamp?.scrub?.(self.progress);
-                const milestone = self.progress < .34 ? 0 : self.progress < .68 ? 1 : 2;
-                window.PortfolioNotebookSelect?.(milestone);
-              },
-            });
-          }
-
           const curtain = $('.work-curtain');
           const workEntries = $$('.work-entry');
           if (curtain && workEntries.length) {
             workEntries.forEach((entry, idx) => {
               const plate = $('.plate', entry);
               const body = $('.work-entry-body', entry);
-              const bgNum = $('.work-bg-num', entry);
               const arts = $$('[data-parallax-art]', entry);
 
               ScrollTrigger.create({
@@ -818,10 +689,7 @@
                 },
               });
 
-              if (!desktopWorkQuery.matches) return;
-
-              const startRotY = idx % 2 === 1 ? -10 : 10;
-              const endRotY = idx % 2 === 1 ? 8 : -8;
+              const tilt = (desktopWorkQuery.matches ? 7 : 4) * (idx % 2 ? -1 : 1);
               const scrubTl = gsap.timeline({
                 defaults: { ease: 'none' },
                 scrollTrigger: {
@@ -835,68 +703,34 @@
               if (plate) {
                 gsap.set(plate, { transformPerspective: 1300 });
                 scrubTl
-                  .fromTo(plate, { rotationY: startRotY, rotationX: 6, y: 26, scale: 0.92 }, { rotationY: 0, rotationX: 0, y: 0, scale: 1, duration: 0.5 }, 0)
-                  .to(plate, { rotationY: endRotY, rotationX: -5, y: -24, scale: 0.94, duration: 0.5 }, 0.5);
+                  .fromTo(plate, { rotationY: tilt, rotationX: 6, y: 26, scale: 0.92 }, { rotationY: 0, rotationX: 0, y: 0, scale: 1, duration: 0.5 }, 0)
+                  .to(plate, { rotationY: -tilt, rotationX: -5, y: -24, scale: 0.94, duration: 0.5 }, 0.5);
               }
-              if (body) scrubTl.fromTo(body, { y: -22 }, { y: 22, duration: 1 }, 0);
-              if (bgNum) scrubTl.fromTo(bgNum, { y: 58 }, { y: -58, duration: 1 }, 0);
+              if (body) scrubTl.fromTo(body, { y: -10 }, { y: 10, duration: 1 }, 0);
               if (arts.length) scrubTl.fromTo(arts, { yPercent: -5, scale: 1.07 }, { yPercent: 5, scale: 1.07, duration: 1 }, 0);
             });
 
             disposers.push(() => {
-              $$('.work-entry .plate, .work-entry .work-entry-body, .work-entry .work-bg-num, .work-entry [data-parallax-art]').forEach((el) => {
+              $$('.work-entry .plate, .work-entry .work-entry-body, .work-entry [data-parallax-art]').forEach((el) => {
                 gsap.set(el, { clearProps: 'transform,transformPerspective,rotationY,rotationX,y,yPercent,scale,opacity' });
               });
             });
           }
 
-          if (mast) {
-            const line = () => mast.offsetHeight + 18;
-            $$('[data-nav-theme]').forEach((sec) => {
-              if (sec === mast || sec.classList.contains('site-footer')) return;
-              if (sec.classList.contains('cover-portal')) {
-                ScrollTrigger.create({
-                  start: 0,
-                  end: () => Math.max(200, (portalTrigger?.end ?? 0) + (cover?.offsetHeight || window.innerHeight) - line()),
-                  invalidateOnRefresh: true,
-                  onToggle: (self) => {
-                    if (self.isActive) mast.setAttribute('data-nav-theme', sec.dataset.navTheme);
-                  },
-                });
-                return;
-              }
-              const isContact = sec.classList.contains('contact-band');
-              ScrollTrigger.create({
-                trigger: sec,
-                start: () => `top ${line()}`,
-                end: () => (isContact ? 'max' : `bottom ${line()}`),
-                onToggle: (self) => {
-                  if (self.isActive) mast.setAttribute('data-nav-theme', sec.dataset.navTheme);
-                },
-              });
-            });
-            disposers.push(() => mast.setAttribute('data-nav-theme', 'cover'));
-          }
-
-          if (terrain && !surveyed) {
+          if ($('.terrain-plate') && !surveyed) {
             ScrollTrigger.create({
               trigger: '.terrain-plate',
               start: 'top 85%',
               once: true,
-              onEnter: () => { surveyed = true; terrain.enter(); },
+              onEnter: () => { surveyed = true; terrain?.enter(); },
             });
           }
 
           const contactBand = $('.contact-band');
-          if (contactBand) {
-            gsap.from(contactBand, {
-              y: 22,
-              duration: .48,
-              ease: 'power3.out',
-              scrollTrigger: { trigger: contactBand, start: 'top 92%', once: true },
-              clearProps: 'transform,y',
-            });
-          }
+          gsap.from('.contact-seal .orbit-field', {
+            rotation: -34, scale: .72, ease: 'none',
+            scrollTrigger: { trigger: contactBand, start: 'top bottom', end: 'bottom bottom', scrub: true },
+          });
 
           const seal = $('.contact-trace');
           if (seal) {
@@ -929,7 +763,7 @@
             const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
               if (!entry.isIntersecting) return;
               observer.unobserve(entry.target);
-              hydrateArt(entry.target);
+              window.PortfolioScenes.whenStill(() => hydrateArt(entry.target));
             }), { rootMargin: '650px 0px' });
             arts.forEach((el) => observer.observe(el));
             disposers.push(() => observer.disconnect());
@@ -962,10 +796,12 @@
 
   function apply() {
     const enabled = choice === 'on' || (choice !== 'off' && !system.matches);
+    // Changing motion adds or removes the pin distance above every section.
+    // Save the reading position relative to the actual cover, not the pin.
+    const switching = document.documentElement.dataset.motion && active !== enabled;
+    const readingY = scrollY - (portalTrigger?.end || 0);
     stop?.();
     stop = null;
-    conduitTl?.kill();
-    conduitTl = null;
     active = enabled;
     document.documentElement.dataset.motion = enabled ? 'on' : 'off';
     if (toggle) {
@@ -974,6 +810,8 @@
       toggle.title = enabled ? 'Turn motion off' : 'Turn motion on';
       $('span', toggle).textContent = enabled ? 'Motion: On' : 'Motion: Off';
     }
+    $('.contact-seal').disabled = !enabled;
+    if (!enabled) window.PortfolioFun?.clearPile?.();
     window.PortfolioNavFX?.syncMotion?.(enabled);
     terrain?.enable(enabled);
     window.PortfolioStamp?.enableMotion?.(enabled);
@@ -982,6 +820,10 @@
     if (activeTab) placeTabIndicator(activeTab, false);
     if (enabled) {
       stop = start();
+    }
+    if (switching && (!enabled || readingY > 0)) {
+      const y = Math.max(0, readingY) + (portalTrigger?.end || 0);
+      window.PortfolioMotion.scrollToY(y);
     }
   }
 
@@ -1002,28 +844,6 @@
     }
   }
 
-  function playSheetDiagram(sheet) {
-    if (!active || !sheet || !window.gsap) return;
-    conduitTl?.kill();
-    const trace = $('.conduit-trace', sheet);
-    const pulse = $('.conduit-pulse', sheet);
-    if (trace && pulse) {
-      const len = trace.getTotalLength?.() || 450;
-      conduitTl = gsap.timeline()
-        .fromTo(trace, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: .62, ease: 'power2.out' }, 0)
-        .fromTo(pulse, { attr: { cx: 12 } }, { attr: { cx: 462 }, duration: 1.5, ease: 'power2.inOut', repeat: -1, repeatDelay: .45 }, .2);
-      return;
-    }
-    const edges = $$('.constellation-edges path', sheet);
-    if (edges.length) {
-      conduitTl = gsap.timeline();
-      edges.forEach((p, idx) => {
-        const len = p.getTotalLength?.() || 240;
-        conduitTl.fromTo(p, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: .46, ease: 'power2.out' }, idx * .08);
-      });
-    }
-  }
-
   toggle?.addEventListener('click', () => {
     choice = active ? 'off' : 'on';
     try { localStorage.setItem('portfolio-motion', choice); } catch {}
@@ -1035,7 +855,6 @@
     apply();
   });
   mouse.addEventListener('change', apply);
-  desktopPinQuery.addEventListener('change', apply);
   desktopWorkQuery.addEventListener('change', apply);
 
   window.PortfolioMotion = {
@@ -1044,11 +863,7 @@
       if (!target) return;
       const y = Math.max(0, Math.round(target.getBoundingClientRect().top + window.scrollY - 112));
       if (!animate) {
-        scroller?.stop?.();
-        window.scrollTo(0, y);
-        scroller?.start?.();
-        smoothHandle?.scrollTo?.(y, { immediate: true, force: true });
-        ScrollTrigger.update();
+        window.PortfolioMotion.scrollToY(y);
       } else if (active && smoothHandle?.scrollTo) {
         smoothHandle.scrollTo(y, { duration: .78 });
       } else {
@@ -1057,14 +872,6 @@
     },
 
     moveStampTab(tab) { placeTabIndicator(tab, true); },
-
-    scrollToNotebook(idx) {
-      if (!active || !notebookTrigger || !desktopPinQuery.matches) return;
-      const stops = [0.06, 0.50, 0.90];
-      const y = Math.round(notebookTrigger.start + (notebookTrigger.end - notebookTrigger.start) * (stops[idx] ?? 0));
-      if (smoothHandle?.scrollTo) smoothHandle.scrollTo(y, { duration: .72 });
-      else window.scrollTo({ top: y, behavior: 'smooth' });
-    },
 
     swapNotebookSheet(outgoing, incoming) {
       if (!active || !incoming) return;
@@ -1108,25 +915,25 @@
     kickOrbit() { kickOrbitFn?.(); },
     scrollToElement(el) {
       if (!el) return;
-      const y = el.id === 'top' ? 0 : Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY - 24));
+      const y = el.id === 'top' ? 0 : Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY - $('.mast').offsetHeight));
       if (active && smoothHandle?.scrollTo) smoothHandle.scrollTo(y, { duration: .72 });
       else window.scrollTo({ top: y, behavior: active ? 'smooth' : 'auto' });
     },
     scrollToY(y) {
-      scroller?.stop?.();
-      window.scrollTo(0, y);
-      scroller?.start?.();
-      smoothHandle?.scrollTo?.(y, { immediate: true, force: true });
+      if (smoothHandle) smoothHandle.scrollTo(y, { immediate: true });
+      else window.scrollTo(0, y);
       ScrollTrigger?.update?.();
+    },
+    syncInteractive() {
+      window.PortfolioNavFX?.syncMotion?.(active);
+      window.PortfolioNotebookFX?.mount?.(active);
     },
     syncBelowFold() {
       if (!terrain && window.createTerrain) {
         terrain = window.createTerrain();
       }
       terrain?.enable?.(active);
-      window.PortfolioNavFX?.syncMotion?.(active);
-      window.PortfolioNotebookFX?.mount?.(active);
-      if (active) ScrollTrigger?.refresh?.();
+      if (active && surveyed) terrain?.enter();
     },
   };
 
@@ -1139,7 +946,7 @@
       if (activeTab) placeTabIndicator(activeTab, false);
     });
   });
-  if (window.scrollY > 40 || (location.hash && location.hash !== '#top') || sessionStorage.getItem?.('kl-route-transition')) {
+  if (window.scrollY > 40 || (location.hash && location.hash !== '#top') || document.documentElement.classList.contains('is-curtain-entering')) {
     apply();
   } else {
     setTimeout(apply, 0);

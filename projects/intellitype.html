@@ -14,11 +14,22 @@
   <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="case-study.v19.min.css">
-  <script>try{if(sessionStorage.getItem('kl-route-transition'))document.documentElement.classList.add('is-curtain-entering');}catch{}</script>
-  <script src="case-study.v19.min.js" defer></script>
+  <link rel="stylesheet" href="case-study.v20.min.css">
+  <script data-arrival>
+    try {
+      const token = JSON.parse(sessionStorage.getItem('kl-route-transition'));
+      if (token?.path === location.pathname && Date.now() - token.ts < 6000) {
+        const root = document.documentElement;
+        if (token.art && new URL(token.art).origin === location.origin) {
+          root.style.setProperty('--arrival-art', 'url("' + token.art + '")');
+        }
+        if (!token.instant) root.classList.add('is-curtain-entering');
+      }
+    } catch {}
+  </script>
+  <script src="case-study.v20.min.js" defer></script>
 </head>
-<body class="cs-body" data-case="intellitype">
+<body class="cs-body" data-case="intellitype" data-art="../assets/intellitype.svg">
   <div class="scroll-progress" aria-hidden="true"></div>
   <div class="cursor" aria-hidden="true"></div>
   <a class="skip" href="#project">Skip to project</a>
@@ -61,14 +72,8 @@
             <h1 class="cs-title">IntelliType</h1>
             <p class="cs-dateline">Probabilistic Decoding · Jul–Aug 2026</p>
           </div>
-          <p class="cs-thesis">Modeling touchscreen keystrokes as continuous 2D Gaussian hitboxes instead of hard characters — uniting spatial uncertainty with a 50,000-word trie via 4-branch beam search.</p>
+          <p class="cs-thesis">A thumb can land between K and L. I built a Python decoder that uses the tap position and a 50,000-word dictionary to decide which letter fits the word.</p>
         </div>
-
-        <dl class="cs-meta-row">
-          <div class="cs-meta-item"><dt>Scoring</dt><dd>Bayesian spatial-language posterior</dd></div>
-          <div class="cs-meta-item"><dt>Decoder</dt><dd>4-branch beam search · 50k Trie + LRU cache</dd></div>
-          <div class="cs-meta-item"><dt>Resilience</dt><dd>Recovers 50%+ words under 40% noise</dd></div>
-        </dl>
 
         <figure class="cs-stage">
           <div class="cs-stage-visual">
@@ -139,16 +144,23 @@
             </svg>
           </div>
           <figcaption class="cs-stage-caption">
-            <span><span data-type-raw>helko</span> → <strong data-type-decoded>hello · 92%</strong></span>
+            <span aria-live="polite"><span data-type-raw>helko</span> → <strong data-type-decoded>hello · 92%</strong></span>
             <div class="cs-stage-pills" role="group" aria-label="Sample noisy inputs">
               <button class="cs-stage-btn is-active" type="button" data-typo="helko">helko</button>
               <button class="cs-stage-btn" type="button" data-typo="tpyo">tpyo</button>
               <button class="cs-stage-btn" type="button" data-typo="fasyapi">fasyapi</button>
               <button class="cs-stage-btn" type="button" data-typo="pytohn">pytohn</button>
-              <span class="cs-caption-note cs-type-hint">Type A–Z</span>
+              <input class="cs-demo-word" aria-label="Try a word" data-demo-word type="text" placeholder="Try a word" maxlength="12" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off">
             </div>
+            <span class="cs-demo-note">This demo matches your typing against 24 sample words.</span>
           </figcaption>
         </figure>
+
+        <dl class="cs-meta-row">
+          <div class="cs-meta-item"><dt>Scoring</dt><dd>Bayesian spatial-language posterior</dd></div>
+          <div class="cs-meta-item"><dt>Decoder</dt><dd>4-branch beam search · 50k Trie + LRU cache</dd></div>
+          <div class="cs-meta-item"><dt>Resilience</dt><dd>Recovers 50%+ words under 40% noise</dd></div>
+        </dl>
       </div>
     </section>
 
@@ -156,7 +168,7 @@
       <div class="wrap">
         <section class="cs-section" aria-labelledby="s-problem">
           <h2 id="s-problem" class="cs-section-label">Problem</h2>
-          <p class="cs-prose" data-scrub-statement>A tap between two adjacent touchscreen keys is evidence for both letters. Waiting for a post-hoc dictionary lookup discards spatial touch uncertainty and lets early typos cascade through the word.</p>
+          <p class="cs-prose">A keyboard that picks the nearest key immediately loses the distance to the other keys. By the time a dictionary checks the spelling, that clue is gone.</p>
         </section>
 
         <section class="cs-section" aria-labelledby="s-contrib">
@@ -176,8 +188,8 @@
         <section class="cs-section" aria-labelledby="s-decision">
           <h2 id="s-decision" class="cs-section-label">Key decision</h2>
           <div class="cs-decision-quote">
-            <p class="cs-decision-headline">Carry continuous touch likelihood straight into trie traversal instead of snapping taps to nearest keys.</p>
-            <p class="cs-prose">Scoring 2D Gaussian probabilities alongside prefix frequencies across all four edit branches keeps ambiguous middle characters alive until context resolves them, while an LRU cache bounds beam-search latency.</p>
+            <p class="cs-decision-headline">Keep several candidate spellings as each tap arrives.</p>
+            <p class="cs-prose">The decoder scores each candidate using a 2D Gaussian for the tap position and the frequency of its prefix. A beam search explores four kinds of edits, and an LRU cache saves repeated lookups.</p>
           </div>
         </section>
 
@@ -200,19 +212,21 @@
 
   <footer class="cs-next-band">
     <div class="wrap">
-      <a class="cs-next-link" href="admissions.html" data-transition="case" data-target-case="admissions">
+      <!-- NEXT:START -->
+      <a class="cs-next-link" href="admissions.html" data-transition="case" data-target-case="admissions" data-num="03" data-theme-bg="#181408" data-theme-accent="#facc15" data-theme-sub="ACID MySQL portal">
         <div>
           <span class="cs-next-kicker">Next case study · 03</span>
           <div class="cs-next-title">
             <span>College Admission System</span>
             <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
           </div>
-          <p class="cs-next-meta">React and Express admissions portal backed by ACID MySQL triggers preventing race over-booking.</p>
+          <p class="cs-next-meta">When two applicants claim the last seat at once, a MySQL trigger keeps the portal from assigning it twice.</p>
         </div>
         <div class="cs-next-thumb">
-          <img src="../assets/admissions.svg" alt="" width="300" height="150">
+          <img src="../assets/admissions.svg" alt="" width="300" height="150" loading="lazy">
         </div>
       </a>
+      <!-- NEXT:END -->
     </div>
   </footer>
 </body>

@@ -624,10 +624,7 @@
   );
   preloadObserver.observe(band);
 
-  desktopQuery.addEventListener('change', () => {
-    layoutStack(state.position);
-    setupMotionEffects();
-  });
+  desktopQuery.addEventListener('change', setupMotionEffects);
 
   const motionAttrObserver = new MutationObserver(() => {
     setupMotionEffects();
@@ -640,13 +637,6 @@
   systemReducedQuery.addEventListener('change', setupMotionEffects);
   finePointerQuery.addEventListener('change', setupMotionEffects);
 
-  document.fonts?.ready?.then(() => {
-    if (isMotionActive() && window.ScrollTrigger) {
-      ScrollTrigger.refresh();
-    }
-  });
-
-  layoutStack(0);
   syncMetadata(0, { prevIdx: 0, animate: false });
   setupMotionEffects();
 })();

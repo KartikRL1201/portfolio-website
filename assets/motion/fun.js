@@ -1,7 +1,4 @@
-// Grounded playful portfolio interactions (zero clutter until engaged):
-// 1) Bounded 2D physics skill-token heap triggered from #contact's KL stamp (`pile`)
-// 2) Clean Notion/Linear-style ⌘K Quick Jump + CAD Blueprint Grid X-Ray toggle
-// 3) Hero orbital satellite momentum slingshot + live Bengaluru IST clock toggle
+// Optional contact interaction and searchable navigation.
 (() => {
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
@@ -22,10 +19,10 @@
       { label: 'Python', tone: 'dark' },
       { label: 'FastAPI', tone: 'blue' },
       { label: 'XGBoost', tone: 'dark' },
-      { label: '91% Gold', tone: 'gold' },
+      { label: 'C++', tone: 'gold' },
       { label: 'MySQL ACID', tone: 'dark' },
       { label: 'PostGIS', tone: 'blue' },
-      { label: 'SIH ’26', tone: 'gold' },
+      { label: 'Java', tone: 'gold' },
       { label: 'Docker', tone: 'dark' },
       { label: 'KL', tone: 'gold' },
       { label: 'BLR', tone: 'blue' },
@@ -168,9 +165,7 @@
         }
         const spec = TOKENS[cursor % TOKENS.length];
         cursor += 1;
-        const el = document.createElement('button');
-        el.type = 'button';
-        el.tabIndex = -1;
+        const el = document.createElement('span');
         el.className = `pile-token tone-${spec.tone}`;
         el.textContent = spec.label;
         layer.append(el);
@@ -221,66 +216,6 @@
   }
 
   // =========================================================================
-  // 2. Hero Toys: Orbit Satellite Slingshot & Live Bengaluru IST Clock
-  // =========================================================================
-  function initHeroToys() {
-    const sat = document.querySelector('.satellite');
-    const loc = document.querySelector('.location');
-
-    if (sat) {
-      const satNum = sat.querySelector('text');
-      let clicks = 1;
-      sat.style.pointerEvents = 'auto';
-      sat.style.cursor = 'pointer';
-      sat.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        clicks = (clicks % 12) + 1;
-        if (satNum) satNum.textContent = String(clicks).padStart(2, '0');
-        window.PortfolioMotion?.kickOrbit?.();
-      });
-    }
-
-    if (loc) {
-      const label = loc.querySelector('span');
-      let mode = 0; // 0: Bengaluru, India | 1: IST clock | 2: Lat/Lon
-      let timer = 0;
-      const fmtIST = () => {
-        try {
-          return 'BLR · ' + new Intl.DateTimeFormat('en-IN', {
-            timeZone: 'Asia/Kolkata',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hour12: false,
-          }).format(new Date()) + ' IST';
-        } catch {
-          return 'Bengaluru, India';
-        }
-      };
-      const syncLoc = () => {
-        clearInterval(timer);
-        if (!label) return;
-        if (mode === 0) {
-          label.textContent = 'Bengaluru, India';
-        } else if (mode === 1) {
-          label.textContent = fmtIST();
-          timer = setInterval(() => { label.textContent = fmtIST(); }, 1000);
-        } else {
-          label.textContent = '12.97°N · 77.59°E';
-        }
-      };
-      loc.style.pointerEvents = 'auto';
-      loc.style.cursor = 'pointer';
-      loc.setAttribute('title', 'Click to toggle Bengaluru clock / coordinates');
-      loc.addEventListener('click', () => {
-        mode = (mode + 1) % 3;
-        syncLoc();
-      });
-    }
-  }
-
-  // =========================================================================
   // 3. Clean Dev Command Palette (⌘K / '/') & CAD Blueprint Grid Overlay
   // =========================================================================
   function initCommandPalette(pile) {
@@ -291,13 +226,13 @@
       <div class="cmdk-dialog" role="dialog" aria-modal="true" aria-label="Quick navigation and workbench controls">
         <div class="cmdk-head">
           <span class="cmdk-badge">CMD</span>
-          <input class="cmdk-input" type="text" placeholder="Jump to section, open project, or toggle Blueprint..." autocomplete="off" spellcheck="false">
+          <input class="cmdk-input" type="text" aria-label="Search actions" placeholder="Find a section or project" role="combobox" aria-expanded="true" aria-controls="action-options" autocomplete="off" spellcheck="false">
           <button class="cmdk-esc" type="button" aria-label="Close palette">ESC</button>
         </div>
-        <ul class="cmdk-list" role="listbox"></ul>
+        <ul class="cmdk-list" role="listbox" id="action-options" aria-label="Actions"></ul>
         <div class="cmdk-foot">
           <span>↑↓ navigate · ↵ run</span>
-          <span>Blueprint toggles grid lines</span>
+          <span>Esc to close</span>
         </div>
       </div>
     `;
@@ -310,17 +245,17 @@
     let lastFocus = null;
 
     const actions = [
-      { group: 'Jump', label: 'Cover & Intro', hint: '#top', run: () => navigate('#top') },
-      { group: 'Jump', label: 'Profile · Study, Build & Practice', hint: '#notebook', run: () => navigate('#notebook') },
-      { group: 'Jump', label: 'Selected Work', hint: '#projects', run: () => navigate('#projects') },
-      { group: 'Jump', label: 'Credentials Deck', hint: '#certificates', run: () => navigate('#certificates') },
-      { group: 'Jump', label: 'Contact & Closing Stamp', hint: '#contact', run: () => navigate('#contact') },
-      { group: 'Case Study', label: 'TerraSentinel — Geospatial ML', hint: 'Open', run: () => goUrl('projects/terrasentinel.html') },
-      { group: 'Case Study', label: 'IntelliType — Bayesian Decoder', hint: 'Open', run: () => goUrl('projects/intellitype.html') },
-      { group: 'Case Study', label: 'College Admission System — ACID SQL', hint: 'Open', run: () => goUrl('projects/admissions.html') },
+      ...Array.from(document.querySelectorAll('.index-dest'), link => ({
+        group: 'Jump', label: link.querySelector('.index-name').textContent.trim(),
+        hint: link.hash, run: () => navigate(link.hash),
+      })),
+      ...Array.from(document.querySelectorAll('a[data-project]'), link => ({
+        group: 'Case study', label: link.querySelector('h3').textContent.trim(),
+        hint: 'Open', run: () => link.click(),
+      })),
       {
         group: 'Inspect & Play',
-        label: () => document.documentElement.dataset.blueprint === 'on' ? 'Disable CAD Blueprint Grid' : 'Enable CAD Blueprint Grid (X-Ray)',
+        label: () => document.documentElement.dataset.blueprint === 'on' ? 'Hide layout grid' : 'Show layout grid',
         hint: 'Grid',
         run: () => {
           const next = document.documentElement.dataset.blueprint === 'on' ? 'off' : 'on';
@@ -329,7 +264,8 @@
       },
       {
         group: 'Inspect & Play',
-        label: 'Drop Contact Physics Tokens',
+        label: 'Drop KL tokens',
+        enabled: () => document.documentElement.dataset.motion === 'on',
         hint: '#contact',
         run: () => {
           navigate('#contact');
@@ -338,12 +274,10 @@
       },
       {
         group: 'Inspect & Play',
-        label: 'Replay 3D Workstation Intro',
-        hint: 'Scroll 0',
-        run: () => {
-          if (window.PortfolioMotion?.scrollToY) window.PortfolioMotion.scrollToY(0);
-          else window.scrollTo({ top: 0, behavior: 'smooth' });
-        },
+        label: 'Return to laptop intro',
+        hint: '#top',
+        enabled: () => Boolean(document.querySelector('.has-laptop')),
+        run: () => navigate('#top'),
       },
       {
         group: 'Action',
@@ -363,15 +297,12 @@
       }
     }
 
-    function goUrl(url) {
-      if (window.PortfolioTransition?.navigateTo) window.PortfolioTransition.navigateTo(url, { themeKey: 'case', from: 'home' });
-      else location.href = url;
-    }
-
     function currentMatches() {
       const q = input.value.trim().toLowerCase();
-      if (!q) return actions;
+
       return actions.filter((a) => {
+        if (a.enabled && !a.enabled()) return false;
+        if (!q) return true;
         const text = (typeof a.label === 'function' ? a.label() : a.label).toLowerCase();
         return text.includes(q) || a.group.toLowerCase().includes(q) || a.hint.toLowerCase().includes(q);
       });
@@ -380,7 +311,8 @@
     function render() {
       const items = currentMatches();
       if (selected >= items.length) selected = Math.max(0, items.length - 1);
-      list.innerHTML = '';
+      list.replaceChildren();
+      input.removeAttribute('aria-activedescendant');
       if (!items.length) {
         const empty = document.createElement('li');
         empty.className = 'cmdk-empty';
@@ -392,13 +324,22 @@
         const li = document.createElement('li');
         const btn = document.createElement('button');
         btn.type = 'button';
+        btn.tabIndex = -1;
+        btn.id = 'action-' + idx;
+        if (idx === selected) input.setAttribute('aria-activedescendant', btn.id);
         btn.className = 'cmdk-item';
         btn.setAttribute('role', 'option');
         btn.setAttribute('aria-selected', String(idx === selected));
         const lbl = typeof item.label === 'function' ? item.label() : item.label;
-        btn.innerHTML = `<span class="cmdk-group">${item.group}</span><span class="cmdk-name">${lbl}</span><kbd class="cmdk-hint">${item.hint}</kbd>`;
+        for (const [name, value] of [['group', item.group], ['name', lbl], ['hint', item.hint]]) {
+          const part = document.createElement(name === 'hint' ? 'kbd' : 'span');
+          part.className = 'cmdk-' + name;
+          part.textContent = value;
+          btn.append(part);
+        }
         btn.addEventListener('mouseenter', () => {
           selected = idx;
+          input.setAttribute('aria-activedescendant', btn.id);
           [...list.querySelectorAll('.cmdk-item')].forEach((b, j) => b.setAttribute('aria-selected', String(j === idx)));
         });
         btn.addEventListener('click', () => {
@@ -408,10 +349,11 @@
         li.append(btn);
         list.append(li);
       });
+      list.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
     }
 
     function open() {
-      lastFocus = document.activeElement;
+      lastFocus = document.activeElement.closest('.index-panel') ? document.querySelector('.index-trigger') : document.activeElement;
       backdrop.hidden = false;
       input.value = '';
       selected = 0;
@@ -452,6 +394,11 @@
       }
     });
 
+    backdrop.addEventListener('keydown', e => {
+      if (e.key !== 'Tab') return;
+      e.preventDefault();
+      (document.activeElement === input ? escBtn : input).focus();
+    });
     escBtn.addEventListener('click', close);
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) close();
@@ -478,10 +425,10 @@
 
   function initFun() {
     const pile = initContactPile();
-    initHeroToys();
     const cmdk = initCommandPalette(pile);
     window.PortfolioFun = {
       openPalette: () => cmdk?.open?.(),
+      clearPile: () => pile?.clear(),
       dropTokens: (n) => pile?.dropTokens?.(n),
     };
   }

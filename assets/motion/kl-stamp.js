@@ -490,21 +490,17 @@
     let disposed = false;
     const disposables = [];
 
+    // Build the other tab models separately and only while Profile is idle.
     function schedulePrewarm() {
       if (prewarmTimer || disposed) return;
       prewarmTimer = setTimeout(() => {
         prewarmTimer = 0;
-        if (disposed || !renderer || !scene || !camera) return;
-        const doWarm = () => {
-          if (disposed || !renderer || !scene || !camera) return;
-          stage._ensureModel?.(1);
-          stage._ensureModel?.(2);
-          renderer.compile?.(scene, camera);
-          renderOnce();
-        };
-        if ('requestIdleCallback' in window) requestIdleCallback(doWarm, { timeout: 900 });
-        else doWarm();
-      }, 180);
+        for (const index of [1, 2]) {
+          window.PortfolioScenes.whenStill(() => {
+            if (visible && !disposed && motionEnabled) stage._ensureModel?.(index);
+          });
+        }
+      }, 800);
     }
 
     function ensureWebGL() {
@@ -652,6 +648,10 @@
       raf = 0;
       if (!renderer || !scene || !camera || !turret) return;
       if (document.hidden || !visible) return;
+      if (!dragState.active && window.PortfolioScenes.moving()) {
+        window.PortfolioScenes.whenStill(resumeAfterScroll);
+        return;
+      }
       if (dirty || dragState.active || ts - lastFrameTs >= 32) {
         dirty = false;
         lastFrameTs = ts;
@@ -660,6 +660,10 @@
       if (motionEnabled || dragState.active || dirty) {
         raf = requestAnimationFrame(renderFrame);
       }
+    }
+
+    function resumeAfterScroll() {
+      if (!disposed && visible) requestRender(true);
     }
 
     function requestRender(force = false) {

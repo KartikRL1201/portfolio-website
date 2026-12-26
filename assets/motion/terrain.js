@@ -1,4 +1,4 @@
-// A continuous 64-slice elevation visualization of the same ridge field as terrasentinel.svg.
+// A continuous 44-slice elevation visualization of the same ridge field as terrasentinel.svg.
 // Pure self-playing visualization — paused automatically offscreen or when motion is disabled.
 window.createTerrain = function createTerrain() {
   const plate = document.querySelector('.terrain-plate');
@@ -9,7 +9,8 @@ window.createTerrain = function createTerrain() {
 
   const progressBar = plate.querySelector('.terrain-progress');
   const fallbackImg = plate.querySelector('.plate-art > img');
-  if (fallbackImg) fallbackImg.hidden = true;
+  // Leave the illustration in place until the first live frame is ready.
+  canvas.style.visibility = 'hidden';
 
   const { abs, exp, sin, cos, max, min, round } = Math;
   const rows = 44, cols = 54;
@@ -46,7 +47,15 @@ window.createTerrain = function createTerrain() {
     plate.dispatchEvent(new CustomEvent('terrain:slice', { detail: { slice: n, ratio: n / rows } }));
   }
 
+  let lastCut = -1;
   function invalidate() {
+    if (window.PortfolioScenes?.moving()) {
+      window.PortfolioScenes.whenStill(invalidate);
+      return;
+    }
+    const slice = round(state.cut);
+    if (slice === lastCut) return;
+    lastCut = slice;
     updateReadout();
     if (visible && !document.hidden && !frame) frame = requestAnimationFrame(paint);
   }
@@ -193,15 +202,17 @@ window.createTerrain = function createTerrain() {
   }
 
   function size() {
-    const rect = canvas.getBoundingClientRect();
-    width = rect.width;
-    height = rect.height;
+    // Use the layout dimensions, independent of scroll tilt and zoom.
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
     dpr = min(window.devicePixelRatio || 1, 1.5);
     if (canvas.width !== round(width * dpr) || canvas.height !== round(height * dpr)) {
       canvas.width = round(width * dpr);
       canvas.height = round(height * dpr);
       rebuildMountainCache();
       paint(true);
+      if (fallbackImg) fallbackImg.hidden = true;
+      canvas.style.removeProperty('visibility');
     }
   }
 
@@ -263,6 +274,12 @@ window.createTerrain = function createTerrain() {
   });
 
   canvas.hidden = false;
+  // Prepare the ridge while the visitor reads the cover, outside the first
+  // Work scroll. A late load keeps the SVG visible until scrolling settles.
+  const prepare = () => {
+    dirtySize = false;
+    size();
+  };
 
   let dirtySize = true;
   let inRange = false;
@@ -271,11 +288,12 @@ window.createTerrain = function createTerrain() {
   const observer = new IntersectionObserver(([entry]) => {
     const near = Boolean(entry?.isIntersecting);
     visible = near;
+    lastCut = -1;
     if (near) {
       if (!inRange) inRange = true;
       if (dirtySize) {
-        dirtySize = false;
-        size();
+        if (window.PortfolioScenes?.moving()) window.PortfolioScenes.whenStill(prepare);
+        else prepare();
       }
       invalidate();
       syncLoop();
@@ -287,10 +305,8 @@ window.createTerrain = function createTerrain() {
   observer.observe(canvas);
   ro = new ResizeObserver(() => {
     dirtySize = true;
-    if (visible || inRange) {
-      dirtySize = false;
-      size();
-    }
+    if (window.PortfolioScenes) window.PortfolioScenes.whenStill(prepare);
+    else if (visible || inRange) prepare();
   });
   ro.observe(canvas);
   document.addEventListener('visibilitychange', () => {
@@ -298,6 +314,7 @@ window.createTerrain = function createTerrain() {
       loopTl?.kill();
       loopTl = null;
     } else if (visible) {
+      lastCut = -1;
       invalidate();
       syncLoop();
     }

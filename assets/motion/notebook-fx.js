@@ -259,7 +259,7 @@
 
     function stepFrame() {
       raf = 0;
-      if (!inView || !motionOn || !pts.length || document.hidden) {
+      if (!inView || !motionOn || !pts.length || document.hidden || window.PortfolioScenes.moving()) {
         clearVisualMask();
         return;
       }
@@ -341,7 +341,7 @@
     }
 
     const kick = () => {
-      if (!inView || !motionOn) return;
+      if (!inView || !motionOn || window.PortfolioScenes.moving()) return;
       const r = textEl.getBoundingClientRect();
       if (!pts.length || Math.round(r.width) !== sampledW || Math.round(r.height) !== sampledH) {
         if (!sample()) return;
@@ -373,7 +373,7 @@
     const fineMouse = matchMedia('(hover: hover) and (pointer: fine)');
     const onMove = (e) => {
       if (e.pointerType !== 'mouse' || !fineMouse.matches || !motionOn) return;
-      if (isHero && document.documentElement.classList.contains('is-laptop-pending')) return;
+      if (isHero && stageEl.closest('.is-projecting')) return;
       const r = textEl.getBoundingClientRect();
       ptr.x = e.clientX - r.left + padX;
       ptr.y = e.clientY - r.top + padY;
@@ -404,8 +404,9 @@
     ro.observe(textEl);
 
     const onDown = (e) => {
-      if (!motionOn || !fineMouse.matches || e.button !== 0) return;
-      if (stageEl.dataset.dotBurst === '1') scatterBurst(0.85);
+      if (!motionOn || e.button !== 0) return;
+      if (e.pointerType === 'touch') scatterBurst(.5);
+      else if (stageEl.dataset.dotBurst === '1') scatterBurst(.85);
     };
     stageEl.addEventListener('pointermove', onMove, { passive: true });
     stageEl.addEventListener('pointerleave', onLeave);
@@ -1134,14 +1135,7 @@
         practiceLab.sync();
       }
 
-      // 3. Lusion Cobalt sweeping conduit + entrance reveal
       if (motionOn && window.gsap) {
-        const sweep = $('.conduit-sweep', band);
-        if (sweep && sweep.getTotalLength) {
-          const len = sweep.getTotalLength();
-          gsap.set(sweep, { strokeDasharray: len, strokeDashoffset: len });
-          disposers.push(() => gsap.set(sweep, { clearProps: 'strokeDasharray,strokeDashoffset' }));
-        }
         const revealIo = new IntersectionObserver(([entry]) => {
           if (!entry?.isIntersecting || introPlayed) return;
           introPlayed = true;
@@ -1151,15 +1145,6 @@
           const w2 = writeOnElement(stmt, 0.72);
           if (w1) disposers.push(() => w1.revert());
           if (w2) disposers.push(() => w2.revert());
-          if (sweep) {
-            const t = gsap.to(sweep, { strokeDashoffset: 0, duration: 0.96, ease: 'power2.out' });
-            disposers.push(() => t.kill());
-          }
-          const studyBursts = particleFields.filter((f) => f.hasBurst && band.contains(f.stageEl));
-          studyBursts.forEach((f, idx) => {
-            const bt = setTimeout(() => f.burst(0.42), 180 + idx * 75);
-            disposers.push(() => clearTimeout(bt));
-          });
           revealIo.disconnect();
         }, { threshold: 0.14 });
         revealIo.observe(band);
@@ -1213,8 +1198,6 @@
       if (!band) return;
       band._ensureMounted?.();
 
-      const counter = $('[data-notebook-counter]', band);
-      if (counter) counter.textContent = `0${currentSheetIdx + 1} / 03`;
       const spread = $('.notebook-spread', band);
       if (spread) spread.dataset.activeSheet = String(currentSheetIdx);
 
@@ -1225,19 +1208,6 @@
       practiceLab?.sync?.();
       if (currentSheetIdx === 2) playPracticeTypographyReveal(band);
 
-      const sweep = $('.conduit-sweep', band);
-      const beacon = $('.conduit-beacon', band);
-      if (sweep && beacon && sweep.getTotalLength) {
-        const len = sweep.getTotalLength();
-        const stops = [0.22, 0.56, 0.88];
-        const pt = sweep.getPointAtLength(len * (stops[currentSheetIdx] ?? 0.22));
-        if (motionOn && window.gsap) {
-          gsap.to(beacon, { attr: { cx: pt.x.toFixed(1), cy: pt.y.toFixed(1) }, duration: 0.5, ease: 'power3.out' });
-        } else {
-          beacon.setAttribute('cx', pt.x.toFixed(1));
-          beacon.setAttribute('cy', pt.y.toFixed(1));
-        }
-      }
     },
     onTelemetry(info) {
       if (!info || !motionOn) return;

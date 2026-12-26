@@ -1,19 +1,20 @@
 /* Chapter 04: Credentials 3D Fanned Physical Archive Deck + Specimen Ledger */
 .cert-band {
-  background: var(--paper);
+  background: var(--notebook);
   color: var(--ink);
-  padding: clamp(92px, 8.5vw, 122px) max(16px, 4.6vw);
+  padding: 0 var(--gutter) var(--section-space);
   border-bottom: 1px solid var(--line);
   overflow: clip;
 }
 
 .cert-band > .wrap {
-  width: min(100%, 1320px);
+  width: min(100%, var(--page-width));
 }
 
 .cert-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: clamp(32px, 4vw, 52px);
@@ -170,7 +171,7 @@
   transition: border-color 180ms var(--ease), color 180ms var(--ease);
 }
 
-.cert-tab:hover {
+.cert-tab:is(:hover,:focus-visible) {
   color: var(--ink);
 }
 
@@ -193,8 +194,8 @@
 .cert-nav-btn {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -222,11 +223,14 @@
 
 .cert-records {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin-top: 22px;
   min-height: 280px;
 }
 
 .cert-record {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   grid-area: 1 / 1;
   display: grid;
   gap: 16px;
@@ -258,6 +262,7 @@ html[data-motion="on"] .cert-record {
 }
 
 .cert-caption-title {
+  overflow-wrap: anywhere;
   font-size: clamp(1.28rem, 1.75vw, 1.6rem);
   font-weight: 700;
   line-height: 1.18;
@@ -270,11 +275,7 @@ html[data-motion="on"] .cert-record {
   font-size: 12.5px;
   font-weight: 600;
   color: var(--cover);
-  background: var(--notebook);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 5px 10px;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .cert-details {
@@ -324,7 +325,7 @@ html[data-motion="on"] .cert-record {
   justify-content: center;
   gap: 10px;
   min-height: 44px;
-  padding: 0 22px;
+  padding: 0 min(4vw,22px);
   border-radius: 9999px;
   background: var(--ink);
   color: var(--paper);
@@ -352,11 +353,11 @@ html[data-motion="on"] .cert-record {
 /* Responsive Breakpoints */
 @media (max-width: 920px) {
   .cert-band {
-    padding: clamp(72px, 6.5vw, 88px) max(16px, 4.6vw);
+    padding-inline: var(--gutter);
   }
 
   .cert-gallery {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 28px;
   }
 
@@ -371,7 +372,7 @@ html[data-motion="on"] .cert-record {
 
 @media (max-width: 700px) {
   .cert-band {
-    padding: 52px 16px 56px;
+    padding-bottom: var(--section-space);
   }
 
   .cert-head {
@@ -388,7 +389,7 @@ html[data-motion="on"] .cert-record {
   }
 
   .cert-stack {
-    width: clamp(206px, 70%, 340px);
+    width: min(82%, 360px);
   }
 
   .cert-mat {
@@ -396,19 +397,21 @@ html[data-motion="on"] .cert-record {
     border-radius: 10px;
   }
 
+  .cert-index { width: 100%; gap: 0; justify-content: space-between; }
+  .cert-arrows { margin: 0 0 10px auto; }
   .cert-tab {
-    min-width: 34px;
-    min-height: 34px;
+    min-width: min(44px, 16%);
+    min-height: 44px;
     padding: 0 8px;
   }
 
   .cert-nav-btn {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
   }
 
   .cert-details > div {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 3px;
   }
 
@@ -637,8 +640,8 @@ html.cert-lb-open {
   }
 
   .cert-lb-btn {
-    min-width: 36px;
-    height: 36px;
+    min-width: 44px;
+    height: 44px;
     padding: 0 10px;
   }
 
@@ -654,4 +657,12 @@ html.cert-lb-open {
   .cert-lb-img {
     max-height: calc(min(92dvh, 760px) - 180px);
   }
+}
+
+@media (max-width: 310px) {
+  .cert-nav, .cert-controls, .cert-index, .cert-nav-btn, .cert-arrows { min-width: 0; }
+  .cert-tab { min-width: 30px; padding-inline: 0; }
+  .cert-verify { white-space: normal; }
+  .cert-lb-top, .cert-lb-foot { flex-wrap: wrap; }
+  .cert-lb-dialog { overflow-y: auto; }
 }

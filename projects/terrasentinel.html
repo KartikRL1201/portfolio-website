@@ -14,11 +14,22 @@
   <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="case-study.v19.min.css">
-  <script>try{if(sessionStorage.getItem('kl-route-transition'))document.documentElement.classList.add('is-curtain-entering');}catch{}</script>
-  <script src="case-study.v19.min.js" defer></script>
+  <link rel="stylesheet" href="case-study.v20.min.css">
+  <script data-arrival>
+    try {
+      const token = JSON.parse(sessionStorage.getItem('kl-route-transition'));
+      if (token?.path === location.pathname && Date.now() - token.ts < 6000) {
+        const root = document.documentElement;
+        if (token.art && new URL(token.art).origin === location.origin) {
+          root.style.setProperty('--arrival-art', 'url("' + token.art + '")');
+        }
+        if (!token.instant) root.classList.add('is-curtain-entering');
+      }
+    } catch {}
+  </script>
+  <script src="case-study.v20.min.js" defer></script>
 </head>
-<body class="cs-body" data-case="terrasentinel">
+<body class="cs-body" data-case="terrasentinel" data-art="../assets/terrasentinel.svg">
   <div class="scroll-progress" aria-hidden="true"></div>
   <div class="cursor" aria-hidden="true"></div>
   <a class="skip" href="#project">Skip to project</a>
@@ -61,14 +72,8 @@
             <h1 class="cs-title">TerraSentinel</h1>
             <p class="cs-dateline">Geospatial Machine Learning · Aug–Sep 2026</p>
           </div>
-          <p class="cs-thesis">Predicting how landslide probability across northeastern India shifts under heavier rainfall — pairing 11,716 historical landslide records with terrain geometry and live TreeSHAP explanations.</p>
+          <p class="cs-thesis">How does a heavier monsoon change landslide risk in northeastern India? I trained models on 11,716 historical records and used TreeSHAP to show which factors shaped each prediction.</p>
         </div>
-
-        <dl class="cs-meta-row">
-          <div class="cs-meta-item"><dt>Pipeline</dt><dd>GEE → XGBoost &amp; LightGBM → FastAPI REST API</dd></div>
-          <div class="cs-meta-item"><dt>Dataset</dt><dd>11,716 GSI landslide records · DEM + GPM IMERG</dd></div>
-          <div class="cs-meta-item"><dt>Context</dt><dd>Smart India Hackathon 2026</dd></div>
-        </dl>
 
         <figure class="cs-stage terrain-plate">
           <div class="cs-stage-visual plate-art">
@@ -81,6 +86,7 @@
               <span>Rain <strong data-rain-val>145 mm/hr</strong></span>
               <input class="cs-rain-range" type="range" min="40" max="260" step="5" value="145" aria-label="Simulate monsoon rainfall intensity in millimeters per hour">
             </label>
+            <span class="cs-demo-note">Rainfall simulation. Scores and feature weights are illustrative.</span>
           </figcaption>
           <div class="cs-shap-strip" aria-label="Illustrative SHAP feature emphasis under precipitation scenario">
             <div class="cs-shap-item">
@@ -101,6 +107,12 @@
             </div>
           </div>
         </figure>
+
+        <dl class="cs-meta-row">
+          <div class="cs-meta-item"><dt>Pipeline</dt><dd>GEE → XGBoost &amp; LightGBM → FastAPI REST API</dd></div>
+          <div class="cs-meta-item"><dt>Dataset</dt><dd>11,716 GSI landslide records · DEM + GPM IMERG</dd></div>
+          <div class="cs-meta-item"><dt>Context</dt><dd>Smart India Hackathon 2026</dd></div>
+        </dl>
       </div>
     </section>
 
@@ -108,7 +120,7 @@
       <div class="wrap">
         <section class="cs-section" aria-labelledby="s-problem">
           <h2 id="s-problem" class="cs-section-label">Problem</h2>
-          <p class="cs-prose" data-scrub-statement>Disaster management teams need risk estimates and feature explanations across shifting rainfall scenarios rather than a single static score when monsoon intensity spikes across northeastern India.</p>
+          <p class="cs-prose">A risk score for one rainfall level tells a response team little about what might happen if the rain intensifies. The team needs to compare scenarios for the same slope.</p>
         </section>
 
         <section class="cs-section" aria-labelledby="s-contrib">
@@ -128,8 +140,8 @@
         <section class="cs-section" aria-labelledby="s-decision">
           <h2 id="s-decision" class="cs-section-label">Key decision</h2>
           <div class="cs-decision-quote">
-            <p class="cs-decision-headline">Isolate negative terrain samples in Google Earth Engine and bias thresholds toward high recall.</p>
-            <p class="cs-prose">Separating negative comparison pixels spatially prevents nearby slopes from leaking across train/validation splits, while tuning the classifier into “paranoid mode” reflects that missing an active slope failure costs far more than a false alarm.</p>
+            <p class="cs-decision-headline">Separate training and validation areas to limit overlap.</p>
+            <p class="cs-prose">I separated comparison samples in Google Earth Engine to reduce overlap between training and validation areas. I favored recall because missing a landslide carries a higher cost than a false alarm.</p>
           </div>
         </section>
 
@@ -152,19 +164,21 @@
 
   <footer class="cs-next-band">
     <div class="wrap">
-      <a class="cs-next-link" href="intellitype.html" data-transition="case" data-target-case="intellitype">
+      <!-- NEXT:START -->
+      <a class="cs-next-link" href="intellitype.html" data-transition="case" data-target-case="intellitype" data-num="02" data-theme-bg="#26111c" data-theme-accent="#f9a8d4" data-theme-sub="Probabilistic decoding">
         <div>
           <span class="cs-next-kicker">Next case study · 02</span>
           <div class="cs-next-title">
             <span>IntelliType</span>
             <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
           </div>
-          <p class="cs-next-meta">2D Gaussian tap likelihood and 50,000-word beam search trie in Python.</p>
+          <p class="cs-next-meta">I built a decoder that weighs where you tapped against 50,000 possible words to figure out what you meant to type.</p>
         </div>
         <div class="cs-next-thumb">
-          <img src="../assets/intellitype.svg" alt="" width="300" height="150">
+          <img src="../assets/intellitype.svg" alt="" width="300" height="150" loading="lazy">
         </div>
       </a>
+      <!-- NEXT:END -->
     </div>
   </footer>
 </body>

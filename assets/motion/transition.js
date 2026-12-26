@@ -1,15 +1,12 @@
 (() => {
   const STORAGE_KEY = 'kl-route-transition';
   const PROJECT_THEMES = {
-    terrasentinel: { num: '01', title: 'TerraSentinel', sub: 'Geospatial ML', bg: '#102f2b', accent: '#ffdb55' },
-    intellitype: { num: '02', title: 'IntelliType', sub: 'Probabilistic decoding', bg: '#26111c', accent: '#f9a8d4' },
-    admissions: { num: '03', title: 'College Admission System', sub: 'ACID MySQL portal', bg: '#181408', accent: '#facc15' },
-    home: { num: '03', title: 'Selected work', sub: 'Index', bg: '#111520', accent: '#facc15' },
+    home: { num: '02', title: 'Selected work', sub: 'Index', bg: '#0b0e16', accent: '#facc15' },
     portfolio: { num: '00', title: 'Kartik Latthe', sub: 'Home', bg: '#244fe4', accent: '#facc15' },
   };
 
   function motionDisabled() {
-    if (document.documentElement.dataset.motion === 'off') return true;
+    if (document.documentElement.dataset.motion) return document.documentElement.dataset.motion === 'off';
     try {
       if (localStorage.getItem('portfolio-motion') === 'off') return true;
     } catch {}
@@ -18,18 +15,19 @@
 
   function slugFromUrl(url) {
     if (!url) return 'home';
-    if (url.includes('terrasentinel')) return 'terrasentinel';
-    if (url.includes('intellitype')) return 'intellitype';
-    if (url.includes('admissions')) return 'admissions';
+    const slug = url.match(/(?:^|\/)([\w-]+)\.html(?:[?#]|$)/)?.[1];
+    if (slug && slug !== 'index') return slug;
     return 'home';
   }
+
+  let departing = false;
 
   function readToken() {
     try {
       const raw = sessionStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
       const data = JSON.parse(raw);
-      if (Date.now() - (data.ts || 0) > 6000) return null;
+      if (data.path !== location.pathname || Date.now() - (data.ts || 0) > 6000) return null;
       return data;
     } catch {
       return null;
@@ -39,7 +37,8 @@
   function writeToken(payload) {
     try {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ...payload, ts: Date.now() }));
-    } catch {}
+      return true;
+    } catch { return false; }
   }
 
   function clearToken() {
@@ -59,11 +58,14 @@
         <path d="M0 100 L0 100 Q50 100 100 100 L100 100 Z"></path>
       </svg>
       <div class="page-curtain-label">
-        <span class="page-curtain-num">${theme.num}</span>
-        <strong class="page-curtain-title">${theme.title}</strong>
-        <span class="page-curtain-sub">${theme.sub}</span>
+        <span class="page-curtain-num"></span>
+        <strong class="page-curtain-title"></strong>
+        <span class="page-curtain-sub"></span>
         <span class="page-curtain-rule"></span>
       </div>`;
+    for (const field of ['num', 'title', 'sub']) {
+      wrap.querySelector('.page-curtain-' + field).textContent = theme[field] || '';
+    }
     document.body.append(wrap);
     return wrap;
   }
@@ -89,12 +91,18 @@
     root.classList.remove('is-curtain-entering');
     onPrepare?.(token);
 
-    if (!token || motionDisabled() || !window.gsap) {
+    if (!token || token.instant || motionDisabled() || !window.gsap) {
       onDone?.(token);
       return token;
     }
 
-    const theme = PROJECT_THEMES[token.themeKey || token.slug || 'home'] || token.theme || PROJECT_THEMES.home;
+    const target = token.art && window.PortfolioArtwork.target(token);
+    if (target) {
+      window.PortfolioArtwork.animate(target, token.art, true, () => onDone?.(token));
+      return token;
+    }
+
+    const theme = token.theme || PROJECT_THEMES[token.themeKey || token.slug || 'home'] || PROJECT_THEMES.home;
     const wrap = buildCurtain(theme);
     const path = wrap.querySelector('path');
     const label = wrap.querySelector('.page-curtain-label');
@@ -125,10 +133,12 @@
   }
 
   function navigateTo(url, opts = {}) {
-    if (!url) return;
+    if (!url || departing) return;
+    departing = true;
     const slug = opts.themeKey || slugFromUrl(url);
     const theme = { ...(PROJECT_THEMES[slug] || PROJECT_THEMES.home), ...(opts.theme || {}) };
     const payload = {
+      path: new URL(url, location.href).pathname,
       slug,
       themeKey: opts.themeKey || slug,
       theme: opts.theme || null,
@@ -138,8 +148,26 @@
     };
 
     if (motionDisabled() || !window.gsap) {
-      writeToken(payload);
+      writeToken({ ...payload, instant: true });
       location.assign(url);
+      return;
+    }
+
+    let navigated = false;
+    const go = () => {
+      if (navigated) return;
+      navigated = true;
+      location.assign(url);
+    };
+
+    const source = opts.source;
+    const image = source?.querySelector('img');
+    const art = opts.art || image?.currentSrc || image?.src;
+    const rect = source?.getBoundingClientRect();
+    if (art && rect?.width && rect.bottom > 0 && rect.top < innerHeight &&
+        writeToken({ ...payload, art: new URL(art, location.href).href })) {
+      window.PortfolioArtwork.animate(source, art, false, go);
+      setTimeout(go, 900);
       return;
     }
 
@@ -156,13 +184,6 @@
     if (rule) gsap.set(rule, { scaleX: 0, transformOrigin: '0% 50%' });
 
     const state = { front: 0, bulge: 0 };
-    let navigated = false;
-    const go = () => {
-      if (navigated) return;
-      navigated = true;
-      location.assign(url);
-    };
-
     const tl = gsap.timeline({ onComplete: go });
     tl.to(state, {
       front: 100,
@@ -180,10 +201,37 @@
     setTimeout(go, 900);
   }
 
+  function bindAnchors(scroll) {
+    function follow(e) {
+      const a = e.target.closest('a[href^="#"]');
+      if (!a || a.matches('.skip') || !a.hash || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
+      const target = document.getElementById(a.hash.slice(1));
+      if (!target) return;
+      e.preventDefault();
+      if (location.hash !== a.hash) history.pushState(null, '', a.hash);
+      if (!target.hasAttribute('tabindex')) {
+        target.tabIndex = -1;
+        target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });
+      }
+      target.focus({ preventScroll: true });
+      const mast = document.querySelector('.mast');
+      scroll(target, -(mast?.offsetHeight || 0));
+    }
+    document.addEventListener('click', follow);
+    return () => document.removeEventListener('click', follow);
+  }
+
   function createSmoothScroll({ handleAnchors = false } = {}) {
     const finePointer = matchMedia('(any-pointer: fine)');
     if (!window.Lenis || !window.gsap || !finePointer.matches) {
-      return { instance: null, destroy() {} };
+      function scrollTo(top, { immediate = false } = {}) {
+        window.PortfolioScenes?.noteScroll();
+        window.scrollTo({ top, behavior: immediate ? 'instant' : 'smooth' });
+      }
+      const release = handleAnchors && bindAnchors((target, offset) => {
+        scrollTo(target.getBoundingClientRect().top + window.scrollY + offset);
+      });
+      return { instance: null, scrollTo, destroy: () => { if (release) release(); } };
     }
 
     gsap.ticker.lagSmoothing(0);
@@ -244,55 +292,40 @@
     };
 
     lenis.on('virtual-scroll', onVirtualScroll);
-    if (window.ScrollTrigger) {
-      lenis.on('scroll', ScrollTrigger.update);
+    function scrollTo(target, opts = {}) {
+      window.PortfolioScenes?.noteScroll();
+      lenis.options.lerp = 0.11;
+      // Spread deliberate section jumps across the full travel time.
+      // Wheel and trackpad input continue to use their original damping.
+      lenis.scrollTo(target, opts.duration ? {
+        easing: t => .5 - .5 * Math.cos(Math.PI * t),
+        ...opts,
+      } : opts);
+      if (opts.immediate) lenis.raf(performance.now());
+      else wake();
     }
-
-    let onAnchorClick = null;
-    if (handleAnchors) {
-      onAnchorClick = (e) => {
-        const a = e.target.closest('a[href^="#"]');
-        if (!a || a.matches('.skip') || !a.hash || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
-        const target = document.getElementById(a.hash.slice(1));
-        if (!target) return;
-        e.preventDefault();
-        if (location.hash !== a.hash) history.pushState(null, '', a.hash);
-        if (!target.hasAttribute('tabindex')) {
-          target.tabIndex = -1;
-          target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });
-        }
-        target.focus({ preventScroll: true });
-        lenis.options.lerp = 0.11;
-        lenis.scrollTo(target, {
-          offset: -12,
-          duration: .82,
-          immediate: target === document.activeElement && Math.abs(target.getBoundingClientRect().top - 12) < 2,
-        });
-        wake();
-      };
-      document.addEventListener('click', onAnchorClick);
-    }
+    const release = handleAnchors && bindAnchors((target, offset) => {
+      scrollTo(target, { offset, duration: .82 });
+    });
 
     return {
       instance: lenis,
-      wake,
-      scrollTo(target, opts = {}) {
-        lenis.options.lerp = 0.11;
-        lenis.scrollTo(target, opts);
-        if (opts.immediate) {
-          lenis.raf(performance.now());
-        } else {
-          wake();
-        }
-      },
+      scrollTo,
       destroy() {
         clearTimeout(streamTimer);
-        if (onAnchorClick) document.removeEventListener('click', onAnchorClick);
+        if (release) release();
         rest();
         lenis.destroy();
       },
     };
   }
+
+  // A back/forward cache restore may resume the page under its outgoing curtain.
+  window.addEventListener('pageshow', event => {
+    if (!event.persisted) return;
+    departing = false;
+    document.querySelectorAll('.page-curtain,.art-flight').forEach(layer => layer.remove());
+  });
 
   window.PortfolioTransition = {
     revealArrival,

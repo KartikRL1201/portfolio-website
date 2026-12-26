@@ -316,11 +316,15 @@ function readRel(rel) {
 }
 
 function writeRel(rel, content) {
-  fs.writeFileSync(path.join(rootDir, rel), content, 'utf8');
-  return content.length;
+  if (process.argv.includes('--check')) {
+    if (readRel(rel) !== content) throw new Error(rel + ' is stale. Run npm run build.');
+  } else {
+    fs.writeFileSync(path.join(rootDir, rel), content, 'utf8');
+  }
+  return Buffer.byteLength(content);
 }
 
-const V = 'v19';
+const V = 'v20';
 
 // 1. Main site CSS bundle (replaces 5 render-blocking stylesheets)
 const siteCss = minifyCss([
@@ -329,6 +333,7 @@ const siteCss = minifyCss([
   readRel('assets/motion/motion.css'),
   readRel('assets/certificates.css'),
   readRel('assets/typography.css'),
+  readRel('assets/cover.css'),
 ].join('\n'));
 const siteCssSize = writeRel(`assets/site.${V}.min.css`, siteCss);
 
@@ -359,6 +364,7 @@ function buildJsBundle(entries, outRel) {
 const bootJsSize = buildJsBundle([
   { rel: 'assets/vendor/three-kl.min.js', alreadyMin: true },
   { rel: 'assets/motion/kl-crest.js', alreadyMin: false },
+  { rel: 'assets/motion/kl-stamp.js', alreadyMin: false },
   { rel: 'assets/motion/laptop-stage.js', alreadyMin: false },
 ], `assets/site-boot.${V}.min.js`);
 
@@ -366,7 +372,11 @@ const coreJsSize = buildJsBundle([
   { rel: 'assets/vendor/gsap.min.js', alreadyMin: true },
   { rel: 'assets/vendor/ScrollTrigger.min.js', alreadyMin: true },
   { rel: 'assets/vendor/lenis.min.js', alreadyMin: true },
+  { rel: 'assets/motion/artwork.js', alreadyMin: false },
   { rel: 'assets/motion/transition.js', alreadyMin: false },
+  { rel: 'assets/motion/continuity.js', alreadyMin: false },
+  { rel: 'assets/motion/orbit.js', alreadyMin: false },
+  { rel: 'assets/motion/scenes.js', alreadyMin: false },
   { rel: 'assets/motion/motion.js', alreadyMin: false },
   { rel: 'portfolio.js', alreadyMin: false },
 ], `assets/site-core.${V}.min.js`);
@@ -380,7 +390,6 @@ const interactiveJsSize = buildJsBundle([
 const belowJsSize = buildJsBundle([
   { rel: 'assets/vendor/Draggable.min.js', alreadyMin: true },
   { rel: 'assets/motion/terrain.js', alreadyMin: false },
-  { rel: 'assets/motion/kl-stamp.js', alreadyMin: false },
   { rel: 'assets/motion/certificates.js', alreadyMin: false },
 ], `assets/site-below.${V}.min.js`);
 
@@ -388,6 +397,7 @@ const caseJsSize = buildJsBundle([
   { rel: 'assets/vendor/gsap.min.js', alreadyMin: true },
   { rel: 'assets/vendor/ScrollTrigger.min.js', alreadyMin: true },
   { rel: 'assets/vendor/lenis.min.js', alreadyMin: true },
+  { rel: 'assets/motion/artwork.js', alreadyMin: false },
   { rel: 'assets/motion/transition.js', alreadyMin: false },
   { rel: 'assets/motion/terrain.js', alreadyMin: false },
   { rel: 'projects/case-study.js', alreadyMin: false },

@@ -5,8 +5,9 @@
   "type": "module",
   "description": "Static portfolio and interactive case studies for Kartik Latthe",
   "scripts": {
+    "build": "node scripts/sync-content.mjs && node scripts/build-bundles.mjs",
     "sync": "node scripts/sync-content.mjs",
-    "check": "node scripts/sync-content.mjs --check",
+    "check": "node scripts/sync-content.mjs --check && node scripts/build-bundles.mjs --check",
     "preview": "python3 -m http.server 4173 --bind 127.0.0.1"
   }
 }

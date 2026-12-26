@@ -1,5 +1,6 @@
 # Local tooling, AI inspection artifacts & scratch files
 .impeccable/
+.unslop-anything/wiring.json
 DESIGN.md
 *.log
 *.zip

@@ -14,13 +14,14 @@
   }
   document.documentElement.dataset.motion = motionEnabled ? 'on' : 'off';
 
-  window.PortfolioTransition?.revealArrival?.();
+  const arrival = window.PortfolioTransition?.revealArrival?.();
 
   // Route curtain transitions back to Home or to Next Case Study
   document.addEventListener('click', (e) => {
     const link = e.target.closest('a[data-transition]');
     if (!link || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
     if (!/^https?:$/.test(location.protocol) && location.protocol !== 'file:') return;
+    if (!window.PortfolioTransition?.navigateTo) return;
     e.preventDefault();
     const kind = link.dataset.transition;
     const returnSlug = link.dataset.returnSlug || document.body.dataset.case || null;
@@ -29,7 +30,16 @@
       try { origin = JSON.parse(sessionStorage.getItem('kl-entry-origin') || 'null'); } catch {}
     }
     window.PortfolioTransition?.navigateTo(link.href, {
+      source: kind === 'case' ? $('.cs-next-thumb', link) : kind === 'home' ? $('.cs-stage-visual') : null,
+      art: kind === 'home' ? document.body.dataset.art : null,
       themeKey: (kind === 'home' || kind === 'origin') ? 'home' : kind === 'portfolio' ? 'portfolio' : (link.dataset.targetCase || 'home'),
+      theme: kind === 'case' ? {
+        num: link.dataset.num,
+        title: link.querySelector('.cs-next-title span').textContent,
+        sub: link.dataset.themeSub,
+        bg: link.dataset.themeBg,
+        accent: link.dataset.themeAccent,
+      } : null,
       from: document.body.dataset.case || 'case',
       returnSlug: kind === 'origin' ? (origin?.slug || returnSlug) : (kind === 'home' ? returnSlug : null),
       returnScrollY: kind === 'origin' && typeof origin?.scrollY === 'number' ? origin.scrollY : null,
@@ -39,174 +49,93 @@
   const terrain = document.body.dataset.case === 'terrasentinel' ? window.createTerrain?.() : null;
   terrain?.enable(motionEnabled);
 
-  if (!window.gsap || !window.ScrollTrigger || !motionEnabled) return;
-  gsap.registerPlugin(ScrollTrigger);
+  const animate = motionEnabled && window.gsap && window.ScrollTrigger;
+  if (animate) animatePage();
 
-  // Adaptive smooth wheel/trackpad scroll over native document scrollbar
-  window.PortfolioTransition?.createSmoothScroll?.({ handleAnchors: true });
+  function animatePage() {
+    gsap.registerPlugin(ScrollTrigger);
 
-  // Reading progress hairline (1:1 GPU scale)
-  const rule = $('.scroll-progress');
-  if (rule) {
-    gsap.fromTo(rule, { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: true } });
-  }
+    // Adaptive smooth wheel/trackpad scroll over native document scrollbar
+    window.PortfolioTransition?.createSmoothScroll?.({ handleAnchors: true });
 
-  // Hero stage doorway unfold (GPU inset clip -> cleared immediately after settle)
-  const stageVisual = $('.cs-stage-visual');
-  if (stageVisual) {
-    gsap.fromTo(stageVisual,
-      { clipPath: 'inset(10% 24% 0% 24% round 240px 240px 0px 0px)' },
-      {
-        clipPath: 'inset(0% 0% 0% 0% round 0px)',
-        duration: .64,
-        delay: .05,
-        ease: 'power3.inOut',
-        onComplete: () => {
-          stageVisual.style.removeProperty('clip-path');
-          if (terrain) terrain.enter();
-        },
-      }
-    );
-  }
+    // Reading progress hairline (1:1 GPU scale)
+    const rule = $('.scroll-progress');
+    if (rule) {
+      gsap.fromTo(rule, { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: true } });
+    }
 
-  // Split title + crisp meta stagger
-  const title = $('.cs-title');
-  if (title) {
-    const raw = title.textContent.trim();
-    title.setAttribute('aria-label', raw);
-    const mask = document.createElement('span');
-    mask.className = 'split-line-mask';
-    mask.setAttribute('aria-hidden', 'true');
-    const ink = document.createElement('span');
-    ink.className = 'split-line-ink';
-    ink.innerHTML = title.innerHTML;
-    mask.append(ink);
-    title.replaceChildren(mask);
-    gsap.from(ink, { yPercent: 108, duration: .68, ease: 'power3.out', delay: .12, clearProps: 'transform,yPercent' });
-  }
-  gsap.from('.cs-dateline, .cs-thesis, .cs-meta-item', {
-    y: 16,
-    opacity: 0,
-    duration: .5,
-    stagger: .05,
-    ease: 'power3.out',
-    delay: .14,
-    clearProps: 'transform,opacity',
-  });
+    // Hero stage doorway unfold (GPU inset clip -> cleared immediately after settle)
+    const stageVisual = $('.cs-stage-visual');
+    if (arrival?.art) {
+      terrain?.enter();
+    } else if (stageVisual) {
+      gsap.fromTo(stageVisual,
+        { clipPath: 'inset(10% 24% 0% 24% round 240px 240px 0px 0px)' },
+        {
+          clipPath: 'inset(0% 0% 0% 0% round 0px)',
+          duration: .64,
+          delay: .05,
+          ease: 'power3.inOut',
+          onComplete: () => {
+            stageVisual.style.removeProperty('clip-path');
+            if (terrain) terrain.enter();
+          },
+        }
+      );
+    }
 
-  // Prose scrub luminance
-  $$('[data-scrub-statement]').forEach((el) => {
-    const raw = el.textContent.trim();
-    el.setAttribute('aria-label', raw);
-    const words = raw.split(/\s+/);
-    el.replaceChildren(...words.flatMap((w, i) => {
-      const s = document.createElement('span');
-      s.className = 'scrub-word';
-      s.setAttribute('aria-hidden', 'true');
-      s.textContent = w;
-      return i < words.length - 1 ? [s, ' '] : [s];
-    }));
-    gsap.fromTo($$('.scrub-word', el), { opacity: .4 }, {
-      opacity: 1,
-      ease: 'none',
-      stagger: .05,
-      scrollTrigger: { trigger: el, start: 'clamp(top 90%)', end: 'clamp(top 46%)', scrub: true },
-    });
-  });
-
-  // Contributions, decision impression & tool stack reveals
-  $$('.cs-contrib-row').forEach((row) => {
-    gsap.from(row, {
-      y: 20,
-      opacity: 0,
-      duration: .48,
-      ease: 'power3.out',
-      scrollTrigger: { trigger: row, start: 'top 90%', once: true },
-      clearProps: 'transform,opacity',
-    });
-  });
-
-  const decision = $('.cs-decision-headline');
-  if (decision) {
-    ScrollTrigger.create({
-      trigger: decision,
-      start: 'top 88%',
-      once: true,
-      onEnter() {
-        const clone = decision.cloneNode(true);
-        clone.setAttribute('aria-hidden', 'true');
-        const parent = decision.parentElement;
-        if (!parent) return;
-        if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
-        const r = decision.getBoundingClientRect();
-        const pr = parent.getBoundingClientRect();
-        Object.assign(clone.style, {
-          position: 'absolute',
-          left: `${r.left - pr.left}px`,
-          top: `${r.top - pr.top}px`,
-          width: `${r.width}px`,
-          margin: '0',
-          color: '#244fe4',
-          opacity: '.45',
-          pointerEvents: 'none',
+    // Split title + crisp meta stagger
+    const title = $('.cs-title');
+    if (title) {
+      const raw = title.textContent.trim();
+      title.setAttribute('aria-label', raw);
+      const mask = document.createElement('span');
+      mask.className = 'split-line-mask';
+      mask.setAttribute('aria-hidden', 'true');
+      const ink = document.createElement('span');
+      ink.className = 'split-line-ink';
+      ink.innerHTML = title.innerHTML;
+      mask.append(ink);
+      title.replaceChildren(mask);
+      gsap.from(ink, { yPercent: 108, duration: .68, ease: 'power3.out', delay: .12, clearProps: 'transform,yPercent' });
+    }
+    // Minimal dot cursor + magnetic buttons
+    if (mouse.matches) {
+      $$('[data-magnetic]').forEach((control) => {
+        let cx = 0, cy = 0;
+        const xTo = gsap.quickTo(control, 'x', { duration: .34, ease: 'power3.out' });
+        const yTo = gsap.quickTo(control, 'y', { duration: .34, ease: 'power3.out' });
+        control.addEventListener('pointerenter', () => {
+          const r = control.getBoundingClientRect();
+          cx = r.left + r.width / 2;
+          cy = r.top + r.height / 2;
         });
-        parent.append(clone);
-        gsap.timeline({ onComplete: () => clone.remove() })
-          .fromTo(clone, { x: 10, y: 4 }, { x: -2, y: -1, duration: .3, ease: 'power2.out' })
-          .to(clone, { x: 0, y: 0, opacity: 0, duration: .22, ease: 'back.out(2)' });
-      },
-    });
-  }
-
-  const toolsList = $('.cs-tools-list');
-  if (toolsList) {
-    gsap.from($$('.cs-tool-tag', toolsList), {
-      y: 12,
-      opacity: 0,
-      duration: .38,
-      stagger: .04,
-      ease: 'power3.out',
-      scrollTrigger: { trigger: toolsList, start: 'top 92%', once: true },
-      clearProps: 'transform,opacity',
-    });
-  }
-
-  // Minimal dot cursor + magnetic buttons
-  if (mouse.matches) {
-    $$('[data-magnetic]').forEach((control) => {
-      let cx = 0, cy = 0;
-      const xTo = gsap.quickTo(control, 'x', { duration: .34, ease: 'power3.out' });
-      const yTo = gsap.quickTo(control, 'y', { duration: .34, ease: 'power3.out' });
-      control.addEventListener('pointerenter', () => {
-        const r = control.getBoundingClientRect();
-        cx = r.left + r.width / 2;
-        cy = r.top + r.height / 2;
+        control.addEventListener('pointermove', (e) => {
+          xTo(clamp((e.clientX - cx) * .2, -9, 9));
+          yTo(clamp((e.clientY - cy) * .2, -7, 7));
+        });
+        control.addEventListener('pointerleave', () => { xTo(0); yTo(0); });
       });
-      control.addEventListener('pointermove', (e) => {
-        xTo(clamp((e.clientX - cx) * .2, -9, 9));
-        yTo(clamp((e.clientY - cy) * .2, -7, 7));
-      });
-      control.addEventListener('pointerleave', () => { xTo(0); yTo(0); });
-    });
 
-    const cursor = $('.cursor');
-    if (cursor) {
-      gsap.set(cursor, { xPercent: -50, yPercent: -50, autoAlpha: 0 });
-      const cxTo = gsap.quickTo(cursor, 'x', { duration: .18, ease: 'power3.out' });
-      const cyTo = gsap.quickTo(cursor, 'y', { duration: .18, ease: 'power3.out' });
-      const csx = gsap.quickTo(cursor, 'scaleX', { duration: .2, ease: 'power2.out' });
-      const csy = gsap.quickTo(cursor, 'scaleY', { duration: .2, ease: 'power2.out' });
-      let vis = false;
-      document.addEventListener('pointermove', (e) => {
-        if (e.pointerType !== 'mouse') return;
-        if (!vis) { gsap.set(cursor, { x: e.clientX, y: e.clientY, autoAlpha: 1 }); vis = true; }
-        cxTo(e.clientX);
-        cyTo(e.clientY);
-        const hot = e.target instanceof Element && e.target.closest('a:not(.cs-next-link), button');
-        cursor.classList.toggle('is-hot', Boolean(hot));
-        const s = hot ? 1.85 : 1;
-        csx(s); csy(s);
-      });
+      const cursor = $('.cursor');
+      if (cursor) {
+        gsap.set(cursor, { xPercent: -50, yPercent: -50, autoAlpha: 0 });
+        const cxTo = gsap.quickTo(cursor, 'x', { duration: .18, ease: 'power3.out' });
+        const cyTo = gsap.quickTo(cursor, 'y', { duration: .18, ease: 'power3.out' });
+        const csx = gsap.quickTo(cursor, 'scaleX', { duration: .2, ease: 'power2.out' });
+        const csy = gsap.quickTo(cursor, 'scaleY', { duration: .2, ease: 'power2.out' });
+        let vis = false;
+        document.addEventListener('pointermove', (e) => {
+          if (e.pointerType !== 'mouse') return;
+          if (!vis) { gsap.set(cursor, { x: e.clientX, y: e.clientY, autoAlpha: 1 }); vis = true; }
+          cxTo(e.clientX);
+          cyTo(e.clientY);
+          const hot = e.target instanceof Element && e.target.closest('a:not(.cs-next-link), button');
+          cursor.classList.toggle('is-hot', Boolean(hot));
+          const s = hot ? 1.85 : 1;
+          csx(s); csy(s);
+        });
+      }
     }
   }
 
@@ -215,6 +144,7 @@
   const stage = $('.cs-stage');
   if (stage) {
     let vizTl = null;
+    let manual = false;
 
     if (kind === 'terrasentinel') {
       const fills = $$('.cs-shap-fill');
@@ -224,7 +154,7 @@
       const rainRisk = $('[data-rain-risk]');
 
       if (fills.length) {
-        gsap.from(fills, {
+        if (animate) gsap.from(fills, {
           scaleX: 0,
           duration: .65,
           stagger: .08,
@@ -248,6 +178,7 @@
           });
         };
         if (rainInput) {
+          applyRain(Number(rainInput.value));
           rainInput.addEventListener('input', () => {
             const mm = Number(rainInput.value) || 145;
             applyRain(mm);
@@ -278,21 +209,23 @@
       const rawOut = $('[data-type-raw]');
       const decodedOut = $('[data-type-decoded]');
       const typoButtons = $$('[data-typo]');
-      solidBeams.forEach((p) => { const len = p.getTotalLength?.() || 220; gsap.set(p, { strokeDasharray: len, strokeDashoffset: len }); });
-      vizTl = gsap.timeline({ repeat: -1, repeatDelay: 1.4, paused: true });
-      vizTl
-        .set(beams, { opacity: 1 }, 0)
-        .set(spaceBeam, { opacity: 0 }, 0)
-        .call(() => { keyK?.classList.add('is-lit'); keyL?.classList.remove('is-lit'); }, [], 0)
-        .to(blob, { attr: { cx: 472, cy: 196, r: 44 }, duration: .6, ease: 'power2.inOut' }, 0)
-        .to(solidBeams[0], { strokeDashoffset: 0, duration: .55, ease: 'power2.out' }, .1)
-        .call(() => { keyK?.classList.add('is-lit'); keyL?.classList.add('is-lit'); }, [], 1.0)
-        .to(blob, { attr: { cx: 525, cy: 196, r: 52 }, duration: .65, ease: 'power2.inOut' }, 1.0)
-        .to(solidBeams[1], { strokeDashoffset: 0, duration: .6, ease: 'power2.out' }, 1.1)
-        .to(spaceBeam, { opacity: .88, duration: .5, ease: 'power2.out' }, 1.25)
-        .call(() => { keyK?.classList.remove('is-lit'); keyL?.classList.add('is-lit'); }, [], 2.2)
-        .to(blob, { attr: { cx: 576, cy: 196, r: 42 }, duration: .55, ease: 'power2.inOut' }, 2.2)
-        .to(beams, { opacity: .28, duration: .35 }, 3.4);
+      if (animate) {
+       solidBeams.forEach((p) => { const len = p.getTotalLength?.() || 220; gsap.set(p, { strokeDasharray: len, strokeDashoffset: len }); });
+       vizTl = gsap.timeline({ repeat: -1, repeatDelay: 1.4, paused: true });
+       vizTl
+         .set(beams, { opacity: 1 }, 0)
+         .set(spaceBeam, { opacity: 0 }, 0)
+         .call(() => { keyK?.classList.add('is-lit'); keyL?.classList.remove('is-lit'); }, [], 0)
+         .to(blob, { attr: { cx: 472, cy: 196, r: 44 }, duration: .6, ease: 'power2.inOut' }, 0)
+         .to(solidBeams[0], { strokeDashoffset: 0, duration: .55, ease: 'power2.out' }, .1)
+         .call(() => { keyK?.classList.add('is-lit'); keyL?.classList.add('is-lit'); }, [], 1.0)
+         .to(blob, { attr: { cx: 525, cy: 196, r: 52 }, duration: .65, ease: 'power2.inOut' }, 1.0)
+         .to(solidBeams[1], { strokeDashoffset: 0, duration: .6, ease: 'power2.out' }, 1.1)
+         .to(spaceBeam, { opacity: .88, duration: .5, ease: 'power2.out' }, 1.25)
+         .call(() => { keyK?.classList.remove('is-lit'); keyL?.classList.add('is-lit'); }, [], 2.2)
+         .to(blob, { attr: { cx: 576, cy: 196, r: 42 }, duration: .55, ease: 'power2.inOut' }, 2.2)
+         .to(beams, { opacity: .28, duration: .35 }, 3.4);
+      }
 
       const centers = [[120, 112], [325, 162], [472, 196], [576, 196], [765, 124], [410, 272]];
       const facesAll = keysAll.map((el) => $('.keycap-face', el) || el);
@@ -341,15 +274,23 @@
         return { word: best, conf };
       }
 
+      const input = $('[data-demo-word]');
       let typed = '';
       function applyDecode(inputText, activeButton = null) {
-        vizTl.pause();
+        vizTl?.pause();
+        manual = Boolean(inputText);
         const raw = inputText || 'helko';
+        if (input && input.value !== typed) input.value = typed;
         const { word, conf } = decodeSample(raw);
         if (rawOut) rawOut.textContent = raw;
         if (decodedOut) decodedOut.textContent = `${word} · ${conf}%`;
-        typoButtons.forEach((b) => b.classList.toggle('is-active', b === activeButton));
+        typoButtons.forEach(button => {
+          const selected = button === activeButton;
+          button.classList.toggle('is-active', selected);
+          button.setAttribute('aria-pressed', String(selected));
+        });
 
+        if (!animate) return;
         const pickIdx = clamp(Math.floor(((raw.charCodeAt(raw.length - 1) || 104) % 5)), 0, 4);
         const [cx, cy] = centers[pickIdx];
         keysAll.forEach((el, idx) => {
@@ -362,41 +303,28 @@
       }
 
       typoButtons.forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.classList.contains('is-active')));
         btn.addEventListener('click', () => {
           typed = btn.dataset.typo || '';
           applyDecode(typed, btn);
         });
       });
 
-      document.addEventListener('keydown', (e) => {
-        if (e.metaKey || e.ctrlKey || e.altKey) return;
-        const t = e.target?.tagName;
-        if (t === 'INPUT' || t === 'TEXTAREA') return;
-        if (e.key === 'Backspace') {
-          typed = typed.slice(0, -1);
-          applyDecode(typed || 'helko');
-        } else if (/^[a-zA-Z]$/.test(e.key)) {
-          typed = (typed + e.key.toLowerCase()).slice(-12);
-          applyDecode(typed);
-        } else if (e.key === ' ' && typed) {
-          e.preventDefault();
-          const { word } = decodeSample(typed);
-          typed = '';
-          if (rawOut) rawOut.textContent = word;
-          if (decodedOut) decodedOut.textContent = `${word} · locked`;
-          gsap.fromTo(facesAll[5], { y: 0 }, { y: 6, duration: .1, yoyo: true, repeat: 1 });
-        }
+      input?.addEventListener('input', () => {
+        typed = input.value.toLowerCase().replace(/[^a-z]/g, '');
+        applyDecode(typed);
       });
 
-      if (svgEl) {
+      if (animate && svgEl) {
         svgEl.style.cursor = 'crosshair';
         svgEl.addEventListener('pointermove', (e) => {
           if (e.pointerType !== 'mouse') return;
-          vizTl.pause();
-          const r = svgEl.getBoundingClientRect();
-          if (!r.width || !r.height) return;
-          const sx = clamp(((e.clientX - r.left) / r.width) * 880, 40, 840);
-          const sy = clamp(((e.clientY - r.top) / r.height) * 390, 40, 350);
+          vizTl?.pause();
+          const matrix = svgEl.getScreenCTM();
+          if (!matrix) return;
+          const hit = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
+          const sx = clamp(hit.x, 40, 840);
+          const sy = clamp(hit.y, 40, 350);
           gsap.to(blob, { attr: { cx: sx, cy: sy, r: 58 }, duration: .18, ease: 'power2.out', overwrite: 'auto' });
           let closestIdx = -1;
           let closestDist = Infinity;
@@ -420,12 +348,13 @@
         const face = facesAll[i];
         const letters = ['h', 'e', 'k', 'l', 'o'];
         const focusKey = () => {
-          vizTl.pause();
+          vizTl?.pause();
           if (i < letters.length) {
             typed = (typed + letters[i]).slice(-10);
             applyDecode(typed);
             return;
           }
+          if (!animate) return;
           keysAll.forEach((el) => el.classList.toggle('is-lit', el === kEl));
           gsap.fromTo(face, { y: 0 }, { y: 5, duration: .1, yoyo: true, repeat: 1, ease: 'power2.inOut', overwrite: 'auto' });
           gsap.to(blob, { attr: { cx: centers[i][0], cy: centers[i][1], r: 56 }, duration: .32, ease: 'power2.out' });
@@ -433,7 +362,7 @@
         };
         kEl.addEventListener('click', focusKey);
       });
-      stage.addEventListener('pointerleave', () => {
+      if (animate) stage.addEventListener('pointerleave', () => {
         gsap.to(facesAll, { y: 0, duration: .24, ease: 'power2.out', clearProps: 'y' });
         if (!typed) {
           if (rawOut) rawOut.textContent = 'helko';
@@ -453,57 +382,73 @@
       const outB = $('[data-race-b]');
       let aWins = true;
 
-      vizTl = gsap.timeline({ repeat: -1, repeatDelay: 1.5, paused: true });
-      vizTl
-        .call(() => { if (seats) seats.textContent = '1 seat'; }, [], 0)
-        .fromTo([pktA, pktB], { x: 0, opacity: 1 }, { x: 140, duration: .46, ease: 'power2.out' }, 0)
-        .to(lockBadge, { scale: 1.05, duration: .2, yoyo: true, repeat: 1, transformOrigin: 'center' }, .46)
-        .to(pktA, { x: 455, duration: .55, ease: 'power3.out' }, .7)
-        .call(() => { if (seats) seats.textContent = '0 seats'; }, [], 1.2)
-        .to(pktB, { x: 74, opacity: .55, duration: .42, ease: 'power2.inOut' }, .75);
-
-      function triggerManualRace() {
-        vizTl.pause();
-        const winnerPkt = aWins ? pktA : pktB;
-        const loserPkt = aWins ? pktB : pktA;
-        if (seats) seats.textContent = '1 seat';
-
-        const race = gsap.timeline({
-          onComplete: () => { aWins = !aWins; },
-        });
-        race
-          .fromTo([pktA, pktB], { x: 0, opacity: 1 }, { x: 148, duration: .34, stagger: aWins ? .04 : -.04, ease: 'power2.out' }, 0)
-          .to(lockBadge, { scale: 1.08, duration: .14, yoyo: true, repeat: 1, transformOrigin: 'center' }, .34)
+      // Packet positions are absolute SVG coordinates. Both inputs converge
+      // at the lock. Only the successful transaction exits toward the seat.
+      function runPackets(firstWins, repeat) {
+        const winner = firstWins ? pktA : pktB;
+        const loser = firstWins ? pktB : pktA;
+        const tl = gsap.timeline({ paused: true, repeat, repeatDelay: 1.5 });
+        tl.call(() => { seats.textContent = '1 seat'; }, [], 0)
+          .fromTo(pktA, { x: 206, y: 101, opacity: 1 }, { x: 292, y: 159, duration: .44 }, firstWins ? 0 : .06)
+          .fromTo(pktB, { x: 206, y: 239, opacity: 1 }, { x: 292, y: 201, duration: .44 }, firstWins ? .06 : 0)
+          .fromTo(lockBadge, { scale: 1 }, { scale: 1.05, duration: .18, yoyo: true, repeat: 1, transformOrigin: 'center' }, .48)
+          .to(winner, { opacity: 0, duration: .12 }, .52)
+          .to(loser, { x: 206, y: firstWins ? 239 : 101, opacity: .4, duration: .44 }, .66)
+          .set(winner, { x: 532, y: 180 }, .72)
+          .to(winner, { x: 595, opacity: 1, duration: .38, ease: 'power2.out' }, .72)
           .call(() => {
-            if (seats) seats.textContent = '0 seats';
-            if (outA) outA.innerHTML = aWins ? 'Req A · <strong>COMMIT 201</strong>' : 'Req A · <span class="cs-caption-rollback">409 CONFLICT</span>';
-            if (outB) outB.innerHTML = aWins ? 'Req B · <span class="cs-caption-rollback">409 CONFLICT</span>' : 'Req B · <strong>COMMIT 201</strong>';
-          }, [], .48)
-          .to(winnerPkt, { x: 455, duration: .42, ease: 'power3.out' }, .48)
-          .to(loserPkt, { x: 54, opacity: .45, duration: .36, ease: 'power2.inOut' }, .50);
+            seats.textContent = '0 seats';
+            if (manual) showResult(firstWins);
+          }, [], 1.1);
+        return tl;
+      }
+
+      if (animate) vizTl = runPackets(true, -1);
+
+      function showResult(firstWins) {
+        seats.textContent = '0 seats';
+        const commit = '<strong>COMMIT 201</strong>';
+        const conflict = '<span class="cs-caption-rollback">409 CONFLICT</span>';
+        outA.innerHTML = 'Req A · ' + (firstWins ? commit : conflict);
+        outB.innerHTML = 'Req B · ' + (firstWins ? conflict : commit);
+      }
+
+      let race;
+      function triggerManualRace() {
+        if (race?.isActive()) return;
+        manual = true;
+        vizTl?.pause();
+        if (animate) {
+          outA.textContent = 'Req A · Pending';
+          outB.textContent = 'Req B · Pending';
+          race = runPackets(aWins, 0).play();
+        } else {
+          showResult(aWins);
+        }
+        aWins = !aWins;
       }
 
       fireBtn?.addEventListener('click', triggerManualRace);
 
       const triggerEl = $('.cs-stage-svg', stage);
-      if (triggerEl) {
+      if (animate && triggerEl) {
         triggerEl.style.cursor = 'ew-resize';
         triggerEl.addEventListener('pointermove', (e) => {
-          if (e.pointerType !== 'mouse') return;
+          if (manual || e.pointerType !== 'mouse') return;
           const r = triggerEl.getBoundingClientRect();
           if (!r.width) return;
           const p = clamp((e.clientX - r.left) / r.width, 0, .99);
           vizTl.pause().progress(p);
         });
-        triggerEl.addEventListener('pointerleave', () => vizTl.play());
+        triggerEl.addEventListener('pointerleave', () => { if (!manual) vizTl.play(); });
         triggerEl.addEventListener('click', triggerManualRace);
       }
     }
 
     if (vizTl) {
       const vis = new IntersectionObserver(([entry]) => {
-        if (entry.isIntersecting) vizTl.play();
-        else vizTl.pause();
+        if (entry.isIntersecting && !manual) vizTl.play();
+        else vizTl?.pause();
       }, { threshold: 0.15 });
       vis.observe(stage);
     }

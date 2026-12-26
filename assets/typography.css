@@ -175,40 +175,13 @@ li {
   font-size: 13px;
 }
 
-/* Chapter 01: Cobalt Blueprint Cover */
-.cover h1 {
-  font-size: clamp(4.5rem, 7.8vw, 6.75rem);
-  line-height: 0.96;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-}
-
-.cover-intro {
-  max-width: 43ch;
-  margin-top: 24px;
-  font-size: var(--type-lead);
-  line-height: 1.58;
-  font-weight: 450;
-  color: #f4f7ff;
-}
-
-.location {
-  font-size: 13.5px;
-  padding: 10px 15px;
-}
-
-.edition {
-  font-family: var(--mono);
-  font-size: 12.5px;
-  letter-spacing: 0.1em;
-}
-
-/* Chapter 02: Editorial Notebook */
-.notebook-left h2 {
-  font-size: clamp(4.6rem, 9.8vw, 9.8rem);
-  line-height: 0.86;
-  font-weight: 800;
-  letter-spacing: -0.05em;
+/* Shared section titles */
+.work-band h2, .notebook-left h2, #certificates h2, .contact-main h2 {
+  font-size: clamp(2.4rem, 7.8vw, 8rem);
+  font-weight: 640;
+  line-height: 1;
+  letter-spacing: -.034em;
+  word-spacing: .025em;
 }
 
 .stamp-tab {
@@ -230,7 +203,7 @@ li {
 
 .study-meta {
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: .9rem;
 }
 
 .study-statement {
@@ -245,31 +218,9 @@ li {
   letter-spacing: -0.048em;
 }
 
-/* Chapter 03: Dark Selected Work Curtain (compensated light-on-dark typography) */
-.work-band h2 {
-  font-size: clamp(2.3rem, 1.65rem + 3vw, 4.35rem);
-  line-height: 1.02;
-  font-weight: 800;
-  letter-spacing: -0.036em;
-}
-
-.work-num,
-.work-domain {
-  font-family: var(--mono);
-  font-size: 13px;
-  letter-spacing: 0.02em;
-}
-
-.work-num {
-  color: #a6b2d0;
-}
-
-.work-domain {
-  color: #b0bcd8;
-}
-
+.work-domain { font: 500 var(--type-meta)/1.5 var(--mono); }
 .work-entry h3 {
-  font-size: clamp(1.48rem, 1.2rem + 1.15vw, 2.15rem);
+  font-size: clamp(1.875rem, 3.6vw, 3.7rem);
   line-height: 1.12;
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -277,7 +228,7 @@ li {
 
 .work-entry-trigger p {
   margin-top: 12px;
-  font-size: clamp(1rem, 0.96rem + 0.2vw, 1.09375rem);
+  font-size: var(--type-prose);
   line-height: 1.64;
   letter-spacing: 0.005em;
   font-weight: 420;
@@ -287,7 +238,7 @@ li {
 
 .work-tools {
   font-family: var(--mono);
-  font-size: clamp(0.78125rem, 0.76rem + 0.12vw, 0.84375rem);
+  font-size: var(--type-meta);
   line-height: 1.5;
   color: #a7b4d2;
 }
@@ -315,20 +266,12 @@ li {
   font-size: 16.5px;
 }
 
-/* Chapter 04: Contact & Footer */
-.contact-main h2 {
-  font-size: clamp(2.5rem, 1.8rem + 3.3vw, 4.5rem);
-  line-height: 1.02;
-  font-weight: 800;
-  letter-spacing: -0.038em;
-}
-
 .contact-lead {
   margin-top: 14px;
   max-width: 46ch;
   font-size: clamp(1.125rem, 1.05rem + 0.36vw, 1.3125rem);
   line-height: 1.6;
-  color: #363d4e;
+  color: #c8d2e8;
 }
 
 .email {
@@ -347,7 +290,7 @@ li {
 
 .footer-row {
   font-size: 15px;
-  color: #3a4050;
+  color: #c8d2e8;
 }
 
 /* Route Transition Curtain */
@@ -499,17 +442,6 @@ li {
   color: #c8d2e8;
 }
 
-/* Certificates Section (#certificates) */
-#certificates h2 {
-  font-family: var(--display);
-  font-optical-sizing: auto;
-  font-size: clamp(2.35rem, 1.65rem + 3.2vw, 4.35rem);
-  line-height: 1.02;
-  font-weight: 800;
-  letter-spacing: -0.036em;
-  text-wrap: balance;
-}
-
 #certificates .cert-tab {
   font-family: var(--mono);
   font-size: var(--type-meta);
@@ -557,12 +489,6 @@ li {
 }
 
 /* Responsive Breakpoints */
-@media (max-width: 920px) {
-  .cover h1 {
-    font-size: clamp(3.4rem, 7.6vw, 4.9rem);
-  }
-}
-
 @media (max-width: 700px) {
   .identity {
     font-size: 16.5px;
@@ -580,24 +506,8 @@ li {
     font-size: clamp(2.15rem, 10.4vw, 3.15rem);
   }
 
-  .cover h1 {
-    font-size: clamp(2.35rem, 10.8vw, 4.2rem);
-    line-height: 0.96;
-  }
-
-  .cover-intro {
-    font-size: 1.0625rem;
-    line-height: 1.58;
-  }
-
-  .location {
-    font-size: 12px;
-    padding: 6px 10px;
-  }
-
-  .notebook-left h2 {
-    font-size: clamp(3.2rem, 14vw, 4.5rem);
-    line-height: 0.9;
+  .work-band h2, .notebook-left h2, #certificates h2, .contact-main h2 {
+    font-size: 10.5vw;
   }
 
   .stamp-tab {
@@ -606,10 +516,6 @@ li {
 
   .stamp-tab .tab-num {
     font-size: 12px;
-  }
-
-  .work-band h2 {
-    font-size: clamp(2.15rem, 8.6vw, 2.9rem);
   }
 
   .plate-bar {
@@ -640,7 +546,7 @@ li {
 
 @media (max-width: 480px) {
   .mast-nav {
-    gap: 10px;
+    gap: 18px;
     font-size: 14px;
   }
 
@@ -660,12 +566,12 @@ li {
   }
 
   .cs-back {
-    padding: 0 10px;
+    padding: 0;
     font-size: 13.5px;
   }
 
   .cs-repo {
-    padding: 0 12px;
+    padding: 0;
     font-size: 13px;
   }
 }

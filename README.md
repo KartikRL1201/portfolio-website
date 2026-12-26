@@ -6,16 +6,13 @@ Personal engineering portfolio and interactive project showcase for Kartik Latth
 
 Built as a static, dependency-free web application with all fonts, styles, and motion libraries self-hosted for instant loads and consistent rendering.
 
-## Highlights
+## Experience
 
-- **Hero & Masthead Navigation:** Adaptive contrast header (`cover`, `light`, `dark`), expanding navigation index with reduced-motion toggle, and scroll-linked orbital parallax.
-- **Notebook & 3D `KL` Mark:** Sticky architectural spread paired with a custom-extruded interactive WebGL monogram (`assets/motion/kl-stamp.js`) synced to study, stack, and DSA practice sheets.
-- **Selected Work Exhibition:** Asymmetric 3D parallax showcases with continuous pointer reactivity across standalone case studies (`projects/`):
-  - **TerraSentinel** — Geospatial landslide susceptibility pipeline & interactive relief terrain (`FastAPI`, `XGBoost`, `PostGIS`)
-  - **IntelliType** — Bayesian touchscreen key decoder (`Python`, `NumPy`, `Trie`)
-  - **College Admission System** — Concurrency-safe admissions workflow backed by ACID MySQL triggers (`React`, `Express`, `MySQL`)
-- **Credentials Deck:** 3D fanned certificate stack driven by structured data (`assets/data/certificates.json`), keyboard navigation, and FLIP fullscreen viewer (`assets/motion/certificates.js`).
-- **Performance & Accessibility:** Unified adaptive smooth scroll (`Lenis` + `GSAP`), IntersectionObserver-gated animations, self-hosted `.woff2` typography (`Bricolage Grotesque`, `Onest`, `JetBrains Mono`), full keyboard focus parity, and `prefers-reduced-motion` support.
+The portfolio opens on Kartik’s portrait and work, followed by Profile, Credentials and Contact. Scroll or swipe to open the live 3D laptop. Scroll back to reverse the camera or use **Skip intro** to jump to the portrait. The portfolio starts at the portrait if motion is off or WebGL is unavailable.
+
+Open a project title to follow its illustration into the working demo. Use **Selected work** to return to that project.
+
+The [overhaul plan](docs/phase-1.md) tracks the design decisions, interaction rules and next steps. The site uses the same content on phones and desktops. Find **Motion** in **Index** to change the system default.
 
 ## Project Structure
 
@@ -29,12 +26,14 @@ Built as a static, dependency-free web application with all fonts, styles, and m
 │   ├── intellitype.html
 │   └── admissions.html
 ├── assets/
+│   ├── cover.css                # Opening composition, orbital artwork and transitions
 │   ├── data/                    # JSON catalogs for projects & certificates
 │   ├── motion/                  # GSAP scroll choreography, WebGL & FLIP viewers
 │   ├── vendor/                  # Vendored GSAP, Lenis & custom Three.js subset
 │   ├── fonts/                   # Self-hosted .woff2 fonts & OFL licenses
 │   └── certs/                   # Certificate scans (.webp)
 ├── scripts/
+│   ├── build-bundles.mjs        # Minify and validate versioned JS and CSS
 │   └── sync-content.mjs         # Deterministic JSON -> HTML catalog sync
 ├── 404.html                     # Custom not-found page
 ├── robots.txt                   # Search engine crawl configuration
@@ -43,26 +42,25 @@ Built as a static, dependency-free web application with all fonts, styles, and m
 
 ## Local Development & Content Updates
 
-Preview locally from the repository root:
+Use Node.js and Python 3. All browser libraries are vendored.
 
 ```sh
-python3 -m http.server 4173 --bind 127.0.0.1
+npm run build
+npm run check
+npm run preview
 ```
 
-To preview the current branch on a phone, connect both devices to the same Wi-Fi and run this from the repository root:
+Visit [the local preview](http://127.0.0.1:4173/). Rebuild after editing source or catalogs. The HTML pages reference versioned bundles. The check command compares both catalog output and minified bundles without changing files. When releasing new bundles, update the version in `scripts/build-bundles.mjs` and the HTML references together because the hosting headers cache versioned URLs for a year.
 
-```sh
-python3 -m http.server 4173 --bind 0.0.0.0
-```
+### Add or reorder a project
 
-Open `http://<computer-wifi-IP>:4173/` on the phone (on Linux, `ip -brief -4 addr` lists the addresses). At the top of the page, swipe up to open the 3D workstation. Try rotating partway through, scrolling back, and tapping **Skip intro**. With reduced motion enabled or WebGL unavailable, the portrait appears directly. Stop the server with `Ctrl+C`.
+1. Add a record to `assets/data/projects.json`. Supply a unique slug, title, domain, summary, tools, caseStudyUrl, githubUrl, image, width, height and alt. A plain illustration works. The existing three custom illustrations have optional interactive captions in `scripts/sync-content.mjs`. Theme colors and curtainSub are optional.
+2. For a local case study, add the page under `projects/`. Keep the `data-arrival` script, the body’s `data-case`, the links’ `data-return-slug` attributes and the `NEXT` comment pair. The build fills these from the catalog. Put the demo inside `.cs-stage-visual` for the artwork transition. Write the project’s own title, description, narrative and demo in that page.
+3. Run the build and check commands. Catalog order sets the work list, search results, case numbers and next links. The final case returns to the portfolio.
 
-Projects (`assets/data/projects.json`) and credentials (`assets/data/certificates.json`) sync directly into `index.html` with zero runtime overhead:
+### Add a certificate
 
-```sh
-node scripts/sync-content.mjs          # Apply JSON changes to index.html
-node scripts/sync-content.mjs --check  # Verify HTML matches JSON catalogs
-```
+Add the image under `assets/certs/` and one object to `assets/data/certificates.json`. Include a unique id, title, issuedDetail, credentialId, skills, image, width, height and alt. Supply merit only for additional information and verifyUrl only for an actual verification page. Rebuild and check the new tab and full-screen viewer. Avoid hand edits inside generated comment pairs.
 
 ## Links
 
