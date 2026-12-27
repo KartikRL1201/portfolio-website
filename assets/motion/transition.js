@@ -235,7 +235,7 @@
       function scrollTo(top, { immediate = false, onComplete } = {}) {
         clear();
         window.PortfolioScenes?.noteScroll();
-        if (onComplete && 'onscrollend' in document && top !== scrollY) {
+        if (!immediate && onComplete && 'onscrollend' in document && top !== scrollY) {
           pending = new AbortController();
           document.addEventListener('scrollend', onComplete, { once: true, signal: pending.signal });
           window.scrollTo({ top, behavior: 'smooth' });
@@ -245,23 +245,24 @@
         }
       }
       const release = bind(scrollTo);
-      return { instance: null, scrollTo, destroy: () => { clear(); release?.(); } };
+      return { instance: null, scrollTo, destroy: () => { clear(); if (release) release(); } };
     }
 
     gsap.ticker.lagSmoothing(0);
 
+    const wheelLerp = .13;
     const lenis = new Lenis({
       autoRaf: false,
-      lerp: 0.11,
+      lerp: wheelLerp,
       smoothWheel: true,
       syncTouch: false,
       wheelMultiplier: 1,
     });
 
     let ticking = false;
-    let trackpadStream = false;
-    let streamTimer = 0;
-    let lastWheelAt = 0;
+    let disposed = false;
+    let fineUntil = 0;
+    let lastWheelAt = -Infinity;
 
     function rest() {
       gsap.ticker.remove(tick);
@@ -269,54 +270,57 @@
       lenis.time = 0;
     }
 
-    function tick() {
-      lenis.raf(performance.now());
-      if (!lenis.isScrolling || document.hidden) rest();
+    function tick(time, delta) {
+      if (document.hidden || !lenis.isSmooth) return rest();
+      // Discard time spent asleep. All active frames use GSAP's clock.
+      const now = time * 1000;
+      if (!lenis.time) lenis.time = now - Math.min(delta, 1000 / 60);
+      lenis.raf(now);
+      // Update the pin and scrubbed artwork before this frame is painted.
+      window.ScrollTrigger?.update();
+      if (!lenis.isSmooth) rest();
     }
 
     function wake() {
-      if (!ticking && !document.hidden) {
-        // Align first frame after idle pause cleanly to live clock (~10ms) to avoid jump-to-target spikes
-        lenis.time = performance.now() - 10;
+      if (!disposed && !ticking && !document.hidden && lenis.isSmooth) {
         ticking = true;
-        gsap.ticker.add(tick);
+        gsap.ticker.add(tick, false, true);
       }
     }
 
+    function visibility() {
+      if (document.hidden) rest();
+      else wake();
+    }
+    document.addEventListener('visibilitychange', visibility);
+
     const onVirtualScroll = ({ deltaX, deltaY, event }) => {
-      if (event && event.type === 'wheel') {
-        const now = performance.now();
-        const dt = now - lastWheelAt;
-        lastWheelAt = now;
-        const absY = Math.abs(deltaY || 0);
-        const absX = Math.abs(deltaX || 0);
-        const rapidSmallStream = dt < 26 && absY < 90;
-        const fineDelta = event.deltaMode === 0 && ((absY > 0 && absY < 44) || !Number.isInteger(deltaY) || absX > 0 || rapidSmallStream);
-        if (fineDelta) {
-          trackpadStream = true;
-          clearTimeout(streamTimer);
-          streamTimer = setTimeout(() => { trackpadStream = false; }, 160);
-        }
-        // Notched mouse wheels get silky 0.11 inertia; precision trackpads keep light, crisp 0.22 damping
-        lenis.options.lerp = trackpadStream ? 0.22 : 0.11;
-      } else {
-        lenis.options.lerp = 0.11;
+      if (event.type !== 'wheel' || event.ctrlKey || !deltaY || lenis.isStopped || lenis.isLocked) return;
+      const now = performance.now();
+      const size = Math.abs(deltaY);
+      const rapid = now - lastWheelAt < 26 && size < 90;
+      lastWheelAt = now;
+      if (event.deltaMode === 0 && (size < 44 || !Number.isInteger(deltaY) || deltaX || rapid)) {
+        fineUntil = now + 160;
       }
-      wake();
+      lenis.options.lerp = now < fineUntil ? .20 : wheelLerp;
+      // Lenis emits virtual-scroll before it starts the animation. A sleeping
+      // GSAP ticker can fire synchronously when added, losing the first wheel.
+      if (!ticking) queueMicrotask(wake);
     };
 
     lenis.on('virtual-scroll', onVirtualScroll);
     function scrollTo(target, opts = {}) {
       window.PortfolioScenes?.noteScroll();
-      lenis.options.lerp = 0.11;
+      lenis.options.lerp = wheelLerp;
       // Spread deliberate section jumps across the full travel time.
       // Wheel and trackpad input continue to use their original damping.
       lenis.scrollTo(target, opts.duration ? {
         easing: t => .5 - .5 * Math.cos(Math.PI * t),
         ...opts,
       } : opts);
-      if (opts.immediate) lenis.raf(performance.now());
-      else wake();
+      if (lenis.isSmooth) wake();
+      else if (ticking) rest();
     }
     const release = bind(scrollTo);
 
@@ -324,7 +328,8 @@
       instance: lenis,
       scrollTo,
       destroy() {
-        clearTimeout(streamTimer);
+        disposed = true;
+        document.removeEventListener('visibilitychange', visibility);
         if (release) release();
         rest();
         lenis.destroy();

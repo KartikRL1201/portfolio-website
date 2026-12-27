@@ -324,7 +324,7 @@ function writeRel(rel, content) {
   return Buffer.byteLength(content);
 }
 
-const V = 'v21';
+const V = 'v22';
 
 // 1. Main site CSS bundle (replaces 5 render-blocking stylesheets)
 const siteCss = minifyCss([
@@ -334,6 +334,9 @@ const siteCss = minifyCss([
   readRel('assets/certificates.css'),
   readRel('assets/typography.css'),
   readRel('assets/cover.css'),
+  readRel('assets/motion/launch.css'),
+  readRel('assets/motion/exhibit.css'),
+  readRel('assets/motion/assembly.css'),
 ].join('\n'));
 const siteCssSize = writeRel(`assets/site.${V}.min.css`, siteCss);
 
@@ -376,6 +379,9 @@ const coreJsSize = buildJsBundle([
   { rel: 'assets/motion/transition.js', alreadyMin: false },
   { rel: 'assets/motion/project-controls.js', alreadyMin: false },
   { rel: 'assets/motion/continuity.js', alreadyMin: false },
+  { rel: 'assets/motion/launch.js', alreadyMin: false },
+  { rel: 'assets/motion/exhibit.js', alreadyMin: false },
+  { rel: 'assets/motion/assembly.js', alreadyMin: false },
   { rel: 'assets/motion/orbit.js', alreadyMin: false },
   { rel: 'assets/motion/scenes.js', alreadyMin: false },
   { rel: 'assets/motion/motion.js', alreadyMin: false },

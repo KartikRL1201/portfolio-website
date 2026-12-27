@@ -504,6 +504,7 @@
       return () => {};
     }
 
+    let launch;
     let laptop = window.__bootLaptopIntro;
     window.__bootLaptopIntro = null;
     if (laptop) introduced = true;
@@ -522,6 +523,7 @@
       coverLinks = pauseLaptop = null;
       portalTrigger?.kill();
       portalTrigger = null;
+      launch?.dispose();
       laptop?.dispose();
       portal.classList.remove('has-laptop', 'is-projecting');
       gate.style.removeProperty('visibility');
@@ -554,7 +556,9 @@
             return;
           }
         }
+        launch ||= window.mountLaunch(gate);
       }
+      launch?.update(p);
       laptop?.setProgress(p);
       laptop?.setActive(!done && !paused);
       gate.style.visibility = done ? 'hidden' : 'visible';
@@ -599,7 +603,7 @@
     };
     coverLinks = window.PortfolioContinuity.coverLinks(cover, gate, portalTrigger);
     skipBtn?.addEventListener('click', coverLinks.open, { signal });
-    gate.querySelector('canvas').addEventListener('webglcontextlost', fallback, { signal, once: true });
+    gate.querySelector('.laptop-canvas').addEventListener('webglcontextlost', fallback, { signal, once: true });
     return dispose;
   }
 
@@ -792,6 +796,7 @@
             arts.forEach((el) => observer.observe(el));
             disposers.push(() => observer.disconnect());
           }
+          disposers.push(window.mountExhibit(), window.mountAssembly());
           ScrollTrigger.sort();
           ScrollTrigger.refresh();
         });
@@ -825,6 +830,13 @@
     const switching = document.documentElement.dataset.motion && active !== enabled;
     const readingBelow = portalTrigger && scrollY >= portalTrigger.end;
     const readingY = scrollY - (portalTrigger?.end || 0);
+    // The sculpture between Work and Profile also leaves the flow when
+    // motion is off. Keep later chapters anchored to the same reading line.
+    const notebook = $('.notebook-band');
+    const notebookTop = notebook.getBoundingClientRect().top;
+    const header = $('.mast').offsetHeight;
+    const atNotebook = notebookTop <= header + 24;
+    const inAssembly = active && $('#assembly').getBoundingClientRect().top <= header + 24;
     stop?.();
     stop = null;
     active = enabled;
@@ -850,7 +862,9 @@
       stop = start();
     }
     if ((switching && (!enabled || readingY > 0)) || (readingBelow && enabled)) {
-      const y = Math.max(0, readingY) + (portalTrigger?.end || 0);
+      const y = switching && (atNotebook || inAssembly)
+        ? scrollY + notebook.getBoundingClientRect().top - (atNotebook ? notebookTop : header)
+        : Math.max(0, readingY) + (portalTrigger?.end || 0);
       window.PortfolioMotion.scrollToY(y);
     }
   }

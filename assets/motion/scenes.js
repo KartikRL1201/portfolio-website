@@ -38,21 +38,25 @@
   }
 
   function whenNear(stage, mount) {
-    let nearby = false;
+    // Warm the Profile during a pause in the intro. If the visitor keeps
+    // scrolling, start during Work even when there is no idle interval.
+    let mounted = false;
     const activate = () => {
-      if (!nearby || document.documentElement.dataset.motion !== 'on') return;
+      if (mounted || document.documentElement.dataset.motion !== 'on') return;
+      mounted = true;
+      clearTimeout(warmup);
       observer.disconnect();
       mount();
     };
-    // Passing through Profile on the way to Contact needs no 3D scene.
-    let dwell;
+    const warmup = setTimeout(() => whenStill(activate), 900);
     const observer = new IntersectionObserver(([entry]) => {
-      nearby = entry.isIntersecting;
-      clearTimeout(dwell);
-      if (nearby) dwell = setTimeout(() => whenStill(activate), 500);
-    }, { rootMargin: '120px' });
+      // The laptop pin can briefly place Profile inside the margin before
+      // the initial layout settles. Leave the GPU to the intro in that case.
+      if (entry.isIntersecting && (scrollY || entry.boundingClientRect.top < innerHeight)) activate();
+    }, { rootMargin: Math.max(1800, innerHeight * 2.5) + 'px 0px' });
     observer.observe(stage);
-    return () => { if (nearby) whenStill(activate); };
+    if (location.hash === '#notebook') activate();
+    return activate;
   }
 
   window.PortfolioScenes = { whenNear, whenStill, noteScroll, moving };

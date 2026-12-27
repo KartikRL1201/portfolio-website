@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-interactive-src="assets/site-interactive.v21.min.js" data-below-src="assets/site-below.v21.min.js">
+<html lang="en" data-interactive-src="assets/site-interactive.v22.min.js" data-below-src="assets/site-below.v22.min.js">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -23,7 +23,7 @@
   <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/kartik-cutout.webp" as="image" type="image/webp" fetchpriority="high">
-  <link rel="stylesheet" href="assets/site.v21.min.css">
+  <link rel="stylesheet" href="assets/site.v22.min.css">
   <script data-arrival>
     try {
       const token = JSON.parse(sessionStorage.getItem('kl-route-transition'));
@@ -47,8 +47,8 @@
       }
     } catch {}
   </script>
-  <script src="assets/site-boot.v21.min.js" defer></script>
-  <script src="assets/site-core.v21.min.js" defer></script>
+  <script src="assets/site-boot.v22.min.js" defer></script>
+  <script src="assets/site-core.v22.min.js" defer></script>
 </head>
 <body id="top">
   <div class="scroll-progress" aria-hidden="true"></div>
@@ -350,6 +350,19 @@
               </div>
             </article>
             <!-- PROJECTS:END -->
+          </div>
+        </div>
+        <div class="assembly" id="assembly">
+          <div class="assembly-stage">
+            <div class="assembly-dial" aria-hidden="true"></div>
+            <div class="assembly-prints" aria-hidden="true"></div>
+            <span class="assembly-fallback" aria-hidden="true">KL</span>
+            <button type="button" class="assembly-control" aria-label="Scatter and reassemble the KL sculpture. Drag or use the arrow keys to turn it.">
+              <span class="assembly-hint">
+                <svg viewBox="0 0 42 20" width="42" height="20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M7 5 2 10l5 5m28-10 5 5-5 5M2 10h10m18 0h10"/><circle cx="21" cy="10" r="6"/></svg>
+                Drag to rotate <span aria-hidden="true">·</span> Tap to scatter
+              </span>
+            </button>
           </div>
         </div>
       </div>
