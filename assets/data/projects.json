@@ -6,7 +6,7 @@
       "slug": "terrasentinel",
       "title": "TerraSentinel",
       "domain": "Geospatial ML · SIH 2026",
-      "summary": "I trained a landslide risk model on 11,716 Geological Survey of India records and built an API to serve its predictions.",
+      "summary": "For our hackathon team, I trained landslide models on 11,716 Geological Survey of India records and connected them to a prediction API.",
       "tools": "Python · XGBoost · FastAPI · PostGIS",
       "caseStudyUrl": "projects/terrasentinel.html",
       "githubUrl": "https://github.com/KartikRL1201/TerraSentinel",
@@ -16,7 +16,8 @@
       "image": "assets/terrasentinel.svg",
       "width": 780,
       "height": 370,
-      "alt": "Illustrated relief model of a mountain ridge"
+      "alt": "Illustrated relief model of a mountain ridge",
+      "shareImage": "assets/share/terrasentinel.jpg"
     },
     {
       "slug": "intellitype",
@@ -32,23 +33,25 @@
       "image": "assets/intellitype.svg",
       "width": 780,
       "height": 370,
-      "alt": "Four raised keycaps spelling TYPE"
+      "alt": "Four raised keycaps spelling TYPE",
+      "shareImage": "assets/share/intellitype.jpg"
     },
     {
       "slug": "admissions",
       "title": "College Admission System",
       "domain": "Full-stack portal · 2026",
-      "summary": "When two applicants claim the last seat at once, a MySQL trigger keeps the portal from assigning it twice.",
+      "summary": "I built an admissions portal where staff review applications and a MySQL trigger checks for a free seat on approval.",
       "tools": "React · Express · MySQL · REST APIs · JWT",
       "caseStudyUrl": "projects/admissions.html",
       "githubUrl": "https://github.com/KartikRL1201/Admission-System-Project",
       "themeBg": "#181408",
       "themeAccent": "#facc15",
-      "curtainSub": "ACID MySQL portal",
+      "curtainSub": "Admissions portal",
       "image": "assets/admissions.svg",
       "width": 780,
       "height": 370,
-      "alt": "An admissions folder with an application record and enrollment chart"
+      "alt": "An admissions folder with an application record and enrollment chart",
+      "shareImage": "assets/share/admissions.jpg"
     }
   ]
 }

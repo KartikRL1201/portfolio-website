@@ -324,7 +324,7 @@ function writeRel(rel, content) {
   return Buffer.byteLength(content);
 }
 
-const V = 'v20';
+const V = 'v21';
 
 // 1. Main site CSS bundle (replaces 5 render-blocking stylesheets)
 const siteCss = minifyCss([

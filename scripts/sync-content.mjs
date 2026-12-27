@@ -196,6 +196,22 @@ const projectsData = JSON.parse(fs.readFileSync(projectsPath, 'utf8'));
 const certsData = JSON.parse(fs.readFileSync(certsPath, 'utf8'));
 const originalHtml = fs.readFileSync(htmlPath, 'utf8');
 
+// Social crawlers read static HTML and need an absolute raster image URL.
+const site = 'https://kartiklatthe.vercel.app/';
+function syncShare(html, project) {
+  const url = escapeHtml(new URL(project?.caseStudyUrl || '/', site).href);
+  const image = project?.shareImage || 'assets/share/portfolio.jpg';
+  if (!fs.existsSync(path.join(rootDir, image))) throw new Error('Missing preview: ' + image);
+  const alt = project?.shareImage ? project.title + ' — ' + project.alt : 'Kartik Latthe, computer science student in Bengaluru';
+  return replaceBlock(html, 'SHARE', `  <link rel="canonical" href="${url}">
+  <meta property="og:url" content="${url}">
+  <meta property="og:image" content="${escapeHtml(new URL(image, site).href)}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${escapeHtml(alt)}">
+  <meta name="twitter:card" content="summary_large_image">`);
+}
+
 // Match the outgoing frame while deferred scripts and fonts are loading.
 function syncArrival(html) {
   return html.replace(/<script data-arrival>[\s\S]*?<\/script>/, `<script data-arrival>
@@ -212,7 +228,7 @@ function syncArrival(html) {
   </script>`);
 }
 
-let nextHtml = syncArrival(originalHtml);
+let nextHtml = syncShare(syncArrival(originalHtml));
 nextHtml = replaceBlock(nextHtml, 'PROJECTS', renderProjects(projectsData.projects));
 nextHtml = replaceBlock(nextHtml, 'CERT_CARDS', renderCertCards(certsData.certificates));
 nextHtml = replaceBlock(nextHtml, 'CERT_TABS', renderCertTabs(certsData.certificates));
@@ -257,7 +273,8 @@ projects.forEach((project, idx) => {
   const filename = path.join(rootDir, project.caseStudyUrl);
   const html = fs.readFileSync(filename, 'utf8');
   if (!html.includes('<!-- NEXT:START -->')) return;
-  const withArt = syncArrival(html)
+  const withArt = syncShare(syncArrival(html), project)
+    .replace(/(<a class="cs-repo" href=")[^"]*"/, (_, prefix) => prefix + escapeHtml(project.githubUrl) + '"')
     .replace(/data-case="[^"]*"(?: data-art="[^"]*")?/,
       () => 'data-case="' + escapeHtml(project.slug) + '" data-art="../' + escapeHtml(project.image) + '"')
     .replace(/data-return-slug="[^"]*"/g, () => 'data-return-slug="' + escapeHtml(project.slug) + '"');

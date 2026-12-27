@@ -54,8 +54,8 @@ Visit [the local preview](http://127.0.0.1:4173/). Rebuild after editing source 
 
 ### Add or reorder a project
 
-1. Add a record to `assets/data/projects.json`. Supply a unique slug, title, domain, summary, tools, caseStudyUrl, githubUrl, image, width, height and alt. A plain illustration works. The existing three custom illustrations have optional interactive captions in `scripts/sync-content.mjs`. Theme colors and curtainSub are optional.
-2. For a local case study, add the page under `projects/`. Keep the `data-arrival` script, the body’s `data-case`, the links’ `data-return-slug` attributes and the `NEXT` comment pair. The build fills these from the catalog. Put the demo inside `.cs-stage-visual` for the artwork transition. Write the project’s own title, description, narrative and demo in that page.
+1. Add a record to `assets/data/projects.json`. Supply a unique slug, title, domain, summary, tools, caseStudyUrl, githubUrl, image, width, height and alt. A plain illustration works. The existing three custom illustrations have optional interactive captions in `scripts/sync-content.mjs`. Theme colors and curtainSub are optional. For a custom social preview, set shareImage to a local 1200 × 630 JPEG under assets/share. It defaults to the portfolio preview.
+2. For a local case study, add the page under `projects/`. Keep the `data-arrival` script, the body’s `data-case`, the links’ `data-return-slug` attributes and the `SHARE` and `NEXT` comment pairs. The build fills these from the catalog. Put the demo inside `.cs-stage-visual` for the artwork transition. Write the project’s own title, description, narrative and demo in that page.
 3. Run the build and check commands. Catalog order sets the work list, search results, case numbers and next links. The final case returns to the portfolio.
 
 ### Add a certificate

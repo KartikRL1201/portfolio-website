@@ -40,7 +40,9 @@ The drawing lives in `assets/motion/orbit.js`, the scroll path and paper edges i
 
 ## Phase 4 · Evidence and release checks
 
-Collect real project evidence, dates and measurement context before adding results. Review the portrait edge and type at device resolution. Profile GPU frame time, long tasks and image delivery on an ordinary Android phone and iOS Safari.
+The yellow point follows the project illustrations, meets the Profile sculpture and joins the closing orbit. The line follows the catalog order and reverses with scrolling. Motion off removes the travelling point.
+
+Each case links to its supporting source. Check the [local review](../.unslop-anything/visits/2026-12-27-2355-portfolio.md) for test results and open checks. Confirm availability, project attribution and wording with Kartik before release. Physical Android and iOS Safari testing remains open.
 
 ## Review gates
 

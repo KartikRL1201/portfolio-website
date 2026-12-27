@@ -9,12 +9,20 @@
   <meta property="og:type" content="article">
   <meta property="og:title" content="IntelliType — Kartik Latthe">
   <meta property="og:description" content="Kartik Latthe’s probabilistic touchscreen keyboard decoder, built from scratch in Python.">
-  <meta name="twitter:card" content="summary">
+  <!-- SHARE:START -->
+  <link rel="canonical" href="https://kartiklatthe.vercel.app/projects/intellitype.html">
+  <meta property="og:url" content="https://kartiklatthe.vercel.app/projects/intellitype.html">
+  <meta property="og:image" content="https://kartiklatthe.vercel.app/assets/share/intellitype.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="IntelliType — Four raised keycaps spelling TYPE">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- SHARE:END -->
   <title>IntelliType — Kartik Latthe</title>
   <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="case-study.v20.min.css">
+  <link rel="stylesheet" href="case-study.v21.min.css">
   <script data-arrival>
     try {
       const token = JSON.parse(sessionStorage.getItem('kl-route-transition'));
@@ -27,7 +35,7 @@
       }
     } catch {}
   </script>
-  <script src="case-study.v20.min.js" defer></script>
+  <script src="case-study.v21.min.js" defer></script>
 </head>
 <body class="cs-body" data-case="intellitype" data-art="../assets/intellitype.svg">
   <div class="scroll-progress" aria-hidden="true"></div>
@@ -158,14 +166,14 @@
               <button class="cs-stage-btn" type="button" data-typo="pytohn">pytohn</button>
               <input class="cs-demo-word" aria-label="Try a word" data-demo-word type="text" placeholder="Try a word" maxlength="12" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off">
             </div>
-            <span class="cs-demo-note">This demo matches your typing against 24 sample words.</span>
+            <span class="cs-demo-note">This demo compares 24 sample words. The percentage is an illustrative match score.</span>
           </figcaption>
         </figure>
 
         <dl class="cs-meta-row">
           <div class="cs-meta-item"><dt>Scoring</dt><dd>Bayesian spatial-language posterior</dd></div>
           <div class="cs-meta-item"><dt>Decoder</dt><dd>4-branch beam search · 50k Trie + LRU cache</dd></div>
-          <div class="cs-meta-item"><dt>Resilience</dt><dd>Recovers 50%+ words under 40% noise</dd></div>
+          <div class="cs-meta-item"><dt>Test setup</dt><dd>Simulated typos at up to 40% of keystrokes</dd></div>
         </dl>
       </div>
     </section>
@@ -186,7 +194,7 @@
             </li>
             <li class="cs-contrib-row">
               <span class="cs-contrib-idx">02</span>
-              <p>Implemented a 4-branch beam search decoder (substitution, deletion, insertion, and missing spacebar injection) backed by a 50,000-word trie, LRU caching, and an adaptive OOV learner with a 2-strike grace period (recovering over 50% of intended words under 40% keystroke noise in tests).</p>
+              <p>I stored 50,000 words in a trie so the decoder could check prefixes as you type. I added a cache for repeated lookups and a two-strike rule for learning unfamiliar words.</p>
             </li>
           </ul>
         </section>
@@ -195,7 +203,8 @@
           <h2 id="s-decision" class="cs-section-label">Key decision</h2>
           <div class="cs-decision-quote">
             <p class="cs-decision-headline">Keep several candidate spellings as each tap arrives.</p>
-            <p class="cs-prose">The decoder scores each candidate using a 2D Gaussian for the tap position and the frequency of its prefix. A beam search explores four kinds of edits, and an LRU cache saves repeated lookups.</p>
+            <p class="cs-prose">Checking more spellings takes longer per tap. With a beam width of ten and a simulated typo rate of 40%, the decoder recovered over half the test words that were in its dictionary. Accuracy fell when the test included unfamiliar words.</p>
+            <a class="cs-source" href="https://github.com/KartikRL1201/IntelliType/blob/master/results/word_accuracy.png">See the word accuracy results <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
           </div>
         </section>
 
@@ -219,14 +228,14 @@
   <footer class="cs-next-band">
     <div class="wrap">
       <!-- NEXT:START -->
-      <a class="cs-next-link" href="admissions.html" data-transition="case" data-target-case="admissions" data-num="03" data-theme-bg="#181408" data-theme-accent="#facc15" data-theme-sub="ACID MySQL portal">
+      <a class="cs-next-link" href="admissions.html" data-transition="case" data-target-case="admissions" data-num="03" data-theme-bg="#181408" data-theme-accent="#facc15" data-theme-sub="Admissions portal">
         <div>
           <span class="cs-next-kicker">Next case study · 03</span>
           <div class="cs-next-title">
             <span>College Admission System</span>
             <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
           </div>
-          <p class="cs-next-meta">When two applicants claim the last seat at once, a MySQL trigger keeps the portal from assigning it twice.</p>
+          <p class="cs-next-meta">I built an admissions portal where staff review applications and a MySQL trigger checks for a free seat on approval.</p>
         </div>
         <div class="cs-next-thumb">
           <img src="../assets/admissions.svg" alt="" width="300" height="150" loading="lazy">

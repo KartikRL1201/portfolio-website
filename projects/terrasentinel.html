@@ -9,12 +9,20 @@
   <meta property="og:type" content="article">
   <meta property="og:title" content="TerraSentinel — Kartik Latthe">
   <meta property="og:description" content="How Kartik Latthe modeled landslide risk from satellite rainfall and terrain data for Smart India Hackathon 2026.">
-  <meta name="twitter:card" content="summary">
+  <!-- SHARE:START -->
+  <link rel="canonical" href="https://kartiklatthe.vercel.app/projects/terrasentinel.html">
+  <meta property="og:url" content="https://kartiklatthe.vercel.app/projects/terrasentinel.html">
+  <meta property="og:image" content="https://kartiklatthe.vercel.app/assets/share/terrasentinel.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="TerraSentinel — Illustrated relief model of a mountain ridge">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- SHARE:END -->
   <title>TerraSentinel — Kartik Latthe</title>
   <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="case-study.v20.min.css">
+  <link rel="stylesheet" href="case-study.v21.min.css">
   <script data-arrival>
     try {
       const token = JSON.parse(sessionStorage.getItem('kl-route-transition'));
@@ -27,7 +35,7 @@
       }
     } catch {}
   </script>
-  <script src="case-study.v20.min.js" defer></script>
+  <script src="case-study.v21.min.js" defer></script>
 </head>
 <body class="cs-body" data-case="terrasentinel" data-art="../assets/terrasentinel.svg">
   <div class="scroll-progress" aria-hidden="true"></div>
@@ -90,7 +98,7 @@
               <span>Rain <strong data-rain-val>145 mm/hr</strong></span>
               <input class="cs-rain-range" type="range" min="40" max="260" step="5" value="145" aria-label="Simulate monsoon rainfall intensity in millimeters per hour">
             </label>
-            <span class="cs-demo-note">Rainfall simulation. Scores and feature weights are illustrative.</span>
+            <span class="cs-demo-note">This rainfall simulation uses illustrative scores and weights. The published v2 model uses terrain and soil features.</span>
           </figcaption>
           <div class="cs-shap-strip" aria-label="Illustrative SHAP feature emphasis under precipitation scenario">
             <div class="cs-shap-item">
@@ -144,8 +152,9 @@
         <section class="cs-section" aria-labelledby="s-decision">
           <h2 id="s-decision" class="cs-section-label">Key decision</h2>
           <div class="cs-decision-quote">
-            <p class="cs-decision-headline">Separate training and validation areas to limit overlap.</p>
-            <p class="cs-prose">I separated comparison samples in Google Earth Engine to reduce overlap between training and validation areas. I favored recall because missing a landslide carries a higher cost than a false alarm.</p>
+            <p class="cs-decision-headline">Test the model on a different part of the map.</p>
+            <p class="cs-prose">The team trained the v2 model on locations at or west of 93° E and tested it farther east. It detected 96.24% of the recorded landslides in that test. We prioritized catching landslides even if that meant more false alarms.</p>
+            <a class="cs-source" href="https://github.com/KartikRL1201/TerraSentinel/blob/main/MODEL_CARD.md">Read the model card <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
           </div>
         </section>
 

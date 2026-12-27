@@ -407,7 +407,7 @@ html[data-motion=on] :is(.index-trigger,.index-close,.cmdk-trigger,.stamp-tab,.p
 }
 .stamp-caption:empty{display:none}
 .stamp-stage.is-dragging{cursor:grabbing}
-.stamp-canvas{position:relative;z-index:2;width:100%;height:100%;display:block;pointer-events:none}
+.stamp-canvas{position:relative;z-index:2;width:100%;height:100%;display:block;pointer-events:none;mask-image:linear-gradient(#000 95%,transparent)}
 .stamp-stage[data-stamp-mode="webgl"] .stamp-fallback{display:none}
 .stamp-fallback{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:2}
 .stamp-fallback-mark svg{max-width:100%;height:auto}
@@ -958,6 +958,7 @@ html[data-motion=on] :is(.index-trigger,.index-close,.cmdk-trigger,.stamp-tab,.p
   font-weight:600;
 }
 .terrain-bar{background:#0e2823;color:#cde7d6}
+.terrain-flow{text-wrap:balance}
 .terrain-slice{min-width:72px;width:30%;height:44px;accent-color:var(--yellow);cursor:ew-resize}
 .plate-action{
   display:inline-flex;align-items:center;gap:8px;

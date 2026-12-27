@@ -498,7 +498,8 @@
     const skipBtn = $('[data-skip-laptop]');
     const root = document.documentElement;
     const clearPending = () => root.classList.remove('is-laptop-pending');
-    if (!portal || !gate || !cover || system.matches || !window.createLaptopIntro) {
+    const unpinned = history.state?.noLaptop && performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
+    if (!portal || !gate || !cover || system.matches || !window.createLaptopIntro || unpinned) {
       clearPending();
       return () => {};
     }
@@ -911,8 +912,11 @@
     pulseSeal(btn) {
       if (!active || !btn) return;
       sealOrbit?.cancel();
-      sealOrbit = $('.contact-bead', btn)?.animate(
-        [{ offsetDistance: '50%' }, { offsetDistance: '150%' }],
+      const bead = $('.contact-bead', btn);
+      const start = parseFloat(bead.style.offsetDistance || '50');
+      sealOrbit = bead.animate(
+        [{ offsetDistance: start + '%', visibility: 'visible' },
+          { offsetDistance: (start + 100) + '%', visibility: 'visible' }],
         { duration: 1150, easing: 'cubic-bezier(.22,.68,.35,1)' }
       );
       const trace = $('.contact-trace', btn);

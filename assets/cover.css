@@ -156,3 +156,15 @@ html[data-motion=on] .work-band{overflow:visible}
   border:1px solid var(--yellow);
   border-radius:50%;
 }
+
+/* Only the project gutters and the clear space between rows carry ink. */
+.work-orbit,.work-orbit svg{position:absolute;left:0;width:100%;pointer-events:none}
+.work-orbit{top:0;height:0}
+.work-orbit svg{display:block;overflow:visible;fill:none;stroke:#547dff;stroke-opacity:.58;stroke-width:1.2}
+.work-orbit g{stroke:#376bff;stroke-width:.85}
+.work-orbit g + path{stroke:#99cfff;stroke-opacity:.85}
+.work-orbit svg:last-child{stroke:#244fe4}
+@media(max-width:760px){
+  .work-satellite{width:8px;height:8px;margin:-4px}
+  .work-satellite::before{inset:-3px}
+}

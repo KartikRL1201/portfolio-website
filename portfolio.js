@@ -5,6 +5,11 @@ for (const link of document.querySelectorAll('a[data-project]')) {
     if (!/^https?:$/.test(location.protocol) && location.protocol !== 'file:') return;
     if (!window.PortfolioTransition?.navigateTo) return;
     event.preventDefault();
+    // Native Back restores a pixel offset. Remember if the WebGL fallback
+    // removed the pin, including in browsers that block session storage.
+    if (document.documentElement.dataset.motion === 'on' && !document.querySelector('.has-laptop')) {
+      history.replaceState({ ...history.state, noLaptop: true }, '');
+    }
     const entry = link.closest('.work-entry');
     const slug = entry?.dataset.slug || window.PortfolioTransition?.slugFromUrl(link.href);
     const theme = entry?.dataset.themeBg ? {
@@ -391,7 +396,13 @@ if (workStage && workEntries.length) {
     // The deferred script can precede the first layout of the destination.
     const restored = scrollY;
     requestAnimationFrame(() => {
-      if (!exact && scrollY === restored) restore();
+      if (scrollY !== restored || document.activeElement !== document.body) return;
+      if (!exact) restore();
+      const link = workEntries[idx]?.querySelector('.project-link');
+      const rect = link?.getBoundingClientRect();
+      if (rect && rect.bottom > mast.offsetHeight && rect.top < innerHeight) {
+        link.focus({ preventScroll: true });
+      }
     });
   });
 }

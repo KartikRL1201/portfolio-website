@@ -166,6 +166,19 @@
 .cs-decision-quote{
   padding-block:6px;
 }
+.cs-source{
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  gap:8px;
+  margin-top:10px;
+  color:var(--cover);
+  font-weight:650;
+  text-decoration:underline;
+  text-underline-offset:.22em;
+}
+.cs-source .icon{width:16px;height:16px;flex:none}
+.cs-source:hover{text-decoration-thickness:2px}
 .cs-decision-headline{
   font-family:var(--display);
   font-size:clamp(1.25rem,2vw,1.7rem);
