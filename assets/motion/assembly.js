@@ -6,7 +6,7 @@
     layout(location=0) in vec3 position;
     layout(location=1) in vec3 seed;
     uniform vec2 viewport, center, pointer;
-    uniform float time, radius, yaw, pitch, scatter, morph, pixel, fade;
+    uniform float time, radius, yaw, pitch, scatter, morph, pixel, fade, topic;
     uniform highp int pass;
     out vec4 ink;
     out vec3 normal, local;
@@ -69,6 +69,8 @@
         p*=1.+scatter*(.35+seed.y*1.65);
         p.xy=rot(scatter*(seed.y-.5)*4.)*p.xy;
         p.z+=scatter*(seed.z-.5)*2.;
+      } else if(pass==4) {
+        ${window.PortfolioInstrument.filaments}
       } else {
         // The same extruded KL shapes used by the physical Profile instrument.
         p=position;
@@ -99,7 +101,7 @@
     in vec3 normal, local;
     out vec4 color;
     void main(){
-      if(pass<2) {
+      if(pass<2 || pass==4) {
         vec2 uv=gl_PointCoord-.5;
         float edge=1.-smoothstep(.095,.25,dot(uv,uv));
         color=vec4(ink.rgb,ink.a*edge);
@@ -171,7 +173,7 @@
     }
     gl.useProgram(program);
     const u = {};
-    for (const name of ['pass','viewport','center','pointer','time','radius','yaw','pitch','scatter','morph','pixel','fade']) {
+    for (const name of ['pass','viewport','center','pointer','time','radius','yaw','pitch','scatter','morph','pixel','fade','topic']) {
       u[name] = gl.getUniformLocation(program, name);
     }
     const crest = window.KLStampFactory.createStampGroup(window.KLThree,
@@ -245,6 +247,23 @@
         gl.drawArrays(gl.POINTS, 0, count);
         gl.depthMask(true);
       },
+      illuminate(x, y, radius, time, pointer, fade, { progress, topic, impulse }) {
+        gl.disable(gl.DEPTH_TEST);
+        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        gl.uniform2f(u.center, x, y - mastHeight);
+        gl.uniform2f(u.pointer, pointer.x, pointer.y - mastHeight);
+        gl.uniform1f(u.time, time);
+        gl.uniform1f(u.yaw, progress*2.8);
+        gl.uniform1f(u.pitch, (progress-.5)*1.6);
+        gl.uniform1f(u.scatter, impulse);
+        gl.uniform1f(u.radius, radius);
+        gl.uniform1f(u.fade, fade);
+        gl.uniform1f(u.morph, Math.abs(progress-.5));
+        gl.uniform1f(u.topic, topic);
+        gl.uniform1i(u.pass, 4);
+        gl.drawArrays(gl.POINTS, 0, 46*512);
+      },
+      clear() { gl.clear(gl.COLOR_BUFFER_BIT); },
       dispose() {
         gl.deleteBuffer(buffer);
         gl.deleteProgram(program);
@@ -322,7 +341,7 @@
       }
       face = { x, y: workTop - cover.offsetHeight + y, r: photo.offsetHeight / 2 };
       hill = anchor(terrain || work.querySelector('.plate-art'), .585);
-      target = anchor(stamp, .33);
+      target = anchor(stamp, .392);
       dockEnd = Math.min(target.y - innerHeight * .52,
         stamp.closest('.notebook-band').getBoundingClientRect().top + scrollY - header - 24);
       art.forEach(img => img.style.width = Math.min(innerWidth * (innerWidth < stageHeight ? .32 : .205), stageHeight * .34) + 'px');
@@ -395,26 +414,33 @@
       const showLab = scroll > top - height && scroll < dockEnd;
       if (showFace) depth.style.opacity = 1 - Math.max(pulse, smooth(.015, .19, progress));
       else if (depth.style.opacity) depth.style.removeProperty('opacity');
-      const visible = Boolean(field && (showFace || showLab));
+      const profileY = target.y - scroll;
+      const glow = field && !showFace && profileY > mastHeight-target.r*1.4 && profileY < height+target.r*1.4
+        ? smooth(dockEnd-height*.26, dockEnd, scroll) : 0;
+      const visible = Boolean(field && (showFace || showLab || glow));
       if (canvas.hidden === visible) canvas.hidden = !visible;
       if (!showLab && (stamp.style.opacity || work.classList.contains('is-assembling'))) {
         stamp.style.removeProperty('opacity');
         work.classList.remove('is-assembling');
       }
-      if (!showFace && !showLab) return;
+      if (!showFace && !showLab && !glow) return;
       // Run the glints, orbit and interaction springs at the display rate.
       // A stationary photo or finished relief only needs input-driven frames.
-      if (showLab || pulsing || (progress > .17 && progress < .81)) wake();
+      if (showLab || glow || pulsing || (progress > .17 && progress < .81)) wake();
       const delta = Math.min(64, now - previous);
       previous = now;
       phase += delta * .001;
       if (showFace) portrait(scroll, progress, pulse);
-      else {
+      else if (showLab) {
         const follow = 1 - Math.exp(-delta / 92);
         yaw += (turn + (pointer.x < 0 ? 0 : (pointer.x / width - .5) * .7) - yaw) * follow;
         pitch += ((pointer.y < 0 ? 0 : (pointer.y / height - .5) * .7) - pitch) * follow;
         const t = (now - burstAt) / 1580;
         assemble(scroll, smooth(0, .26, t) * (1 - smooth(.26, 1, t)));
+      }
+      if (glow) {
+        if (!showLab) field.clear();
+        field.illuminate(target.x, profileY, target.r, phase, pointer, glow, window.PortfolioInstrument.state);
       }
     }
 

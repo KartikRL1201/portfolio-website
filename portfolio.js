@@ -266,6 +266,8 @@ if (notebookSpread && stampTabs.length && notebookSheets.length) {
     if (!force && idx === activeNotebook) return;
     const prev = activeNotebook;
     activeNotebook = idx;
+    notebookSpread.dataset.activeSheet = String(idx);
+    window.PortfolioInstrument.select(idx);
     stampTabs.forEach((tab, j) => {
       tab.setAttribute('aria-selected', String(j === idx));
       tab.tabIndex = j === idx ? 0 : -1;
@@ -314,6 +316,7 @@ if (notebookSpread && stampTabs.length && notebookSheets.length) {
         notebookSheets[idx].querySelector('button[' + attr + '="' + part + '"]')?.click();
       },
       onTelemetry(info) {
+        window.PortfolioInstrument.telemetry(info);
         window.PortfolioNotebookFX?.onTelemetry?.(info);
       },
     });
@@ -321,6 +324,7 @@ if (notebookSpread && stampTabs.length && notebookSheets.length) {
     const motionAttr = document.documentElement.dataset.motion;
     if (motionAttr) stampInstance?.enableMotion?.(motionAttr !== 'off');
     stampInstance?.select?.(activeNotebook, false);
+    stampInstance?.scrub?.(window.PortfolioInstrument.state.progress);
     const selected = notebookSheets[activeNotebook].querySelector('.domain-row.is-active');
     if (selected) stampInstance?.setFocusTier(selected.dataset.tier ?? selected.dataset.cluster);
     return stampInstance;

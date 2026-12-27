@@ -796,7 +796,7 @@
             arts.forEach((el) => observer.observe(el));
             disposers.push(() => observer.disconnect());
           }
-          disposers.push(window.mountExhibit(), window.mountAssembly());
+          disposers.push(window.mountExhibit(), window.mountAssembly(), window.PortfolioInstrument.mount());
           ScrollTrigger.sort();
           ScrollTrigger.refresh();
         });

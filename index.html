@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-interactive-src="assets/site-interactive.v22.min.js" data-below-src="assets/site-below.v22.min.js">
+<html lang="en" data-interactive-src="assets/site-interactive.v23.min.js" data-below-src="assets/site-below.v23.min.js">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -23,7 +23,7 @@
   <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/kartik-cutout.webp" as="image" type="image/webp" fetchpriority="high">
-  <link rel="stylesheet" href="assets/site.v22.min.css">
+  <link rel="stylesheet" href="assets/site.v23.min.css">
   <script data-arrival>
     try {
       const token = JSON.parse(sessionStorage.getItem('kl-route-transition'));
@@ -47,8 +47,8 @@
       }
     } catch {}
   </script>
-  <script src="assets/site-boot.v22.min.js" defer></script>
-  <script src="assets/site-core.v22.min.js" defer></script>
+  <script src="assets/site-boot.v23.min.js" defer></script>
+  <script src="assets/site-core.v23.min.js" defer></script>
 </head>
 <body id="top">
   <div class="scroll-progress" aria-hidden="true"></div>
@@ -368,17 +368,56 @@
       </div>
     </section>
 
-    <section class="notebook-band" id="notebook" aria-labelledby="notebook-title" data-nav-theme="light">
+    <section class="notebook-band" id="notebook" aria-labelledby="notebook-title" data-nav-theme="instrument">
       <svg class="section-curve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H100V4Q55 176 0 10Z"/></svg>
       <div class="notebook-track">
         <div class="notebook-pin">
-          <div class="notebook-spread" data-active-sheet="0">
-            <div class="notebook-left">
-              <div class="notebook-headline-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="44" data-dot-pad-y="32" data-dot-radius="92">
+          <div class="profile-heading">
+            <div class="profile-name">
+              <div class="notebook-headline-stage dot-stage" data-dot-stage data-dot-theme="cover" data-dot-pad-x="44" data-dot-pad-y="32" data-dot-radius="92">
                 <h2 id="notebook-title" class="dot-text">Profile</h2>
                 <canvas class="notebook-title-particles dot-particles" aria-hidden="true"></canvas>
               </div>
+              <button type="button" class="stamp-pulse">
+                <svg viewBox="0 0 42 42" width="38" height="38" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <circle cx="21" cy="21" r="18" stroke-dasharray="1.5 3.2"/>
+                  <path d="M12 20a9 9 0 0 1 17-3l1 3m-6-2 6 2 2-6M30 22a9 9 0 0 1-17 3l-1-3m6 2-6-2-2 6"/>
+                </svg>
+                <span>Spin rings</span>
+              </button>
+            </div>
+            <div class="stamp-tabs" role="tablist" aria-label="Profile topics">
+              <span class="stamp-indicator" aria-hidden="true"></span>
+              <button id="study-tab" class="stamp-tab" type="button" role="tab" aria-selected="true" aria-controls="study-panel" data-pos="0">
+                <span class="tab-num">01</span>
+                <span>Study</span>
+              </button>
+              <button id="build-tab" class="stamp-tab" type="button" role="tab" aria-selected="false" aria-controls="build-panel" tabindex="-1" data-pos="1">
+                <span class="tab-num">02</span>
+                <span>Build</span>
+              </button>
+              <button id="practice-tab" class="stamp-tab" type="button" role="tab" aria-selected="false" aria-controls="practice-panel" tabindex="-1" data-pos="2">
+                <span class="tab-num">03</span>
+                <span>Practice</span>
+              </button>
+            </div>
+          </div>
 
+          <div class="notebook-spread" data-active-sheet="0">
+            <div class="notebook-left">
+              <div class="instrument-dial" aria-hidden="true">
+                <div class="instrument-scale"></div>
+                <div class="instrument-vernier"></div>
+                <svg viewBox="-300 -300 600 600" fill="none" stroke="currentColor">
+                  <circle r="266" stroke-dasharray="180 24 1 16 1 18 30 210"/>
+                  <circle r="300" stroke-dasharray="8 20 1 4"/>
+                  <path d="M-336 0h94M242 0h94M0-310v35M0 275v35M-324-6v12M324-6v12"/>
+                  <g stroke-width="1.6">
+                    <path id="datum" d="M-211-202h18m-9-9v18"/>
+                    <use href="#datum" transform="rotate(90)"/><use href="#datum" transform="rotate(180)"/><use href="#datum" transform="rotate(270)"/>
+                  </g>
+                </svg>
+              </div>
               <div class="stamp-stage" data-stamp-mode="fallback" role="region" aria-label="Interactive 3D Profile sculpture">
                 <span class="stamp-caption" aria-hidden="true"></span>
                 <canvas class="stamp-canvas" aria-hidden="true"></canvas>
@@ -393,24 +432,16 @@
                   </div>
                 </div>
               </div>
-
-              <div class="stamp-tabs" role="tablist" aria-label="Profile topics">
-                <span class="stamp-indicator" aria-hidden="true"></span>
-                <button id="study-tab" class="stamp-tab" type="button" role="tab" aria-selected="true" aria-controls="study-panel" data-pos="0">
-                  <span class="tab-num">01</span>
-                  <span>Study</span>
-                </button>
-                <button id="build-tab" class="stamp-tab" type="button" role="tab" aria-selected="false" aria-controls="build-panel" tabindex="-1" data-pos="1">
-                  <span class="tab-num">02</span>
-                  <span>Build</span>
-                </button>
-                <button id="practice-tab" class="stamp-tab" type="button" role="tab" aria-selected="false" aria-controls="practice-panel" tabindex="-1" data-pos="2">
-                  <span class="tab-num">03</span>
-                  <span>Practice</span>
-                </button>
+              <div class="instrument-guide" aria-hidden="true">
+                <svg viewBox="0 0 38 16" width="38" height="16" fill="none" stroke="currentColor">
+                  <path d="M7 2 1 8l6 6m24-12 6 6-6 6M1 8h12m12 0h12"/><circle cx="19" cy="8" r="3"/>
+                </svg>
+                Drag to switch
               </div>
             </div>
-
+            <svg class="part-leader" aria-hidden="true" fill="none">
+              <path/><path pathLength="1"/>
+            </svg>
             <div class="notebook-right">
               <div class="notebook-deck">
                 <div id="study-panel" class="sheet sheet-study" role="tabpanel" aria-labelledby="study-tab" aria-hidden="false" data-sheet="0" data-active="true">
@@ -445,7 +476,7 @@
                       <p>Coursework includes data structures, algorithms, DBMS, operating systems, computer networks and object-oriented programming.</p>
                       <div class="study-stats" aria-label="Academic milestones">
                         <div class="study-stat nb-particle-stat" data-stat="8.61">
-                          <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-radius="68" data-dot-burst="1">
+                          <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="cover" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-radius="68" data-dot-burst="1">
                             <span class="stat-value dot-text">8.61</span>
                             <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
                           </div>
@@ -453,7 +484,7 @@
                         </div>
 
                         <div class="study-stat nb-particle-stat" data-stat="91%">
-                          <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-radius="68" data-dot-burst="1">
+                          <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="cover" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-radius="68" data-dot-burst="1">
                             <span class="stat-value dot-text">91%</span>
                             <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
                           </div>
@@ -463,14 +494,14 @@
                         <div class="study-stat-stack" aria-label="School academic records">
                           <div class="study-stat-mini" data-stat="95.68%">
                             <span class="mini-label">Class X · Secondary</span>
-                            <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="18" data-dot-pad-y="12" data-dot-radius="46" data-dot-step="2" data-dot-burst="1">
+                            <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="cover" data-dot-pad-x="18" data-dot-pad-y="12" data-dot-radius="46" data-dot-step="2" data-dot-burst="1">
                               <strong class="mini-val dot-text">95.68%</strong>
                               <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
                             </div>
                           </div>
                           <div class="study-stat-mini" data-stat="90.83%">
                             <span class="mini-label">Class XII · PUC II</span>
-                            <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="18" data-dot-pad-y="12" data-dot-radius="46" data-dot-step="2" data-dot-burst="1">
+                            <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="cover" data-dot-pad-x="18" data-dot-pad-y="12" data-dot-radius="46" data-dot-step="2" data-dot-burst="1">
                               <strong class="mini-val dot-text">90.83%</strong>
                               <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
                             </div>
@@ -541,7 +572,7 @@
                     </div>
                   </div>
 
-                  <!-- Full-Viewport 2-Track Counter-Scrolling Pointer-Magnetized Skill Theater -->
+                  <!-- Skills for the selected layer -->
                   <div class="build-skill-theater" aria-label="Technical skills inventory">
                     <div class="skill-ribbon skill-ribbon--major">
                       <div class="skill-loop">
@@ -586,7 +617,7 @@
                   <div class="study-editorial practice-editorial">
                     <div class="study-ed-top">
                       <div class="study-ed-heading">
-                        <div class="dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="22" data-dot-pad-y="16" data-dot-radius="64">
+                        <div class="dot-stage" data-dot-stage data-dot-theme="cover" data-dot-pad-x="22" data-dot-pad-y="16" data-dot-radius="64">
                           <h3 class="dot-text">Algorithmic practice</h3>
                           <canvas class="dot-particles" aria-hidden="true"></canvas>
                         </div>
@@ -656,10 +687,10 @@
                     </div>
                   </div>
 
-                  <!-- Open-Paper Editorial LeetCode Concepts Graph -->
+                  <!-- Connections between problem categories -->
                   <div class="practice-bottom-stage" aria-label="Algorithmic problem solving graph topology">
                     <div class="study-stat nb-particle-stat" data-stat="04">
-                      <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-radius="68">
+                      <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="cover" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-radius="68">
                         <span class="stat-value dot-text">04</span>
                         <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
                       </div>

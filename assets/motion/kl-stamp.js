@@ -1,444 +1,431 @@
-// Precision 3D Notebook Sculptural Workbench powered by vendored KLThree.
-// Uses shared window.KLStampFactory (assets/motion/kl-crest.js) while rendering three
-// distinct CNC/architectural 3D instruments for Notebook (`Study`, `Build`, `Practice`)
-// with smooth idle harmonic motion, scroll-exploded depth, and drag-turret hand-offs.
+// Profile sculptures share a spun metal bezel and a single WebGL scene.
 (() => {
   const { createStampGroup, makeContactShadowTexture } = window.KLStampFactory || {};
+  const TAU = 2 * Math.PI;
+  const clamp = n => Math.min(1, Math.max(0, n));
+  const mix = (a, b, t) => a + (b - a) * t;
 
-  // Procedural geometry helpers strictly using KLThree Shape + ExtrudeGeometry
-  function makeRingGeometry(T, rOuter, rInner, depth, bevel = 0.012, segs = 24) {
-    const outer = new T.Shape();
-    outer.absarc(0, 0, rOuter, 0, Math.PI * 2, false);
-    const inner = new T.Shape();
-    inner.absarc(0, 0, rInner, 0, Math.PI * 2, true);
-    outer.holes.push(inner);
-    const geo = new T.ExtrudeGeometry(outer, {
-      depth,
-      bevelEnabled: bevel > 0,
-      bevelThickness: bevel,
-      bevelSize: bevel,
-      bevelSegments: 1,
-      curveSegments: Math.min(segs, 24),
-    });
-    geo.translate(0, 0, -depth * 0.5);
-    return geo;
+  // Approximate studio reflections directly on the physical material. The
+  // softboxes move together in view space and have finite size, so the
+  // highlight travels across flat parts too. No HDR map or extra render pass.
+  function finish(T, color, metalness, roughness, lamp) {
+    const m = new T.MeshStandardMaterial({ color, metalness, roughness });
+    m.onBeforeCompile = shader => {
+      shader.uniforms.lamp = lamp;
+      shader.fragmentShader = 'uniform vec3 lamp;\n' + shader.fragmentShader.replace(
+        '#include <opaque_fragment>', `
+        vec3 eye = normalize(vViewPosition);
+        vec3 ray = reflect(-eye, normal);
+        vec3 r = normalize(ray - 0.19 * (vViewPosition - vec3(0.,0.,7.2)) + lamp);
+        float horizon = dot(r, vec3(0.22,0.95,0.20));
+        float roll = dot(r, vec3(0.82,-0.34,0.45));
+        float blur = 0.008 + roughnessFactor * 0.35;
+        float key = 1. - smoothstep(.108,.108+blur,abs(horizon-.51));
+        float panel = 1. - smoothstep(.078,.078+blur,abs(roll+.47));
+        float edge = 1. - smoothstep(.014,.014+blur,abs(roll-.74));
+        vec3 sky = mix(vec3(.07,.12,.36),vec3(.38,.56,.85),smoothstep(-.84,-.29,horizon));
+        sky *= .025 + .98*smoothstep(.043,.19,abs(horizon+.13));
+        sky *= 1.-.93*smoothstep(.60,.83,abs(roll));
+        sky += vec3(.14,.19,.29)*smoothstep(-.1,.90,horizon);
+        sky += key*vec3(1.45,1.4,1.24) + (panel+edge)*vec3(1.1,1.3,1.6);
+        float grazing = pow(1.-clamp(dot(eye,normal),0.,1.),4.);
+        outgoingLight += sky * mix(material.specularColor,vec3(.84),grazing*.82);
+        // Roll off the studio whites without desaturating the enamel.
+        vec3 c = outgoingLight;
+        float peak = max(max(c.r,c.g),c.b);
+        if (peak > .76) outgoingLight *= (1. - .24 / (1.+(peak-.76)*4.2))/peak;
+        #include <opaque_fragment>`);
+    };
+    return m;
   }
 
-  function makeChamferRectGeometry(T, w, h, depth, cut = 0.08, bevel = 0.012) {
-    const hw = w * 0.5;
-    const hh = h * 0.5;
-    const c = Math.min(cut, hw * 0.4, hh * 0.4);
-    const s = new T.Shape();
-    s.moveTo(-hw + c, -hh);
-    s.lineTo(hw - c, -hh);
-    s.lineTo(hw, -hh + c);
-    s.lineTo(hw, hh - c);
-    s.lineTo(hw - c, hh);
-    s.lineTo(-hw + c, hh);
-    s.lineTo(-hw, hh - c);
-    s.lineTo(-hw, -hh + c);
-    s.closePath();
-    const geo = new T.ExtrudeGeometry(s, {
-      depth,
-      bevelEnabled: bevel > 0,
-      bevelThickness: bevel,
-      bevelSize: bevel,
-      bevelSegments: 1,
-      curveSegments: 1,
-    });
-    geo.translate(0, 0, -depth * 0.5);
-    return geo;
-  }
-
-  function makePolygonPrismGeometry(T, sides, radius, depth, bevel = 0.018) {
-    const s = new T.Shape();
-    for (let i = 0; i < sides; i++) {
-      const a = (i / sides) * Math.PI * 2 + Math.PI / sides;
-      const x = Math.cos(a) * radius;
-      const y = Math.sin(a) * radius;
-      if (i === 0) s.moveTo(x, y);
-      else s.lineTo(x, y);
-    }
-    s.closePath();
-    const geo = new T.ExtrudeGeometry(s, {
-      depth,
-      bevelEnabled: bevel > 0,
-      bevelThickness: bevel,
-      bevelSize: bevel,
-      bevelSegments: 1,
-      curveSegments: 1,
-    });
-    geo.translate(0, 0, -depth * 0.5);
-    return geo;
-  }
-
-  function makeStrutGeometry(T, length, width = 0.048) {
-    return makeChamferRectGeometry(T, length, width, width, 0.008, 0.006);
-  }
-
-  function orientMeshBetween(mesh, a, b) {
-    const dx = b[0] - a[0];
-    const dy = b[1] - a[1];
-    const dz = b[2] - a[2];
-    const len = Math.hypot(dx, dy, dz) || 1;
-    mesh.position.set((a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5, (a[2] + b[2]) * 0.5);
-    // X axis along (dx, dy, dz): Euler YZX / XYZ approximation cleanly aligns X to target vector
-    const horiz = Math.hypot(dx, dz);
-    mesh.rotation.order = 'YXZ';
-    mesh.rotation.y = Math.atan2(-dz, dx);
-    mesh.rotation.z = Math.atan2(dy, horiz);
-  }
-
-  function buildSharedMaterials(T) {
+  function buildSharedMaterials(T, lamp) {
+    const yellow = finish(T, 0xffce00, .18, .27, lamp);
+    yellow.emissive.setHex(0xffbc00);
+    yellow.emissiveIntensity = .21;
     return {
-      obsidian: new T.MeshStandardMaterial({ color: 0x161b29, roughness: 0.34, metalness: 0.72 }),
-      titanium: new T.MeshStandardMaterial({ color: 0x3b4766, roughness: 0.28, metalness: 0.78 }),
-      slateMetal: new T.MeshStandardMaterial({ color: 0x6f7d9c, roughness: 0.26, metalness: 0.72 }),
-      cobalt: new T.MeshStandardMaterial({ color: 0x244fe4, roughness: 0.24, metalness: 0.32 }),
-      brass: new T.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.42 }),
-      ceramic: new T.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.38, metalness: 0.12 }),
+      silver: finish(T, 0xdbe2f6, .94, .16, lamp),
+      steel: finish(T, 0x5e6e94, .89, .20, lamp),
+      ink: finish(T, 0x0b1131, .77, .28, lamp),
+      lapis: finish(T, 0x1436de, .48, .21, lamp),
+      gold: finish(T, 0xffb212, .81, .19, lamp),
+      yellow,
+      ceramic: finish(T, 0xfffaf1, .10, .30, lamp),
+      light: new T.MeshBasicMaterial({ color: 0xffffb8 }),
     };
   }
 
-  // Model 0 — Study: Monumental 4-Layer CNC Armillary Gyroscope + Milled KL Core
+  function mesh(T, parent, geo, material, x = 0, y = 0, z = 0) {
+    const m = new T.Mesh(geo, material);
+    m.position.set(x, y, z);
+    parent.add(m);
+    return m;
+  }
+
+  // Turn an axial section on a lathe. Explicit tangents keep the edge of a
+  // polished bevel smooth even on a narrow rim. Reuse KLThree's indexed grid.
+  function lathe(T, section, segments = 112, arc = TAU) {
+    const g = new T.PlaneGeometry(1, 1, segments, section.length - 1);
+    const { position, normal } = g.attributes;
+    const end = section.length - 1;
+    for (let i = 0; i <= end; i++) {
+      const [r, z, cap] = section[i];
+      const prev = section[i ? i - 1 : end - 1];
+      const next = section[i === end ? 1 : i + 1];
+      const a = Math.atan2(prev[1] - z, r - prev[0]);
+      const b = Math.atan2(z - next[1], next[0] - r);
+      const dr = Math.sin(a) + Math.sin(b), dz = Math.cos(a) + Math.cos(b);
+      const length = Math.hypot(dr, dz) || 1;
+      for (let j = 0; j <= segments; j++) {
+        const x = Math.cos(j * arc / segments), y = Math.sin(j * arc / segments);
+        const idx = i * (segments + 1) + j;
+        position.setXYZ(idx, r*x, r*y, z);
+        if (cap) normal.setXYZ(idx, 0, 0, cap);
+        else normal.setXYZ(idx, x * dr/length, y * dr/length, dz/length);
+      }
+    }
+    return g;
+  }
+
+  // Per-assembly geometry library. All repeated pins, pads and spherical
+  // bearings in a model share their GPU buffers.
+  function parts(T, disposables) {
+    const cache = new Map();
+    const remember = (key, build) => {
+      if (!cache.has(key)) {
+        const g = build();
+        cache.set(key, g);
+        disposables.push(g);
+      }
+      return cache.get(key);
+    };
+    function bezel(r, width, depth, bevel = .012) {
+      return remember(['rim',r,width,depth,bevel].join(), () => {
+        const inner = Math.max(0, r - width);
+        const b = Math.min(bevel, depth*.45, width*.44), h = depth*.5;
+        const c = b*.28;
+        const section = [
+          [r-b,h,1],[r-c,h-c],[r,h-b],
+          [r,b-h],[r-c,c-h],[r-b,-h,-1],
+        ];
+        if (inner > 0) {
+          section.push([inner+b,-h,-1],[inner+c,c-h],[inner,b-h],
+            [inner,h-b],[inner+c,h-c],[inner+b,h,1],[r-b,h,1]);
+        } else {
+          section.unshift([0,h,1]);
+          section.push([0,-h,-1]);
+        }
+        return lathe(T, section, r > .6 ? 128 : r > .2 ? 64 : 24);
+      });
+    }
+
+    function bead(radius) {
+      return remember('bead'+radius, () => {
+        const rows = 18;
+        const profile = Array.from({ length: rows+1 }, (_, i) =>
+          [radius * Math.sin(Math.PI * i/rows), radius * Math.cos(Math.PI * i/rows),
+            i === 0 ? 1 : i === rows ? -1 : 0]);
+        return lathe(T, profile, 32);
+      });
+    }
+
+    function plate(width, height, thickness, cut = .035, bevel = .012) {
+      return remember(['plate',width,height,thickness,cut,bevel].join(), () => {
+        const w = width/2, h = height/2, c = Math.min(cut, w*.5, h*.5);
+        const s = new T.Shape();
+        s.moveTo(-w+c, -h);
+        for (const [x,y] of [[w-c,-h],[w,-h+c],[w,h-c],[w-c,h],[-w+c,h],[-w,h-c],[-w,-h+c]]) s.lineTo(x,y);
+        s.closePath();
+        const g = new T.ExtrudeGeometry(s, {
+          depth: thickness, bevelEnabled: true, bevelThickness: bevel,
+          bevelSize: bevel, bevelSegments: 2, curveSegments: 1,
+        });
+        return g.translate(0,0,-thickness/2);
+      });
+    }
+    return { bezel, bead, plate };
+  }
+
+  // The tick marks are one indexed annulus with the gaps omitted.
+  function graduations(T, parent, disposables, mat, radius, width, count, z, step = 4) {
+    const g = lathe(T, [[radius-width,z],[radius,z]], count * step);
+    const indices = [];
+    for (let i = 0; i < count; i++) {
+      const a = i * step, b = a + count * step + 1;
+      indices.push(a,b,a+1,b,b+1,a+1);
+      for (const j of [a,b,a+1,b+1]) g.attributes.normal.setXYZ(j,0,0,1);
+    }
+    g.setIndex(indices);
+    disposables.push(g);
+    return mesh(T, parent, g, mat);
+  }
+
+  function buildBezel(T, mats, disposables) {
+    const group = new T.Group();
+    const { bezel, bead, plate } = parts(T, disposables);
+    const inverse = group.quaternion.clone();
+    mesh(T, group, bezel(1.648,.119,.135,.021), mats.silver);
+    mesh(T, group, bezel(1.64,.099,.012,.004), mats.ink, 0,0,.069);
+    graduations(T, group, disposables, mats.ceramic, 1.627,.041,120,.077);
+    graduations(T, group, disposables, mats.yellow, 1.63,.078,24,.078,12);
+    mesh(T, group, bezel(1.535,.018,.095), mats.gold);
+    mesh(T, group, bezel(1.67,.014,.037), mats.silver, 0,0,-.046);
+    for (let i = 0; i < 4; i++) {
+      const joint = new T.Group();
+      joint.rotation.z = i * Math.PI/2;
+      group.add(joint);
+      mesh(T, joint, plate(.19,.123,.173,.026,.011), mats.steel, 1.58);
+      mesh(T, joint, bezel(.071,.071,.055,.01), mats.silver, 1.58,0,.108);
+      mesh(T, joint, bezel(.046,.046,.019,.006), mats.ink, 1.58,0,.142);
+      mesh(T, joint, bead(.034), mats.yellow, 1.58,0,.145);
+    }
+    return {
+      group,
+      update(t, state) {
+        const build = clamp(1 - Math.abs(state.pos - 1));
+        const practice = clamp(state.pos - 1);
+        const shift = state.scrollSpin + state.turretSpin;
+        group.rotation.set(
+          .18 + Math.sin(t*.43)*.16 + build*.23 - practice*.84,
+          -.24 + Math.cos(t*.33)*.12 + shift*.43 + practice*.72,
+          t*.083 + shift*.45 + state.winding + state.pos*1.12
+        );
+        // Keep the scale centered behind the instrument as the turret moves.
+        inverse.copy(group.parent.quaternion).invert();
+        group.position.set(0,0,-.12-build*.87).applyQuaternion(inverse);
+      },
+    };
+  }
+
+  // Study. A small enamel medallion sits inside three independently driven
+  // gimbals. Each rotating plane carries its own physical counterweights.
   function buildStudyAstrolabe(T, mats, disposables) {
     const group = new T.Group();
-
-    const outerRingGeo = makeRingGeometry(T, 1.56, 1.40, 0.16, 0.015, 24);
-    const outerStepGeo = makeRingGeometry(T, 1.41, 1.33, 0.06, 0.008, 24);
-    const midRingGeo = makeRingGeometry(T, 1.24, 1.09, 0.12, 0.012, 24);
-    const innerRingGeo = makeRingGeometry(T, 0.95, 0.84, 0.09, 0.010, 24);
-    const reticleRingGeo = makeRingGeometry(T, 0.80, 0.74, 0.048, 0.007, 24);
-    const clampGeo = makeChamferRectGeometry(T, 0.19, 0.088, 0.22, 0.018, 0.010);
-    const tickGeo = makeChamferRectGeometry(T, 0.095, 0.032, 0.17, 0.008, 0.005);
-    const smallPinGeo = makePolygonPrismGeometry(T, 8, 0.042, 0.11, 0.009);
-    const pivotPinGeo = makePolygonPrismGeometry(T, 8, 0.078, 0.28, 0.014);
-    const axleGeo = makeChamferRectGeometry(T, 0.046, 0.24, 0.046, 0.008, 0.006);
-    disposables.push(
-      outerRingGeo,
-      outerStepGeo,
-      midRingGeo,
-      innerRingGeo,
-      reticleRingGeo,
-      clampGeo,
-      tickGeo,
-      smallPinGeo,
-      pivotPinGeo,
-      axleGeo
-    );
-
-    const outerGimbal = new T.Group();
-    const outerMesh = new T.Mesh(outerRingGeo, [mats.titanium, mats.slateMetal]);
-    const outerStepMesh = new T.Mesh(outerStepGeo, [mats.slateMetal, mats.ceramic]);
-    outerGimbal.add(outerMesh, outerStepMesh);
-
-    for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * Math.PI * 2;
-      const isCardinal = i % 6 === 0;
-      const isMinorMajor = i % 3 === 0;
-      if (isCardinal) {
-        const clamp = new T.Mesh(clampGeo, mats.brass);
-        clamp.position.set(Math.cos(a) * 1.49, Math.sin(a) * 1.49, 0);
-        clamp.rotation.z = a;
-        const cap = new T.Mesh(smallPinGeo, mats.cobalt);
-        cap.position.set(Math.cos(a) * 1.56, Math.sin(a) * 1.56, 0);
-        cap.rotation.z = a;
-        outerGimbal.add(clamp, cap);
-      } else {
-        const tick = new T.Mesh(tickGeo, isMinorMajor ? mats.brass : mats.slateMetal);
-        const rad = isMinorMajor ? 1.57 : 1.55;
-        tick.position.set(Math.cos(a) * rad, Math.sin(a) * rad, 0);
-        tick.rotation.z = a;
-        if (isMinorMajor) tick.scale.set(1.22, 1.15, 1.08);
-        outerGimbal.add(tick);
+    const { bezel, bead } = parts(T, disposables);
+    const outer = new T.Group(), mid = new T.Group(), inner = new T.Group();
+    group.add(outer, mid, inner);
+    mesh(T, outer, bezel(1.432,.108,.125,.021), mats.silver);
+    mesh(T, outer, bezel(1.412,.054,.015,.005), mats.lapis,0,0,.066);
+    graduations(T, outer, disposables, mats.ceramic,1.404,.027,60,.075,7);
+    mesh(T, outer, bezel(1.436,.009,.024,.003), mats.ink);
+    mesh(T, outer, bezel(1.31,.019,.034), mats.gold);
+    mesh(T, mid, bezel(1.242,.112,.113,.019), mats.ceramic);
+    mesh(T, mid, bezel(1.239,.021,.12,.008), mats.silver);
+    mesh(T, mid, bezel(1.153,.02,.12,.008), mats.gold);
+    graduations(T, mid, disposables, mats.steel,1.205,.028,40,.059,9);
+    mesh(T, inner, bezel(1.022,.085,.122,.023), mats.gold);
+    mesh(T, inner, bezel(1.032,.028,.078), mats.yellow);
+    mesh(T, inner, bezel(1.011,.029,.016,.005), mats.yellow,0,0,.063);
+    for (const [plane, r, size, mat] of [
+      [outer,1.385,.133,mats.yellow], [mid,1.19,.124,mats.lapis], [inner,.985,.101,mats.ceramic],
+    ]) {
+      for (const sign of [-1,1]) {
+        const planet = mesh(T, plane, bead(size), sign === 1 ? mat : mats.silver, sign*r);
+        mesh(T, planet, bezel(size*1.25,size*.32,.024,.006), mats.silver).rotation.x = 1.13;
       }
     }
-
-    const midGimbal = new T.Group();
-    const midMesh = new T.Mesh(midRingGeo, [mats.cobalt, mats.titanium]);
-    midMesh.rotation.y = Math.PI * 0.5;
-    midGimbal.add(midMesh);
-    [-1.24, 1.24].forEach((py) => {
-      const pin = new T.Mesh(pivotPinGeo, mats.brass);
-      pin.position.set(0, py, 0);
-      pin.rotation.x = Math.PI * 0.5;
-      midGimbal.add(pin);
-    });
-    [-1.16, 1.16].forEach((pz) => {
-      const collar = new T.Mesh(smallPinGeo, mats.titanium);
-      collar.position.set(0, 0, pz);
-      midGimbal.add(collar);
-    });
-
-    const innerGimbal = new T.Group();
-    const innerMesh = new T.Mesh(innerRingGeo, [mats.ceramic, mats.slateMetal]);
-    innerMesh.rotation.x = Math.PI * 0.34;
-    innerGimbal.add(innerMesh);
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      const dot = new T.Mesh(smallPinGeo, i % 2 === 0 ? mats.brass : mats.cobalt);
-      dot.position.set(Math.cos(a) * 0.90, Math.sin(a) * Math.cos(Math.PI * 0.34) * 0.90, Math.sin(a) * Math.sin(Math.PI * 0.34) * 0.90);
-      dot.scale.setScalar(0.55);
-      innerGimbal.add(dot);
+    const core = new T.Group();
+    group.add(core);
+    mesh(T, core, bezel(.785,.785,.23,.045), mats.silver);
+    mesh(T, core, bezel(.737,.737,.106,.03), mats.ink,0,0,.102);
+    mesh(T, core, bezel(.703,.034,.041,.009), mats.lapis,0,0,.153);
+    graduations(T, core, disposables, mats.silver,.699,.026,68,.175,2);
+    for (let i = 0; i < 4; i++) {
+      const a = (i+.5)*Math.PI/2;
+      const seat = mesh(T, core, bezel(.044,.044,.025,.007), mats.steel,.652*Math.cos(a),.652*Math.sin(a),.162);
+      mesh(T, seat, bezel(.026,.026,.014,.004), mats.silver,0,0,.011);
     }
+    const stamp = createStampGroup(T, { depth: .175, bevelThickness: .028, bevelSize: .018, scale: .029 });
+    stamp.group.children.forEach(m => { m.material = [mats.yellow,mats.gold]; });
+    stamp.group.position.z = .266;
+    core.add(stamp.group);
+    disposables.push(stamp);
 
-    const reticleGimbal = new T.Group();
-    const reticleMesh = new T.Mesh(reticleRingGeo, [mats.titanium, mats.obsidian]);
-    reticleMesh.rotation.set(Math.PI * 0.18, Math.PI * 0.42, 0);
-    reticleGimbal.add(reticleMesh);
-
-    const coreStamp = createStampGroup(T, { depth: 0.24, bevelThickness: 0.042, bevelSize: 0.028, scale: 0.036 });
-    [-0.42, 0.42].forEach((ay) => {
-      const stem = new T.Mesh(axleGeo, mats.titanium);
-      stem.position.set(0, ay, 0);
-      stem.scale.set(0.85, 0.72, 0.85);
-      coreStamp.group.add(stem);
-    });
-    coreStamp.group.rotation.y = -0.22;
-    disposables.push(coreStamp);
-
-    group.add(outerGimbal, midGimbal, innerGimbal, reticleGimbal, coreStamp.group);
     return {
       group,
-      update(t, scrub, dragSpin) {
-        outerGimbal.rotation.set(0.16 + Math.sin(t * 0.52) * 0.09, dragSpin * 0.65 + t * 0.18 + scrub * 0.32, Math.cos(t * 0.38) * 0.07);
-        midGimbal.rotation.set(t * 0.30 + scrub * 1.15, 0.44 + t * 0.20, 0.14);
-        innerGimbal.rotation.set(-t * 0.38, 0.28 - t * 0.24 + scrub * 0.55, t * 0.22);
-        reticleGimbal.rotation.set(Math.sin(t * 0.6) * 0.28 + t * 0.24, -t * 0.32, Math.cos(t * 0.45) * 0.18);
-        coreStamp.group.rotation.y = Math.sin(t * 0.68) * 0.42 + scrub * 0.9;
-        coreStamp.group.position.y = Math.sin(t * 1.25) * 0.05;
+      update(t, state, drag, deploy) {
+        const { winding, scrollSpin, impulse } = state;
+        const unfold = 1 - deploy;
+        outer.rotation.set(.14 + Math.sin(t*.58)*.27 + unfold*.88,
+          .83 + Math.sin(t*.36)*.18 + impulse*.46 + drag, t*.26 + winding);
+        mid.rotation.set(.78 + Math.sin(t*.73)*.17 + .31*scrollSpin - unfold*.92 - state.hoverX*.42,
+          -.18 + Math.sin(t*.39)*.28, -.45 - t*.34 - winding);
+        inner.rotation.set(.16 + Math.cos(t*.72)*.33 + impulse*.48,
+          .18 - scrollSpin + Math.sin(t*.46)*.43, -.85 + t*.43 - winding*2);
+        core.rotation.set(-.08 + Math.cos(t*.53)*.075, .18 + Math.sin(t*.95)*.16 + winding, .055);
+        outer.scale.setScalar(.48+.52*deploy);
+        mid.scale.setScalar(.64+.36*deploy);
+        inner.scale.setScalar(.75+.25*deploy);
+        group.scale.setScalar(deploy);
       },
     };
   }
 
-  // Model 1 — Build: Monumental 4-Tier CNC Compute Architecture Monolith + Orbital Gimbal Frame
+  // Build. Slabs carry their own electrical contacts, so a whole board can
+  // pull forward on its rails without leaving its pick point behind.
   function buildComputeStack(T, mats, disposables) {
     const group = new T.Group();
-    const frameRingGeo = makeRingGeometry(T, 1.62, 1.50, 0.08, 0.011, 24);
-    const frameMesh = new T.Mesh(frameRingGeo, [mats.titanium, mats.cobalt]);
-    frameMesh.rotation.set(0.55, -0.32, 0.14);
-    group.add(frameMesh);
-
-    const stackRoot = new T.Group();
-    stackRoot.rotation.set(0.44, -0.56, 0.06);
-    group.add(stackRoot);
-
-    const slabGeo = makeChamferRectGeometry(T, 2.28, 1.72, 0.10, 0.22, 0.016);
-    const chipGeo = makeChamferRectGeometry(T, 0.96, 0.72, 0.09, 0.09, 0.014);
-    const finGeo = makeChamferRectGeometry(T, 1.88, 0.055, 0.105, 0.01, 0.008);
-    const pinGeo = makeChamferRectGeometry(T, 0.065, 0.16, 0.05, 0.01, 0.006);
-    const rodGeo = makePolygonPrismGeometry(T, 8, 0.052, 2.08, 0.010);
-    const dieGeo = makePolygonPrismGeometry(T, 8, 0.34, 0.11, 0.016);
-    const ringBadgeGeo = makeRingGeometry(T, 0.56, 0.45, 0.06, 0.011, 24);
-    disposables.push(frameRingGeo, slabGeo, chipGeo, finGeo, pinGeo, rodGeo, dieGeo, ringBadgeGeo);
-
-    // 4 vertical brass structural corner columns spanning full exploded deck
-    [[-0.92, -0.66], [0.92, -0.66], [-0.92, 0.66], [0.92, 0.66]].forEach(([rx, rz]) => {
-      const rod = new T.Mesh(rodGeo, mats.brass);
-      rod.rotation.x = Math.PI * 0.5;
-      rod.position.set(rx, 0, rz);
-      stackRoot.add(rod);
-    });
-
-    const tiers = [];
-    const baseOffsets = [-0.74, -0.25, 0.25, 0.74];
-
-    // Tier 0: Cloud, Docker & Linux heavy CNC heatsink baseplate
-    const t0 = new T.Group();
-    const t0Slab = new T.Mesh(slabGeo, [mats.obsidian, mats.titanium]);
-    t0Slab.rotation.x = Math.PI * 0.5;
-    t0.add(t0Slab);
-    for (let f = -4; f <= 4; f++) {
-      const fin = new T.Mesh(finGeo, f % 2 === 0 ? mats.titanium : mats.slateMetal);
-      fin.rotation.x = Math.PI * 0.5;
-      fin.position.set(0, 0.085, f * 0.15);
-      t0.add(fin);
+    const { bezel, plate } = parts(T, disposables);
+    const tower = new T.Group();
+    group.add(tower);
+    const anchors = [], plates = [];
+    const faces = [mats.ink, mats.ceramic, mats.lapis, mats.ceramic];
+    const corners = [[-.87,-.56],[.87,-.56],[-.87,.56],[.87,.56]];
+    for (let i = 0; i < 4; i++) {
+      const board = new T.Group();
+      const surface = new T.Group();
+      surface.rotation.x = -Math.PI/2;
+      tower.add(board);
+      board.add(surface);
+      const slab = mesh(T, surface, plate(2,1.4,.105,.122,.023), faces[i]);
+      mesh(T, surface, plate(1.99,1.39,.032,.12,.012), i===2 ? mats.gold : mats.silver,0,0,-.069);
+      const connector = mesh(T, surface, plate(.85,.09,.057,.025,.008),mats.ink,0,-.672,.031);
+      for (let j = -4; j <= 4; j++) {
+        mesh(T, connector, plate(.044,.08,.025,.006,.004), mats.gold,j*.087,-.021,.024);
+      }
+      for (const [x,y] of corners) {
+        mesh(T, surface, bezel(.087,.046,.066,.01),mats.gold,x,y,.092);
+        if (i === 3) mesh(T, surface, bezel(.043,.043,.071),mats.silver,x,y,.126);
+      }
+      anchors.push(mesh(T, surface, bezel(.066,.066,.048), mats.ink,.62,-.676,.058));
+      const joints = corners.map(([x,y]) => ({
+        port: new T.Vector3(x,0,-y),
+        center: new T.Vector3(),
+        rail: i && mesh(T, tower, bezel(.036,.036,1,.008), mats.silver),
+      }));
+      plates.push({ board, slab, joints, focus: 0 });
+      if (i === 0) {
+        for (let j = -5; j <= 5; j++) {
+          mesh(T, surface, plate(.066,1.05,.169,.018,.012),j===0 ? mats.yellow : mats.silver,j*.141,0,.14);
+        }
+      } else if (i === 1) {
+        for (const sign of [-1,1]) {
+          mesh(T, surface, plate(.717,.95,.068,.08),mats.ink,sign*.435,0,.115);
+          for (let j = -1; j <= 1; j++) {
+            mesh(T, surface, plate(.526,.19,.063),mats.steel,sign*.435,j*.262,.184);
+          }
+        }
+      } else if (i === 2) {
+        for (let j = -2; j <= 2; j++) {
+          mesh(T, surface, plate(.234,.875,.072),mats.ink,j*.317,0,.121);
+          mesh(T, surface, plate(.107,.656,.03),mats.gold,j*.317,0,.172);
+        }
+      } else {
+        mesh(T, surface, plate(1.13,1.064,.062,.091), mats.ink,0,0,.107);
+        mesh(T, surface, plate(.98,.915,.056,.09), mats.silver,0,0,.178);
+        mesh(T, surface, plate(.84,.79,.075,.073,.022), mats.yellow,0,0,.251);
+        for (const sign of [-1,1]) {
+          for (let j = -3; j <= 3; j++) {
+            mesh(T, surface, plate(.291,.048,.034,.01,.005), mats.gold, sign*.67,j*.106,.097);
+          }
+        }
+        const mark = createStampGroup(T, { depth:.02,bevelThickness:.004,bevelSize:.004,scale:.017 });
+        mark.group.children.forEach(m => { m.material = mats.ink; });
+        mark.group.position.z = .313;
+        surface.add(mark.group);
+        disposables.push(mark);
+      }
     }
-    tiers.push(t0);
-
-    // Tier 1: Databases wafer (SQL, MySQL/PostGIS & MongoDB multi-silicon array)
-    const t1 = new T.Group();
-    const t1Slab = new T.Mesh(slabGeo, [mats.titanium, mats.slateMetal]);
-    t1Slab.rotation.x = Math.PI * 0.5;
-    t1.add(t1Slab);
-    [-0.50, 0.50].forEach((dx, i) => {
-      const die = new T.Mesh(chipGeo, i === 0 ? mats.cobalt : mats.ceramic);
-      die.rotation.x = Math.PI * 0.5;
-      die.scale.set(0.78, 0.88, 1.0);
-      die.position.set(dx, 0.07, 0);
-      t1.add(die);
-    });
-    const bridgeBar = new T.Mesh(finGeo, mats.brass);
-    bridgeBar.rotation.x = Math.PI * 0.5;
-    bridgeBar.scale.set(0.68, 0.75, 0.65);
-    bridgeBar.position.set(0, 0.095, 0);
-    t1.add(bridgeBar);
-    tiers.push(t1);
-
-    // Tier 2: FastAPI & Backend REST carrier in Electric Cobalt with perimeter gold IO array
-    const t2 = new T.Group();
-    const t2Slab = new T.Mesh(slabGeo, [mats.cobalt, mats.brass]);
-    t2Slab.rotation.x = Math.PI * 0.5;
-    t2.add(t2Slab);
-    const centerBridge = new T.Mesh(chipGeo, mats.obsidian);
-    centerBridge.rotation.x = Math.PI * 0.5;
-    centerBridge.position.set(0, 0.07, 0);
-    t2.add(centerBridge);
-    for (let p = -5; p <= 5; p++) {
-      const pin = new T.Mesh(pinGeo, mats.brass);
-      pin.rotation.x = Math.PI * 0.5;
-      pin.position.set(p * 0.16, 0.04, 0.84);
-      t2.add(pin);
-    }
-    tiers.push(t2);
-
-    // Tier 3: Top Neural ML Tensor core + dual concentric Cobalt calibration collar
-    const t3 = new T.Group();
-    const t3Slab = new T.Mesh(slabGeo, [mats.ceramic, mats.cobalt]);
-    t3Slab.rotation.x = Math.PI * 0.5;
-    t3.add(t3Slab);
-    const tensorDie = new T.Mesh(dieGeo, mats.brass);
-    tensorDie.rotation.x = Math.PI * 0.5;
-    tensorDie.position.set(0, 0.09, 0);
-    t3.add(tensorDie);
-    const badge = new T.Mesh(ringBadgeGeo, mats.cobalt);
-    badge.rotation.x = Math.PI * 0.5;
-    badge.position.set(0, 0.09, 0);
-    t3.add(badge);
-    tiers.push(t3);
-
-    tiers.forEach((tier, i) => {
-      tier.position.y = baseOffsets[i];
-      stackRoot.add(tier);
-    });
-
-    const tierWeights = [1, 1, 1, 1];
-    const tierYBoost = [0, 0, 0, 0];
-
+    const axis = new T.Vector3(0,0,1), span = new T.Vector3();
     return {
-      group,
-      anchors: tiers,
-      update(t, scrub = 0, dragSpin = 0, lift = 0, focusTier = null) {
-        const explode = 1 + Math.sin(t * 0.9) * 0.08 + lift * 0.34 + Math.abs(scrub) * 0.28 + (focusTier !== null ? 0.14 : 0);
-        tiers.forEach((tier, i) => {
-          const isFocus = focusTier === i;
-          const targetScale = focusTier === null ? 1 : (isFocus ? 1.08 : 0.94);
-          const targetBoost = isFocus ? 0.16 : 0;
-          tierWeights[i] += (targetScale - tierWeights[i]) * 0.16;
-          tierYBoost[i] += (targetBoost - tierYBoost[i]) * 0.16;
-          tier.position.y = baseOffsets[i] * explode + tierYBoost[i];
-          tier.scale.setScalar(tierWeights[i]);
+      group, anchors,
+      update(t, state, drag, deploy) {
+        const { impulse, focusTier, lift, scrollSpin } = state;
+        const fan = clamp(impulse + lift*.71 + Math.abs(scrollSpin)*.64);
+        const gap = mix(.478 + .068*Math.sin(t*1.23), .68, fan);
+        tower.rotation.set(.39 + .06*Math.cos(t*.48) + scrollSpin*.3,
+          -.62 + .25*Math.sin(t*.68) + drag*.55 + impulse*.38, -.048);
+        plates.forEach((item, i) => {
+          const selected = focusTier === i;
+          item.focus += ((selected ? 1 : 0) - item.focus)*.16;
+          item.slab.material = selected ? mats.yellow : faces[i];
+          const spread = clamp((deploy - i*.088)*1.36);
+          item.board.position.set(0, (i-1.5)*gap*spread, .30*item.focus);
+          item.board.scale.setScalar(.21+.79*spread);
+          item.board.rotation.y = (i-1.5)*(.23*fan + 1.15*(1-spread));
+          // Join each pair of sockets, even as the boards fan apart.
+          item.joints.forEach(({port,center,rail}, j) => {
+            center.copy(port).applyQuaternion(item.board.quaternion)
+              .multiplyScalar(item.board.scale.x).add(item.board.position);
+            if (!rail) return;
+            const from = plates[i-1].joints[j].center;
+            rail.position.lerpVectors(from,center,.5);
+            rail.scale.z = span.subVectors(center,from).length();
+            rail.quaternion.setFromUnitVectors(axis,span.normalize());
+          });
         });
-        stackRoot.rotation.y = -0.56 + Math.sin(t * 0.48) * 0.24 + dragSpin * 0.85 + (focusTier !== null ? (focusTier - 1.5) * 0.12 : 0);
-        stackRoot.rotation.x = 0.44 + Math.cos(t * 0.52) * 0.08;
-        frameMesh.rotation.z = 0.14 + t * 0.18 + scrub * 0.5;
-        frameMesh.rotation.y = -0.32 + Math.sin(t * 0.35) * 0.12 + dragSpin * 0.35;
+        group.scale.setScalar(deploy * (1 - .038*fan));
       },
     };
   }
 
-  // Model 2 — Practice: Monumental 3D Algorithmic Constellation + Dual Orbital Meridians
+  // Practice. Pulses traverse the graph in successive layers. A selection
+  // lights only the paths through that node and brings its neighbours forward.
   function buildAlgorithmGraph(T, mats, disposables) {
     const group = new T.Group();
-    const graphRoot = new T.Group();
-    group.add(graphRoot);
-
-    const outerRingGeo = makeRingGeometry(T, 1.60, 1.50, 0.09, 0.012, 24);
-    const midRingGeo = makeRingGeometry(T, 1.32, 1.25, 0.055, 0.008, 24);
-    const rootNodeGeo = makePolygonPrismGeometry(T, 8, 0.27, 0.22, 0.028);
-    const branchNodeGeo = makePolygonPrismGeometry(T, 6, 0.21, 0.17, 0.022);
-    const leafNodeGeo = makePolygonPrismGeometry(T, 6, 0.16, 0.14, 0.018);
-    const nodeCollarGeo = makeRingGeometry(T, 0.34, 0.29, 0.036, 0.006, 24);
-    const pinGeo = makePolygonPrismGeometry(T, 8, 0.042, 0.10, 0.009);
-    disposables.push(outerRingGeo, midRingGeo, rootNodeGeo, branchNodeGeo, leafNodeGeo, nodeCollarGeo, pinGeo);
-
-    const orbitOuter = new T.Group();
-    const orbitRingPlane = new T.Group();
-    orbitRingPlane.rotation.set(1.12, 0.22, 0);
-    const orbitRingMesh = new T.Mesh(outerRingGeo, [mats.titanium, mats.cobalt]);
-    orbitRingPlane.add(orbitRingMesh);
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      const tick = new T.Mesh(pinGeo, i % 3 === 0 ? mats.brass : mats.slateMetal);
-      tick.position.set(Math.cos(a) * 1.56, Math.sin(a) * 1.56, 0);
-      tick.rotation.z = a;
-      tick.scale.setScalar(0.75);
-      orbitRingPlane.add(tick);
-    }
-    orbitOuter.add(orbitRingPlane);
-
-    const orbitInner = new T.Mesh(midRingGeo, [mats.ceramic, mats.slateMetal]);
-    orbitInner.rotation.set(-0.42, 0.85, 0.18);
-    graphRoot.add(orbitOuter, orbitInner);
-
-    const coords = [
-      [0, 1.02, 0],          // 0: Root / Trees & Tries
-      [-0.88, 0.22, 0.42],   // 1: Graphs & BFS/DFS
-      [0.88, 0.22, -0.42],   // 2: Dynamic Programming
-      [-1.18, -0.74, -0.26], // 3: Monotonic Stacks & Window
-      [-0.40, -0.74, 0.82],  // 4: BST / Balanced Trees
-      [0.40, -0.74, -0.82],  // 5: State Compression
-      [1.18, -0.74, 0.26],   // 6: Prefix Tries & OOP
+    const { bezel, bead } = parts(T, disposables);
+    const points = [
+      [0,1.21,0], [-1.08,.34,.12], [.94,.49,.45], [-.09,-.13,.48],
+      [-.81,-.77,.12], [.97,-.56,.08], [.17,-1.22,-.12],
+      [-.36,.51,-.91], [.42,-.26,-1.04], [-1.21,-.25,-.57],
     ];
-    const edges = [
-      [0, 1], [0, 2],
-      [1, 3], [1, 4],
-      [2, 5], [2, 6],
-      [1, 2], [4, 5],
+    const links = [
+      [0,1],[0,2],[0,7], [1,3],[2,3],[1,7],[2,7],
+      [1,4],[2,5],[3,4],[3,5],[3,6],[7,8],[7,9],
+      [4,6],[5,6],[8,6],[8,5],[9,4],
     ];
-
-    const focusClusters = {
-      0: [0, 4, 6], // Trees & Tries
-      1: [1, 0, 2, 3], // Graphs & Traversal
-      2: [2, 5, 6], // Dynamic Programming
-      3: [3, 1, 4], // Monotonic & Window
-    };
-
-    const nodeScales = coords.map(() => 1);
-    const nodes = coords.map((pos, idx) => {
-      const geo = idx === 0 ? rootNodeGeo : idx <= 2 ? branchNodeGeo : leafNodeGeo;
-      const mat = idx === 0 ? mats.brass : idx <= 2 ? mats.cobalt : (idx % 2 === 0 ? mats.brass : mats.obsidian);
-      const m = new T.Mesh(geo, [mat, mats.titanium]);
-      m.position.set(pos[0], pos[1], pos[2]);
-      if (idx === 0 || idx <= 2) {
-        const collar = new T.Mesh(nodeCollarGeo, idx === 0 ? mats.cobalt : mats.brass);
-        collar.rotation.x = Math.PI * 0.5;
-        if (idx > 0) collar.scale.setScalar(0.76);
-        m.add(collar);
+    const clusters = [[0,1,2,3,7],[1,3,4,7,9],[2,3,5,7,8],[3,4,5,6]];
+    const kinds = [mats.yellow,mats.ceramic,mats.ceramic,mats.yellow,mats.lapis,mats.lapis,mats.yellow,mats.silver,mats.silver,mats.silver];
+    const nodes = points.map(([x,y,z], i) => {
+      const r = i === 3 ? .31 : i < 3 ? .211 : i < 7 ? .149 : .091;
+      const body = mesh(T,group,bead(r),kinds[i],x,y,z);
+      if (i < 7) {
+        const rim = mesh(T,body,bezel(r*1.19,r*.23,r*.32),mats.silver);
+        rim.rotation.x = 1.23;
+        mesh(T,body,bezel(r*1.23,r*.046,r*.16),i===3 ? mats.lapis : mats.gold).rotation.x = 1.23;
       }
-      graphRoot.add(m);
-      return m;
+      return body;
     });
-
-    edges.forEach(([ai, bi]) => {
-      const a = coords[ai];
-      const b = coords[bi];
-      const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-      const strutGeo = makeStrutGeometry(T, len, 0.042);
-      disposables.push(strutGeo);
-      const strut = new T.Mesh(strutGeo, (ai === 0 || bi === 2) ? mats.cobalt : mats.slateMetal);
-      orientMeshBetween(strut, a, b);
-      graphRoot.add(strut);
+    const wires = links.map(([a,b], i) => {
+      const start = nodes[a].position, end = nodes[b].position;
+      const length = start.distanceTo(end);
+      const cable = mesh(T, group, bezel(.026,.026,length,.005), mats.silver);
+      cable.position.lerpVectors(start,end,.5);
+      cable.lookAt(end);
+      const dot = mesh(T,cable,bead(.058),mats.light);
+      mesh(T,dot,bead(.047),mats.yellow).scale.set(1,1,2.65);
+      return { a,b,length,cable,dot,delay: i < 3 ? 0 : i < 7 ? .23 : i < 14 ? .46 : .7 };
     });
-
     return {
       group,
-      anchors: nodes.slice(0, 4),
-      update(t, scrub, dragSpin, _lift = 0, focusIdx = null) {
-        const cluster = focusIdx !== null && focusClusters[focusIdx] ? focusClusters[focusIdx] : null;
-        graphRoot.rotation.y = t * 0.28 + dragSpin * 0.95 + (focusIdx !== null ? (focusIdx - 1.5) * 0.18 : 0);
-        graphRoot.rotation.x = 0.14 + Math.sin(t * 0.6) * 0.08 + scrub * 0.25;
-        orbitOuter.rotation.z = t * 0.26;
-        orbitInner.rotation.y = -t * 0.34;
-        nodes.forEach((n, idx) => {
-          const tier = idx === 0 ? 0 : idx <= 2 ? 1 : 2;
-          const pulse = 1 + Math.sin(t * 2.4 - tier * 1.1) * 0.07;
-          const targetMul = cluster ? (cluster.includes(idx) ? 1.24 : 0.78) : 1;
-          nodeScales[idx] += (targetMul - nodeScales[idx]) * 0.15;
-          n.scale.setScalar(pulse * nodeScales[idx]);
-          n.rotation.y = t * 0.52 * (idx % 2 === 0 ? 1 : -1);
-          n.rotation.x = t * 0.32;
+      anchors: nodes.slice(0,4),
+      update(t,state,drag,deploy) {
+        const { focusTier, impulse, scrollSpin } = state;
+        const cluster = clusters[focusTier];
+        group.rotation.set(.12*Math.cos(t*.61) + scrollSpin*.7,
+          -.28 + Math.sin(t*.51)*.45 + drag*.26 + impulse*.34 - (state.hoverY + scrollSpin)*.5,
+          Math.sin(t*.79)*.052);
+        nodes.forEach((node,i) => {
+          const selected = i === focusTier;
+          const active = !cluster || cluster.includes(i);
+          const wave = .066 * Math.sin(t*3.6 - i*.81);
+          const target = (selected ? 1.24 : active ? 1 : .68) + wave + impulse*.13;
+          node.scale.setScalar(mix(node.scale.x,target,.17));
+          node.rotation.set(.65*Math.sin(t*.78+i), .4*Math.cos(t*.91+i), t*.37 + 1.2*i);
+          node.material = selected ? mats.yellow : active ? kinds[i] : mats.steel;
+          if (i < 7) node.children[0].material = selected ? mats.yellow : mats.silver;
         });
+        wires.forEach(({ a,b,cable,dot,length,delay }) => {
+          const active = !cluster || (cluster.includes(a) && cluster.includes(b));
+          const phase = (t*.51 + 1 - delay + state.winding/TAU) % 1;
+          const p = clamp(phase * 2.85);
+          cable.material = !active ? mats.steel : cluster ? mats.gold : mats.silver;
+          dot.visible = active && p < 1;
+          dot.position.z = (p - .5) * length;
+          dot.scale.setScalar((1+impulse) * Math.sin(Math.PI*p));
+          if (active && b < 7 && phase > .26 && phase < .39) nodes[b].children[0].material = mats.light;
+        });
+        group.scale.setScalar(deploy);
       },
     };
   }
@@ -466,6 +453,8 @@
       targetHoverX: 0,
       lift: 0,
       turretSpin: 0,
+      winding: 0,
+      impulse: 0,
       focusTier: null,
     };
     let currentIdx = 0;
@@ -475,7 +464,10 @@
     let raf = 0;
     let settleTween = null;
     let morphTween = null;
+    let windTween = null;
     let elapsed = 0;
+    let chassis;
+    const lamp = { value: T && new T.Vector3() };
     const mouse = matchMedia('(hover: hover) and (pointer: fine)');
 
     let initialized = false;
@@ -497,7 +489,7 @@
       if (!models[idx]) {
         const built = modelBuilders[idx](T, mats, disposables);
         built.group.visible = idx === currentIdx;
-        built.group.scale.setScalar(idx === currentIdx ? 1 : 0.001);
+        built.deploy = idx === currentIdx ? 1 : 0;
         turret.add(built.group);
         models[idx] = built;
       }
@@ -527,7 +519,6 @@
           preserveDrawingBuffer: false,
           powerPreference: 'high-performance',
         });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
         renderer.outputColorSpace = T.SRGBColorSpace;
         renderer.toneMapping = 0;
 
@@ -538,16 +529,16 @@
         );
 
         scene = new T.Scene();
-        camera = new T.PerspectiveCamera(37, 1, 0.1, 30);
-        camera.position.set(0, 0.08, 5.65);
-        camera.lookAt(0, -0.02, 0);
+        camera = new T.PerspectiveCamera(29.75, 1, 0.1, 30);
+        camera.position.set(0, 0.08, 7.2);
+        camera.lookAt(0, .015, 0);
 
-        const hemi = new T.HemisphereLight(0xfffaf0, 0x243b7a, 1.5);
-        keyLight = new T.DirectionalLight(0xfffdf8, 2.35);
+        const hemi = new T.HemisphereLight(0xf9fcff, 0x102765, 1.25);
+        keyLight = new T.DirectionalLight(0xfffdf8, 2.15);
         keyLight.position.set(3.2, 4.6, 5.2);
         const rim = new T.DirectionalLight(0x88b0ff, 1.55);
         rim.position.set(-4.2, 2.0, -2.8);
-        const fill = new T.DirectionalLight(0xffffff, 0.65);
+        const fill = new T.DirectionalLight(0xc6dbff, 0.38);
         fill.position.set(0, -2.4, 3.2);
         scene.add(hemi, keyLight, rim, fill);
 
@@ -555,7 +546,9 @@
         turret.position.set(0, 0.06, 0);
         scene.add(turret);
 
-        mats = buildSharedMaterials(T);
+        mats = buildSharedMaterials(T, lamp);
+        chassis = buildBezel(T, mats, disposables);
+        turret.add(chassis.group);
         Object.values(mats).forEach((m) => disposables.push(m));
 
         await nextSlice();
@@ -601,7 +594,7 @@
     function applyFallbackPose() {
       const fb = stage.querySelector('.stamp-fallback-mark');
       if (!fb) return;
-      const degY = ((state.ry + state.scrollSpin + state.hoverY) * 180) / Math.PI;
+      const degY = ((state.ry + state.scrollSpin + state.hoverY + state.winding) * 180) / Math.PI;
       const degX = ((state.rx + state.scrollPitch + state.hoverX) * 180) / Math.PI;
       fb.style.transform = `perspective(520px) rotateX(${degX.toFixed(1)}deg) rotateY(${degY.toFixed(1)}deg)`;
     }
@@ -619,13 +612,12 @@
     });
     function projectParts() {
       const model = models[currentIdx];
-      const anchors = model?.group.visible && model.group.scale.x > .85 && model.anchors;
+      const anchors = model?.group.visible && model.deploy > .85 && model.anchors;
       pins.forEach((pin, i) => {
         const part = anchors?.[i];
         if (pin.el.hidden === Boolean(part)) pin.el.hidden = !part;
         if (!part) return;
-        if (currentIdx === 1) point.set(.53, .07, .61);
-        else point.set(0, 0, 0);
+        point.set(0, 0, 0);
         point.applyMatrix4(part.matrixWorld).project(camera);
         pin.x = (point.x + 1) * lastW / 2;
         pin.y = (1 - point.y) * lastH / 2;
@@ -634,7 +626,7 @@
       });
     }
 
-    function pickPart(x, y) {
+    function nearestPart(x, y) {
       const rect = stage.getBoundingClientRect();
       let nearest = -1, distance = 36;
       pins.forEach((pin, i) => {
@@ -642,7 +634,17 @@
         const d = Math.hypot(x - rect.left - pin.x, y - rect.top - pin.y);
         if (d < distance) { distance = d; nearest = i; }
       });
-      if (nearest >= 0) onPart?.(currentIdx, nearest);
+      return nearest;
+    }
+
+    function pulse() {
+      if (!motionEnabled || !window.gsap || disposed) return;
+      windTween?.kill();
+      const next = Math.floor(state.winding / TAU + .72) + 1;
+      windTween = gsap.timeline({ onUpdate: () => requestRender(true) })
+        .to(state, { impulse: 1, duration: .39, ease: 'power2.out' }, 0)
+        .to(state, { impulse: 0, duration: .94, ease: 'power3.inOut' }, .39)
+        .to(state, { winding: TAU * next, duration: 1.36, ease: 'power3.inOut' }, 0);
     }
 
     function renderOnce() {
@@ -656,11 +658,13 @@
       const rxTotal = state.rx + state.scrollPitch + state.hoverX;
 
       turret.rotation.set(rxTotal, ryTotal, state.rz);
-      turret.position.y = 0.06 + state.lift * 0.1 + Math.sin(t * 1.4) * 0.032;
+      turret.position.y = .008 + state.lift * .032 + Math.sin(t * 1.4) * .025;
+      lamp.value.set(.17*Math.cos(t*.52), .13*Math.sin(t*.74), 0);
+      chassis.update(t, state);
 
       const dragDelta = state.pos - currentIdx;
       models.forEach((m) => {
-        if (m && m.group.visible) m.update(t, state.scrollSpin, dragDelta, state.lift, state.focusTier);
+        if (m && m.group.visible) m.update(t, state, dragDelta, m.deploy);
       });
 
       if (keyLight) {
@@ -675,9 +679,12 @@
       }
       renderer.render(scene, camera);
       projectParts();
+      const selected = pins[state.focusTier];
       onTelemetry?.({
         idx: currentIdx,
         angleDeg: Math.round(((ryTotal * 180) / Math.PI) % 360),
+        impulse: state.impulse,
+        pin: selected && !selected.el.hidden ? selected : null,
       });
     }
 
@@ -693,7 +700,10 @@
       if (w === lastW && h === lastH) return;
       lastW = w;
       lastH = h;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
+      // Supersample the fine dial marks on standard DPI screens, with a
+      // hard pixel budget for large displays and software rasterizers.
+      const ratio = Math.max(1.35, Math.min(window.devicePixelRatio || 1, 1.8));
+      renderer.setPixelRatio(software ? 1 : Math.min(ratio, Math.sqrt(820000/(w*h))));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       // Reserve space for the outer ring and its shadow, including tall stages.
@@ -756,45 +766,41 @@
       requestRender(true);
     }
 
+    // Keep the engraved bezel continuously visible. The outgoing parts fold
+    // inward as the next model assembles, including on rapid tab changes.
     function switchModel(prevIdx, nextIdx, animate) {
-      const outModel = models[prevIdx];
-      const inModel = getModel(nextIdx);
+      const arriving = !models[nextIdx]?.group.visible;
+      const entering = getModel(nextIdx);
       morphTween?.kill();
       morphTween = null;
-
-      if (!animate || !motionEnabled || !window.gsap || prevIdx === nextIdx) {
+      function settle() {
         models.forEach((m, i) => {
           if (!m) return;
           m.group.visible = i === nextIdx;
-          m.group.scale.setScalar(i === nextIdx ? 1 : 0.001);
+          m.deploy = m.group.visible ? 1 : 0;
         });
         state.turretSpin = 0;
         requestRender(true);
+      }
+      if (!animate || !motionEnabled || !window.gsap || prevIdx === nextIdx) {
+        settle();
         return;
       }
-
-      // 3D turret azimuth hand-off (edge-on midpoint swap)
-      const dir = nextIdx > prevIdx ? 1 : -1;
+      if (arriving) entering.deploy = 0;
+      entering.group.visible = true;
       const tl = gsap.timeline({
         onUpdate: () => requestRender(true),
-        onComplete: () => {
-          if (outModel && prevIdx !== nextIdx) outModel.group.visible = false;
-          state.turretSpin = 0;
-          morphTween = null;
-          requestRender(true);
-        },
+        onComplete: () => { settle(); morphTween = null; },
       });
-      if (outModel && prevIdx !== nextIdx) {
-        tl.to(outModel.group.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.22, ease: 'power2.in' }, 0);
-      }
-      tl.call(() => {
-        models.forEach((m, i) => {
-          if (m) m.group.visible = i === nextIdx;
-        });
-        inModel.group.scale.setScalar(0.18);
-      }, null, 0.22);
-      tl.to(inModel.group.scale, { x: 1, y: 1, z: 1, duration: 0.42, ease: 'back.out(1.35)' }, 0.22);
-      tl.fromTo(state, { turretSpin: -dir * Math.PI * 0.48 }, { turretSpin: 0, duration: 0.62, ease: 'power3.out' }, 0.04);
+      models.forEach(m => {
+        if (m && m !== entering && m.group.visible) {
+          tl.to(m, { deploy: 0, duration:.42, ease:'power3.inOut',
+            onComplete: () => { m.group.visible = false; } }, 0);
+        }
+      });
+      tl.to(entering, { deploy:1, duration:.59, ease:'power3.out' }, .245);
+      tl.to(state, { turretSpin: Math.sign(nextIdx-prevIdx)*.81, duration:.34, ease:'power2.inOut' }, 0)
+        .to(state, { turretSpin:0, duration:.52, ease:'power3.out' }, .34);
       morphTween = tl;
     }
 
@@ -842,6 +848,7 @@
       lastX: 0,
       lastT: 0,
       vx: 0,
+      part: -1,
     };
 
     stage.addEventListener('pointerdown', (e) => {
@@ -854,14 +861,13 @@
       dragState.startX = dragState.lastX = e.clientX;
       dragState.startY = e.clientY;
       dragState.startPos = state.pos;
+      dragState.part = nearestPart(e.clientX, e.clientY);
       dragState.lastT = performance.now();
       dragState.vx = 0;
       if (dragState.locked) {
         stage.setPointerCapture(e.pointerId);
         stage.classList.add('is-dragging');
         state.lift = motionEnabled ? 0.65 : 0;
-        state.hoverX = 0;
-        state.hoverY = 0;
         requestRender(true);
       }
     });
@@ -924,7 +930,8 @@
       stage.classList.remove('is-dragging');
       if (e.type === 'pointerup' && Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY) < 7) {
         setPosition(currentIdx, { animate: motionEnabled });
-        pickPart(e.clientX, e.clientY);
+        if (dragState.part >= 0) onPart?.(currentIdx, dragState.part);
+        else pulse();
         return;
       }
       if (!wasLocked) return;
@@ -985,6 +992,7 @@
     document.addEventListener('visibilitychange', onVisChange);
 
     return {
+      pulse,
       select(idx, animate = true) {
         setPosition(idx, { animate: animate && motionEnabled, notify: false });
       },
@@ -1016,11 +1024,10 @@
           state.scrollSpin = 0;
           state.scrollPitch = 0;
           state.turretSpin = 0;
-          models.forEach((m, i) => {
-            if (!m) return;
-            m.group.visible = i === currentIdx;
-            m.group.scale.setScalar(i === currentIdx ? 1 : 0.001);
-          });
+          windTween?.kill();
+          state.winding = 0;
+          state.impulse = 0;
+          if (initialized) switchModel(currentIdx, currentIdx, false);
           applyPoseFromProgress(currentIdx);
         }
         if (initialized) requestRender(true);
@@ -1031,6 +1038,7 @@
         if (raf) cancelAnimationFrame(raf);
         settleTween?.kill();
         morphTween?.kill();
+        windTween?.kill();
         visObserver.disconnect();
         resizeObserver.disconnect();
         document.removeEventListener('visibilitychange', onVisChange);

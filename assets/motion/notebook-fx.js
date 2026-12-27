@@ -484,6 +484,7 @@
       row.setAttribute('aria-pressed', String(row === pinned));
     }
     const caption = $('.stamp-caption');
+    window.PortfolioInstrument.setPart(selected);
     caption.textContent = selected ? $('.domain-name', selected).textContent.trim() : '';
     window.PortfolioStamp?.setFocusTier(selected?.dataset.tier ?? selected?.dataset.cluster ?? null);
   }
@@ -754,7 +755,7 @@
     };
   }
 
-  // --- Section 03 Practice: Awwwards Editorial Cubic-Bézier LeetCode Concepts Graph ---
+  // --- Practice: a responsive, traversable concept graph ---
   function cubicPoint(ax, ay, c1x, c1y, c2x, c2y, bx, by, t) {
     const u = 1 - t;
     const uu = u * u;
@@ -777,245 +778,216 @@
     const ctx = canvas.getContext('2d');
     if (!ctx) return { sync: () => {}, dispose: () => {} };
 
-    const NODES = [
-      { id: 0, label: 'Trees', sub: 'O(log n)', nx: 0.08, ny: 0.34, cluster: 0 },
-      { id: 1, label: 'Monotonic Stacks', sub: 'O(n)', nx: 0.22, ny: 0.69, cluster: 3 },
-      { id: 2, label: 'Graph BFS / DFS', sub: 'O(V+E)', nx: 0.38, ny: 0.31, cluster: 1 },
-      { id: 3, label: 'Balanced BST', sub: 'O(log n)', nx: 0.53, ny: 0.70, cluster: 0 },
-      { id: 4, label: 'Sliding Window', sub: 'O(n)', nx: 0.68, ny: 0.32, cluster: 3 },
-      { id: 5, label: 'DP States', sub: 'Optimal', nx: 0.82, ny: 0.68, cluster: 2 },
-      { id: 6, label: 'Prefix Tries', sub: 'O(L)', nx: 0.93, ny: 0.35, cluster: 0 },
+    // The same seven anchors form a horizontal wave or a vertical braid.
+    // Text stays on fixed baselines while the strands and their hubs move.
+    const nodes = [
+      { label: 'Trees', cluster: 0 },
+      { label: 'Monotonic Stacks', cluster: 3 },
+      { label: 'Graph BFS / DFS', cluster: 1 },
+      { label: 'Balanced BST', cluster: 0 },
+      { label: 'Sliding Window', cluster: 3 },
+      { label: 'DP States', cluster: 2 },
+      { label: 'Prefix Tries', cluster: 0 },
     ];
-    const EDGES = [
+    const edges = [
       [0, 1], [0, 2], [1, 2], [1, 3], [2, 3], [2, 4], [3, 4], [4, 5], [3, 5], [2, 6], [4, 6],
+      [0, 3], [3, 6],
     ];
-    const CLUSTERS = {
-      0: [0, 3, 6],
-      1: [2, 0, 1, 3, 4],
-      2: [5, 3, 4],
-      3: [1, 4, 2],
-    };
-
-    let w = 0;
-    let h = 0;
-    let dpr = 1;
-    let raf = 0;
-    let inView = false;
-    let ptr = { x: -999, y: -999, inside: false };
-    let focusCluster = null;
-    let pinnedCluster = null;
-    let activeNode = 2;
+    const clusters = [[0, 3, 6], [2, 0, 1, 3, 4], [5, 3, 4], [1, 4, 2]];
+    const ivory = '#fffdf1', ice = '#97f4ff', gold = '#ffda35';
+    const tau = Math.PI * 2;
+    let w = 0, h = 0, tall = false;
+    let raf = 0, inView = false;
+    let focusCluster = null, pinnedCluster = null;
+    let hovered = -1, active = 2, pinnedNode = -1;
     let pulseStart = performance.now();
-    let prevNode = -1;
 
     function syncStatementKeywords(cluster) {
-      kWords.forEach((kw) => {
-        if (cluster !== null && Number(kw.dataset.cluster) === cluster) {
-          kw.dataset.lit = 'true';
-        } else {
-          delete kw.dataset.lit;
-        }
+      kWords.forEach(kw => {
+        if (Number(kw.dataset.cluster) === cluster) kw.dataset.lit = 'true';
+        else delete kw.dataset.lit;
       });
     }
 
     function resize() {
-      const r = wrap.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      w = Math.round(r.width);
-      h = Math.round(r.height);
+      // The tab turns in perspective. Size from the resting layout, never its
+      // temporary projected bounding box.
+      w = wrap.clientWidth;
+      h = wrap.clientHeight;
+      if (!w || !h) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
+      ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+      ctx.lineCap = 'round';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+      tall = w < 430 || h > 200;
+      const size = tall ? clamp(12, 14, w / 24) : clamp(12.5, 15, w / 41);
+      ctx.font = '650 ' + size + 'px "Onest", sans-serif';
+      for (const n of nodes) n.width = ctx.measureText(n.label).width;
+      const inset = Math.max(42, nodes[6].width / 2 + 6);
+      nodes.forEach((n, i) => {
+        const progress = i / (nodes.length - 1);
+        const side = i % 2 ? 1 : -1;
+        if (tall) {
+          const span = Math.min(w * .16, w / 2 - n.width - 24);
+          n.x = w / 2 + side * span;
+          n.y = n.ty = 18 + (h - 36) * progress;
+          n.tx = n.x + side * (20 + n.width / 2);
+        } else {
+          n.x = n.tx = inset + (w - 2 * inset) * progress;
+          n.y = h / 2 + side * Math.min(h * .21, h / 2 - 35);
+          n.ty = side < 0 ? 11 : h - 11;
+        }
+      });
+    }
+
+    // Fan fine filaments out of the same pair of sockets. Their curvature
+    // changes in sequence so a wave can run the entire length of the graph.
+    function trace(a, b, bend, wave, lit, head) {
+      const dx = (b.px - a.px) * .4, dy = (b.py - a.py) * .4;
+      const x1 = tall ? a.px + bend : a.px + dx;
+      const y1 = tall ? a.py + dy : a.py + bend;
+      const x2 = tall ? b.px + bend : b.px - dx;
+      const y2 = tall ? b.py - dy : b.py + bend;
+      const strands = lit ? 4 : 1;
+      ctx.beginPath();
+      for (let j = -strands; j <= strands; j++) {
+        if (!j) continue;
+        const offset = j * wave;
+        const ox = tall ? offset : 0, oy = tall ? 0 : offset;
+        ctx.moveTo(a.px, a.py);
+        ctx.bezierCurveTo(x1 + ox, y1 + oy, x2 - ox, y2 - oy, b.px, b.py);
+      }
+      ctx.strokeStyle = lit ? '#8af2ff50' : '#8af2ff20';
+      ctx.lineWidth = .8;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(a.px, a.py);
+      ctx.bezierCurveTo(x1, y1, x2, y2, b.px, b.py);
+      ctx.strokeStyle = lit ? ice : '#c3ebff70';
+      ctx.lineWidth = lit ? 1.5 : 1;
+      ctx.stroke();
+      if (!lit || !motionOn) return;
+
+      const point = t => cubicPoint(a.px, a.py, x1, y1, x2, y2, b.px, b.py, t);
+      const [x, y] = point(head);
+      ctx.beginPath();
+      ctx.moveTo(...point(Math.max(0, head - .09)));
+      ctx.lineTo(x, y);
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, y, 2, 0, tau);
+      ctx.fillStyle = ivory;
+      ctx.fill();
+    }
+
+    function sphere(light, middle, shadow) {
+      const fill = ctx.createRadialGradient(-.35, -.45, 0, 0, 0, 1);
+      fill.addColorStop(0, light);
+      fill.addColorStop(.55, middle);
+      fill.addColorStop(1, shadow);
+      return fill;
+    }
+    const pearl = sphere(ivory, '#aaf6ff', '#36a6fa');
+    const brass = sphere(ivory, gold, '#ffa120');
+
+    function hub(n, phase, primary) {
+      const radius = primary ? 8 : n.lit ? 5.5 : 4;
+      ctx.save();
+      ctx.translate(n.px, n.py);
+      ctx.beginPath();
+      ctx.arc(0, 0, radius + 3, 0, tau);
+      ctx.fillStyle = '#0e278d';
+      ctx.fill();
+      ctx.strokeStyle = primary ? gold : n.lit ? ice : '#a0deffad';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      if (primary) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, phase, phase + 1.6);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(14 * Math.cos(phase), 14 * Math.sin(phase), 1.8, 0, tau);
+        ctx.fillStyle = ivory;
+        ctx.fill();
+      }
+      ctx.scale(radius, radius);
+      ctx.beginPath();
+      ctx.arc(0, 0, 1, 0, tau);
+      ctx.fillStyle = primary ? brass : pearl;
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = primary ? gold : n.lit ? ivory : '#c1dcff';
+      ctx.fillText(n.label, n.tx, n.ty);
     }
 
     function draw(ts = performance.now()) {
       raf = 0;
-      if (!w || !h) resize();
-      if (!w || !h) return;
-
-      const t = motionOn ? ts * 0.001 : 0;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!w || !h || currentSheetIdx !== 2 || document.hidden) return;
+      const t = motionOn ? ts * .001 : 0;
+      const group = clusters[focusCluster];
+      if (!group && hovered < 0 && motionOn && ts - pulseStart > 2400) {
+        active = (active + 1) % nodes.length;
+        pulseStart = ts;
+        syncStatementKeywords(nodes[active].cluster);
+      }
+      const primary = group ? (focusCluster === pinnedCluster ? pinnedNode : group[0]) : active;
       ctx.clearRect(0, 0, w, h);
-
-      const coords = NODES.map((n, idx) => {
-        let px = n.nx * w;
-        let py = n.ny * h + (motionOn ? Math.sin(t * 1.15 + idx * 1.1) * 2.4 : 0);
-        if (ptr.inside) {
-          const dx = ptr.x - px;
-          const dy = ptr.y - py;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 130 && dist > 1) {
-            const pull = ((130 - dist) / 130) * 5.5;
-            px += (dx / dist) * pull;
-            py += (dy / dist) * pull;
-          }
-        }
-        return { ...n, px, py };
+      nodes.forEach((n, i) => {
+        const shift = motionOn ? Math.sin(t * 1.5 - i * .95) * 2.6 : 0;
+        n.px = n.x + (tall ? shift : 0);
+        n.py = n.y + (tall ? 0 : shift);
+        n.lit = group ? group.includes(i) : i === primary;
       });
 
-      if (ptr.inside) {
-        let best = 0;
-        let bestD = Infinity;
-        coords.forEach((c, idx) => {
-          const d = Math.hypot(ptr.x - c.px, ptr.y - c.py);
-          if (d < bestD) { bestD = d; best = idx; }
-        });
-        if (bestD < 150 && best !== activeNode) {
-          activeNode = best;
-          pulseStart = ts;
-        }
-        if (focusCluster === null) {
-          const activeCluster = NODES[activeNode]?.cluster ?? null;
-          if (activeCluster !== prevNode) {
-            prevNode = activeCluster;
-            syncStatementKeywords(bestD < 150 ? activeCluster : null);
-          }
-        }
-      } else if (motionOn && currentSheetIdx === 2) {
-        const autoIdx = Math.floor(t * 0.45) % NODES.length;
-        if (focusCluster === null && autoIdx !== activeNode) {
-          activeNode = autoIdx;
-          pulseStart = ts;
-          syncStatementKeywords(NODES[activeNode].cluster);
-        }
-      }
-
-      const litSet = new Set(focusCluster !== null && CLUSTERS[focusCluster] ? CLUSTERS[focusCluster] : [activeNode]);
-
-      // 1. Graceful Cubic Bézier Splines connecting concept nodes + traveling traversal sparks
-      EDGES.forEach(([ai, bi], eIdx) => {
-        const a = coords[ai];
-        const b = coords[bi];
-        const touchesLit = focusCluster !== null
-          ? (litSet.has(ai) && litSet.has(bi))
-          : (ai === activeNode || bi === activeNode);
-        if (touchesLit) {
-          litSet.add(ai);
-          litSet.add(bi);
-        }
-
-        const midX = (a.px + b.px) * 0.5;
-        const arcOffset = ((ai + bi) % 2 === 0 ? -1 : 1) * 14;
-        const c1x = a.px + (midX - a.px) * 0.72;
-        const c1y = a.py + arcOffset;
-        const c2x = b.px - (b.px - midX) * 0.72;
-        const c2y = b.py - arcOffset;
-
-        ctx.beginPath();
-        ctx.moveTo(a.px, a.py);
-        ctx.bezierCurveTo(c1x, c1y, c2x, c2y, b.px, b.py);
-        ctx.strokeStyle = touchesLit ? 'rgba(36, 79, 228, 0.85)' : 'rgba(23, 25, 30, 0.14)';
-        ctx.lineWidth = touchesLit ? 1.85 : 1.05;
-        ctx.stroke();
-
-        // Luminous data packet tracing exact curved path + short gradient tail
-        if (touchesLit && motionOn) {
-          const head = (t * 0.72 + eIdx * 0.19) % 1;
-          const tail = Math.max(0, head - 0.14);
-          const [sx, sy] = cubicPoint(a.px, a.py, c1x, c1y, c2x, c2y, b.px, b.py, head);
-          const [tx, ty] = cubicPoint(a.px, a.py, c1x, c1y, c2x, c2y, b.px, b.py, tail);
-          ctx.beginPath();
-          ctx.moveTo(tx, ty);
-          ctx.lineTo(sx, sy);
-          ctx.strokeStyle = '#facc15';
-          ctx.lineWidth = 2.6;
-          ctx.lineCap = 'round';
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.arc(sx, sy, 2.7, 0, Math.PI * 2);
-          ctx.fillStyle = '#244fe4';
-          ctx.fill();
-        }
+      edges.forEach(([a, b], i) => {
+        const lit = group ? group.includes(a) && group.includes(b) : a === primary || b === primary;
+        if (lit) nodes[a].lit = nodes[b].lit = true;
+        const bend = b - a === 4 ? 36 : b - a === 2 ? (a % 2 ? 8 : -8) : 0;
+        const wave = 7 + 3 * Math.sin(t * 2.5 - i * .8);
+        if (b === primary) [a, b] = [b, a];
+        trace(nodes[a], nodes[b], bend, wave, lit, (t * .62 + i * .19) % 1);
       });
-
-      // Expanding orbital sonar wave around active concept
-      const fc = coords[activeNode];
-      if (fc && motionOn) {
-        const age = ((ts - pulseStart) % 1700) / 1700;
-        ctx.beginPath();
-        ctx.arc(fc.px, fc.py, 11 + age * 24, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(36, 79, 228, ${(1 - age) * 0.44})`;
-        ctx.lineWidth = 1.3;
-        ctx.stroke();
-      }
-
-      // 2. Twin concentric architectural nodes + crisp top/bottom knockout typography
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = 'center';
-
-      coords.forEach((c, idx) => {
-        const isPrimary = idx === activeNode && focusCluster === null;
-        const isLit = litSet.has(idx);
-        const r = isPrimary ? 8.5 : isLit ? 6.5 : 5;
-
-        if (isPrimary || isLit) {
-          ctx.beginPath();
-          ctx.arc(c.px, c.py, r + 4.5, 0, Math.PI * 2);
-          ctx.strokeStyle = isPrimary ? 'rgba(23, 25, 30, 0.35)' : 'rgba(36, 79, 228, 0.28)';
-          ctx.lineWidth = 1.1;
-          ctx.stroke();
-        }
-
-        ctx.beginPath();
-        ctx.arc(c.px, c.py, r, 0, Math.PI * 2);
-        ctx.fillStyle = isPrimary ? '#facc15' : isLit ? '#244fe4' : '#f4f5f8';
-        ctx.fill();
-        ctx.strokeStyle = isPrimary ? '#17191e' : isLit ? '#244fe4' : '#525868';
-        ctx.lineWidth = 1.75;
-        ctx.stroke();
-
-        const isTop = c.ny < 0.5;
-        const tx = clamp(54, w - 54, c.px);
-        const ty = isTop ? Math.max(13, c.py - r - 13) : Math.min(h - 13, c.py + r + 14);
-        ctx.font = isPrimary || isLit ? '700 12.5px "Onest", sans-serif' : '600 12px "Onest", sans-serif';
-        ctx.lineJoin = 'round';
-        ctx.strokeStyle = '#f4f5f8';
-        ctx.lineWidth = 4.5;
-        ctx.strokeText(c.label, tx, ty);
-        ctx.fillStyle = isPrimary || isLit ? '#17191e' : '#4a5164';
-        ctx.fillText(c.label, tx, ty);
-      });
-
-      if (motionOn && inView && currentSheetIdx === 2 && !document.hidden) {
-        raf = requestAnimationFrame(draw);
-      }
+      nodes.forEach((n, i) => hub(n, t * 2.5, i === primary));
+      if (motionOn && inView) raf = requestAnimationFrame(draw);
     }
 
     function syncRun() {
-      const shouldRun = motionOn && inView && currentSheetIdx === 2 && !document.hidden;
-      if (shouldRun) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      if (currentSheetIdx === 2 && !document.hidden) {
         resize();
-        if (!raf) raf = requestAnimationFrame(draw);
-      } else {
-        if (raf) {
-          cancelAnimationFrame(raf);
-          raf = 0;
-        }
-        if (currentSheetIdx === 2) {
-          resize();
-          draw(performance.now());
-        } else {
-          focusCluster = null;
-          pinnedCluster = null;
-          prevNode = -1;
-          syncStatementKeywords(null);
-          domainWrap?.classList.remove('has-active');
-          rows.forEach(r => {
-            r.classList.remove('is-active');
-            r.setAttribute('aria-pressed', 'false');
-          });
-        }
+        draw();
+      } else if (currentSheetIdx !== 2) {
+        focusCluster = pinnedCluster = null;
+        hovered = pinnedNode = -1;
+        syncStatementKeywords(null);
+        domainWrap?.classList.remove('has-active');
+        rows.forEach(r => {
+          r.classList.remove('is-active');
+          r.setAttribute('aria-pressed', 'false');
+        });
       }
     }
 
-    function applyCluster(cl) {
-      focusCluster = cl;
+    function applyCluster(cl, hover = -1) {
+      hovered = hover;
+      focusCluster = hovered < 0 ? cl : null;
       syncStatementKeywords(cl);
       domainWrap?.classList.toggle('has-active', cl !== null);
       const match = value => rows.find(row => Number(row.dataset.cluster) === value);
       identifyPart(rows, match(cl), match(pinnedCluster));
       if (!raf && currentSheetIdx === 2) draw(performance.now());
+    }
+
+    function toggleCluster(cl, node = clusters[cl][0]) {
+      pinnedNode = pinnedNode === node ? -1 : node;
+      pinnedCluster = pinnedNode < 0 ? null : cl;
+      applyCluster(pinnedCluster);
     }
 
     const rowUnsubs = [];
@@ -1027,10 +999,7 @@
       const onLeave = e => {
         if (e.type !== 'pointerleave' || fineMouse.matches) applyCluster(pinnedCluster);
       };
-      const onClick = () => {
-        pinnedCluster = pinnedCluster === cl ? null : cl;
-        applyCluster(pinnedCluster);
-      };
+      const onClick = () => toggleCluster(cl, pinnedCluster === cl ? pinnedNode : clusters[cl][0]);
       row.addEventListener('pointerenter', onEnter);
       row.addEventListener('pointerleave', onLeave);
       row.addEventListener('click', onClick);
@@ -1046,25 +1015,41 @@
     });
 
     const fineMouse = matchMedia('(hover: hover) and (pointer: fine)');
-    const onMove = (e) => {
-      if (e.pointerType !== 'mouse' || !fineMouse.matches) return;
+    function pickNode(e) {
+      if (!w || !h) return -1;
       const r = wrap.getBoundingClientRect();
-      ptr.x = e.clientX - r.left;
-      ptr.y = e.clientY - r.top;
-      ptr.inside = true;
-      if (!raf && currentSheetIdx === 2) raf = requestAnimationFrame(draw);
-    };
+      const x = (e.clientX - r.left) * w / r.width;
+      const y = (e.clientY - r.top) * h / r.height;
+      let best = -1, distance = tall ? 25 : 54;
+      nodes.forEach((n, i) => {
+        const label = Math.hypot(Math.max(0, Math.abs(n.tx - x) - n.width / 2), n.ty - y);
+        const d = Math.min(label, Math.hypot(n.x - x, n.y - y));
+        if (d < distance) { best = i; distance = d; }
+      });
+      return best;
+    }
     const onLeave = () => {
-      ptr.inside = false;
-      prevNode = -1;
-      if (focusCluster === null) syncStatementKeywords(null);
+      if (hovered !== -1) applyCluster(pinnedCluster);
+    };
+    const onMove = e => {
+      if (e.pointerType !== 'mouse' || !fineMouse.matches) return;
+      const next = pickNode(e);
+      if (next === hovered) return;
+      if (next < 0) return onLeave();
+      active = next;
+      pulseStart = performance.now();
+      applyCluster(nodes[active].cluster, next);
+    };
+    const onTap = e => {
+      const i = pickNode(e);
+      if (i >= 0) toggleCluster(nodes[i].cluster, i);
     };
 
     const io = new IntersectionObserver(([entry]) => {
       inView = Boolean(entry?.isIntersecting);
       syncRun();
     }, { rootMargin: '80px' });
-    io.observe(band);
+    io.observe(wrap);
 
     const ro = new ResizeObserver(() => {
       resize();
@@ -1076,6 +1061,7 @@
     document.addEventListener('visibilitychange', onVis);
     wrap.addEventListener('pointermove', onMove, { passive: true });
     wrap.addEventListener('pointerleave', onLeave);
+    wrap.addEventListener('click', onTap);
 
     return {
       sync: syncRun,
@@ -1087,6 +1073,7 @@
         document.removeEventListener('visibilitychange', onVis);
         wrap.removeEventListener('pointermove', onMove);
         wrap.removeEventListener('pointerleave', onLeave);
+        wrap.removeEventListener('click', onTap);
         rowUnsubs.forEach((fn) => fn());
         syncStatementKeywords(null);
       },
@@ -1221,9 +1208,6 @@
       const band = $('.notebook-band');
       if (!band) return;
       band._ensureMounted?.();
-
-      const spread = $('.notebook-spread', band);
-      if (spread) spread.dataset.activeSheet = String(currentSheetIdx);
 
       const sealNum = $('.seal-center-num', band);
       if (sealNum) sealNum.textContent = `0${currentSheetIdx + 1}`;
