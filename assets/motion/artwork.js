@@ -21,11 +21,22 @@
     document.body.append(layer);
 
     const motion = { progress: entering ? 1 : 0 };
-    const { width, height } = layer.getBoundingClientRect();
+    let rect, width, height;
+    function measure() {
+      rect = element.getBoundingClientRect();
+      width = layer.clientWidth;
+      height = layer.clientHeight;
+    }
+    // Measure once, then update only when the page actually moves. Repeated
+    // geometry reads here would flush layout between the two scale writes.
+    measure();
+    const controller = new AbortController();
+    const options = { passive: true, signal: controller.signal };
+    window.addEventListener('resize', measure, options);
+    window.addEventListener('scroll', measure, options);
     // Scale a clipping frame and its contents independently so the artwork
     // stays in proportion throughout the change from landscape to portrait.
     function paint() {
-      const rect = element.getBoundingClientRect();
       const t = motion.progress;
       const w = rect.width * (1 - t) + width * t;
       const h = rect.height * (1 - t) + height * t;
@@ -40,18 +51,19 @@
     paint();
     const tl = gsap.timeline({
       onComplete() {
+        controller.abort();
         if (entering) layer.remove();
         done();
       },
     });
     tl.to(motion, {
       progress: entering ? 0 : 1,
-      duration: entering ? .7 : .55,
+      duration: entering ? .56 : .4,
       ease: entering ? 'power3.out' : 'power2.inOut',
       onUpdate: paint,
     }, 0);
     // The real stage may be a live terrain canvas or a working SVG demo.
-    if (entering) tl.to(layer, { opacity: 0, duration: .22 }, .47);
+    if (entering) tl.to(layer, { opacity: 0, duration: .18 }, .37);
     else tl.from(layer, { opacity: 0, duration: .12 }, 0);
     return tl;
   }

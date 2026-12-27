@@ -12,14 +12,27 @@
   const svgNS = 'http://www.w3.org/2000/svg';
   const clamp = gsap.utils.clamp;
 
+  let sealOrbit;
   let choice, stop, scroller, smoothHandle, active = false, introduced = false, surveyed = false;
-  let tabTween, kickOrbitFn, portalTrigger;
+  let tabTween, kickOrbitFn, portalTrigger, coverLinks, pauseLaptop;
   let shotWidth = window.innerWidth, shotProgress = 0;
   try { choice = localStorage.getItem('portfolio-motion'); } catch { /* Storage is optional. */ }
 
+  // A chosen destination bypasses the pinned camera distance. Wheel, swipe
+  // and scrollbar input still drive the actual camera in either direction.
+  function scrollToSection(el) {
+    if (!el) return;
+    const top = el.id === 'top';
+    if (top && coverLinks && smoothHandle) return coverLinks.home(smoothHandle.scrollTo);
+    if (!top) coverLinks?.open();
+    const y = top ? 0 : Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY - $('.mast').offsetHeight));
+    if (smoothHandle) smoothHandle.scrollTo(y, { duration: .82 });
+    else window.scrollTo({ top: y, behavior: active ? 'smooth' : 'instant' });
+  }
+
   // Unified adaptive smooth wheel/trackpad scroll over native document scrollbar.
   function smoothScroll() {
-    smoothHandle = window.PortfolioTransition?.createSmoothScroll?.({ handleAnchors: true }) || null;
+    smoothHandle = window.PortfolioTransition?.createSmoothScroll?.({ handleAnchors: true, onAnchor: scrollToSection }) || null;
     scroller = smoothHandle?.instance || null;
     return () => {
       smoothHandle?.destroy?.();
@@ -339,24 +352,15 @@
       svg?.append(halo);
 
       const centers = [[207, 229], [324, 170], [445, 177], [562, 114]];
-      const rawEl = $('.kl-raw', entry);
-      const ctxEl = $('.kl-ctx', entry);
-      const decodePairs = [
-        { raw: 'hel<em>k</em>o', ctx: 'hel<strong>l</strong>o' },
-        { raw: 'ty<em>o</em>e', ctx: 'ty<strong>p</strong>e' },
-        { raw: 'b<em>r</em>am', ctx: 'b<strong>e</strong>am' },
-        { raw: 'w<em>l</em>rd', ctx: 'w<strong>o</strong>rd' },
-      ];
       let activeKeyIdx = -1;
       const haloX = gsap.quickTo(halo, 'attr:cx', { duration: .2, ease: 'power2.out' });
       const haloY = gsap.quickTo(halo, 'attr:cy', { duration: .2, ease: 'power2.out' });
       const routeLen = route?.getTotalLength?.() || 0;
 
       const updateDecodePair = (idx) => {
-        if (idx === activeKeyIdx || !rawEl || !ctxEl || !decodePairs[idx]) return;
+        if (idx === activeKeyIdx) return;
         activeKeyIdx = idx;
-        rawEl.innerHTML = decodePairs[idx].raw;
-        ctxEl.innerHTML = decodePairs[idx].ctx;
+        art.dispatchEvent(new CustomEvent('key:preview', { detail: idx }));
       };
 
       art.style.cursor = 'crosshair';
@@ -396,16 +400,25 @@
         gsap.to(layers, { y: 0, duration: .32, ease: 'back.out(1.6)', overwrite: 'auto' });
       }, { signal });
 
+      function press(i) {
+        const key = layers[i];
+        if (!key) return;
+        activeKeyIdx = i;
+        gsap.fromTo(key, { y: 0 }, { y: 15, duration: .09, yoyo: true, repeat: 1, ease: 'power2.inOut', overwrite: 'auto' });
+      }
       layers.forEach((key, i) => {
+        key.dataset.keyIndex = i;
         key.style.cursor = 'pointer';
         key.addEventListener('click', () => {
           updateDecodePair(i);
-          gsap.fromTo(key, { y: 0 }, { y: 15, duration: .09, yoyo: true, repeat: 1, ease: 'power2.inOut', overwrite: 'auto' });
+          press(i);
         }, { signal });
       });
-
-      disposers.push(() => halo.remove());
-      entry.addEventListener('intellitype:pulse', () => tl.restart(), { signal });
+      art.addEventListener('key:press', e => press(e.detail), { signal });
+      disposers.push(() => {
+        halo.remove();
+        layers.forEach(key => { delete key.dataset.keyIndex; });
+      });
     } else {
       tl.to(sheet, { y: -23, x: 3, rotation: -2, svgOrigin: '230 180', duration: .28, ease: 'power3.out' }, 0)
         .to(layers[1], { y: -9, x: 7, rotation: 2, svgOrigin: '500 230', duration: .31 }, .035)
@@ -413,9 +426,6 @@
         .to(layers[1], { y: 0, x: 0, rotation: 0, duration: .38, ease: 'power3.out' }, .42);
 
       // Continuous pointer-driven concurrency allocation + enrollment chart wave
-      const seatsEl = $('.seat-counter', entry);
-      const assignedSlip = $('.admit-slip[data-outcome="assigned"]', entry);
-      const blockedSlip = $('.admit-slip[data-outcome="blocked"]', entry);
       const chartBars = layers[1] ? $$('g[fill="#3b60b5"] path', layers[1]) : [];
 
       const applyAdmissionState = (px) => {
@@ -425,10 +435,6 @@
           const wave = .58 + .48 * Math.max(0, 1 - Math.abs(px * 3 - i));
           gsap.set(bar, { scaleY: clamp(.42, 1.15, wave), transformOrigin: '50% 100%' });
         });
-        const locked = px >= .48;
-        if (seatsEl) seatsEl.textContent = locked ? '0 seats' : '1 seat';
-        if (blockedSlip) blockedSlip.textContent = locked ? 'Req B · Blocked' : 'Req B · Queued';
-        if (assignedSlip) assignedSlip.textContent = locked ? 'Req A · Assigned' : 'Req A · Lock Ready';
       };
 
       art.style.cursor = 'ew-resize';
@@ -443,15 +449,9 @@
         if (e.pointerType !== 'mouse') return;
         gsap.to([sheet, layers[1]], { y: 0, rotation: 0, duration: .38, ease: 'power2.out', overwrite: 'auto' });
         if (chartBars.length) gsap.to(chartBars, { scaleY: 1, duration: .32, ease: 'power2.out', clearProps: 'transform' });
-        if (seatsEl) seatsEl.textContent = '0 seats';
-        if (blockedSlip) blockedSlip.textContent = 'Req B · Blocked';
-        if (assignedSlip) assignedSlip.textContent = 'Req A · Assigned';
       }, { signal });
 
-      art.addEventListener('click', () => {
-        tl.restart();
-        if (seatsEl) seatsEl.textContent = seatsEl.textContent === '0 seats' ? '1 → 0 lock' : '0 seats';
-      }, { signal });
+      art.addEventListener('seats:run', () => tl.restart(), { signal });
     }
     function play() { if (!tl.isActive()) tl.restart(); }
     link.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') play(); }, { signal });
@@ -491,6 +491,117 @@
     });
   }
 
+  function setupLaptop(signal, deepLink) {
+    const portal = $('.cover-portal');
+    const gate = $('.laptop-gate');
+    const hud = $('.laptop-hud');
+    const skipBtn = $('[data-skip-laptop]');
+    const root = document.documentElement;
+    const clearPending = () => root.classList.remove('is-laptop-pending');
+    if (!portal || !gate || !cover || system.matches || !window.createLaptopIntro) {
+      clearPending();
+      return () => {};
+    }
+
+    let laptop = window.__bootLaptopIntro;
+    window.__bootLaptopIntro = null;
+    if (laptop) introduced = true;
+    // Reserve the pin before anchor restoration. Returning to a project should
+    // not create a GPU context, compile shaders or build an offscreen chassis.
+    let restoring = deepLink && !laptop;
+    let disposed = false;
+    let lastProgress = -1;
+    let paused = $('#site-index')?.hidden === false;
+    portal.classList.add('has-laptop');
+
+    function dispose() {
+      if (disposed) return;
+      disposed = true;
+      coverLinks?.cancel();
+      coverLinks = pauseLaptop = null;
+      portalTrigger?.kill();
+      portalTrigger = null;
+      laptop?.dispose();
+      portal.classList.remove('has-laptop', 'is-projecting');
+      gate.style.removeProperty('visibility');
+      hud?.style.removeProperty('opacity');
+      hud?.style.removeProperty('visibility');
+      clearPending();
+    }
+
+    function fallback() {
+      if (disposed) return;
+      const y = scrollY;
+      const travel = clamp(0, portalTrigger.end - portalTrigger.start, y - portalTrigger.start);
+      dispose();
+      window.scrollTo(0, y - travel);
+      ScrollTrigger.refresh();
+    }
+
+    function syncLaptop({ progress: p }) {
+      if (disposed || restoring || p === lastProgress) return;
+      if (innerWidth === shotWidth) shotProgress = p;
+      const done = p >= .988;
+      const wasOpen = lastProgress >= .988;
+      lastProgress = p;
+      if (!done) {
+        coverLinks?.cancel();
+        if (!laptop) {
+          laptop = window.createLaptopIntro(gate, cover);
+          if (!laptop) {
+            requestAnimationFrame(fallback);
+            return;
+          }
+        }
+      }
+      laptop?.setProgress(p);
+      laptop?.setActive(!done && !paused);
+      gate.style.visibility = done ? 'hidden' : 'visible';
+      portal.classList.toggle('is-projecting', !done);
+      if (!wasOpen && done) window.dispatchEvent(new Event('portfolio:opened'));
+      if (hud) {
+        const opacity = clamp(0, 1, 1 - (p - .72) / .16);
+        hud.style.opacity = opacity;
+        hud.style.visibility = opacity <= .01 ? 'hidden' : 'visible';
+      }
+    }
+
+    portalTrigger = ScrollTrigger.create({
+      trigger: portal, start: 'top top',
+      end: () => '+=' + Math.round(gate.clientHeight * 1.35),
+      pin: true, scrub: true, anticipatePin: 1, invalidateOnRefresh: true,
+      onUpdate: syncLaptop,
+      onRefresh(self) {
+        if (shotWidth !== innerWidth) {
+          shotWidth = innerWidth;
+          if (shotProgress > 0 && shotProgress < .988) {
+            self.scroll(Math.round(self.start + shotProgress * (self.end - self.start)));
+            self.update();
+          }
+        }
+        syncLaptop(self);
+      },
+    });
+    if (restoring) {
+      const resume = () => {
+        if (disposed) return;
+        restoring = false;
+        syncLaptop(portalTrigger);
+      };
+      // Let the browser apply a fragment and the case return code restore its
+      // entry before deciding whether the camera is actually visible.
+      requestAnimationFrame(resume);
+    }
+    pauseLaptop = value => {
+      paused = value;
+      laptop?.setActive(!paused && lastProgress < .988);
+    };
+    coverLinks = window.PortfolioContinuity.coverLinks(cover, gate, portalTrigger);
+    skipBtn?.addEventListener('click', coverLinks.open, { signal });
+    gate.querySelector('canvas').addEventListener('webglcontextlost', fallback, { signal, once: true });
+    return dispose;
+  }
+
   function start() {
     const controller = new AbortController(), signal = controller.signal, disposers = [];
     const immediateFull = window.scrollY > 40 || (location.hash && location.hash !== '#top');
@@ -499,95 +610,7 @@
     const runInCtx = (fn) => (ctx ? ctx.add(fn) : fn());
 
     ctx = gsap.context(() => {
-      const portal = $('.cover-portal');
-      const gate = $('.laptop-gate');
-      const hud = $('.laptop-hud', portal || document);
-      const skipBtn = $('[data-skip-laptop]', portal || document);
-      portalTrigger?.kill();
-      portalTrigger = null;
-
-      if (portal && gate && cover && !system.matches) {
-        portal.classList.add('has-laptop');
-        const laptopIntro = window.__bootLaptopIntro || window.createLaptopIntro?.(gate, cover);
-        const hadBoot = Boolean(window.__bootLaptopIntro);
-        window.__bootLaptopIntro = null;
-        if (!laptopIntro) {
-          portal.classList.remove('has-laptop');
-          document.documentElement.classList.remove('is-laptop-pending');
-        } else {
-          let lastProgress = -1;
-          const syncLaptop = ({ progress: p }) => {
-            if (window.innerWidth === shotWidth) shotProgress = p;
-            const done = p >= 0.988;
-            if (lastProgress === p) return;
-            const wasOpen = lastProgress >= .988;
-            lastProgress = p;
-            laptopIntro.setProgress(p);
-            laptopIntro.setActive(!done);
-            gate.style.visibility = done ? 'hidden' : 'visible';
-            portal.classList.toggle('is-projecting', !done);
-            if (!wasOpen && done) window.dispatchEvent(new Event('portfolio:opened'));
-            if (hud) {
-              const opacity = clamp(0, 1, 1 - (p - 0.72) / 0.16);
-              hud.style.opacity = opacity;
-              hud.style.visibility = opacity <= 0.01 ? 'hidden' : 'visible';
-            }
-          };
-          portalTrigger = ScrollTrigger.create({
-            trigger: portal,
-            start: 'top top',
-            end: () => `+=${Math.round(gate.clientHeight * 1.35)}`,
-            pin: true,
-            scrub: true,
-            anticipatePin: 1,
-            invalidateOnRefresh: true,
-            onUpdate: syncLaptop,
-            onRefresh(self) {
-              if (shotWidth !== window.innerWidth) {
-                shotWidth = window.innerWidth;
-                if (shotProgress > 0 && shotProgress < 0.988) {
-                  self.scroll(Math.round(self.start + shotProgress * (self.end - self.start)));
-                  self.update();
-                }
-              }
-              syncLaptop(self);
-            },
-          });
-          if (skipBtn) {
-            const onSkip = () => {
-              const destY = (portalTrigger?.end ?? window.innerHeight) + 2;
-              if (smoothHandle?.scrollTo) smoothHandle.scrollTo(destY, { duration: .72 });
-              else window.scrollTo({ top: destY, behavior: 'smooth' });
-            };
-            skipBtn.addEventListener('click', onSkip, { signal });
-          }
-          let disposed = false;
-          const disposeLaptop = () => {
-            if (disposed) return;
-            disposed = true;
-            portalTrigger?.kill();
-            portalTrigger = null;
-            laptopIntro.dispose();
-            portal.classList.remove('has-laptop', 'is-projecting');
-            gate.style.removeProperty('visibility');
-            if (hud) {
-              hud.style.removeProperty('opacity');
-              hud.style.removeProperty('visibility');
-            }
-          };
-          gate.querySelector('canvas').addEventListener('webglcontextlost', () => {
-            const y = window.scrollY;
-            const travel = clamp(0, portalTrigger.end - portalTrigger.start, y - portalTrigger.start);
-            disposeLaptop();
-            window.scrollTo(0, y - travel);
-            ScrollTrigger.refresh();
-          }, { signal, once: true });
-          disposers.push(disposeLaptop);
-        }
-        if (hadBoot) introduced = true;
-      } else {
-        document.documentElement.classList.remove('is-laptop-pending');
-      }
+      disposers.push(setupLaptop(signal, immediateFull));
 
       const orbit = { arrival: 0, travel: 0, hand: 0, note: .94 };
 
@@ -645,7 +668,7 @@
               const moves = bindings.map(([el, x, y]) => [gsap.quickTo(el, 'x', { duration: .45, ease: 'power3.out' }), gsap.quickTo(el, 'y', { duration: .45, ease: 'power3.out' }), x, y]);
               function set(x, y) { moves.forEach(([mx, my, sx, sy]) => { mx(x * sx); my(y * sy); }); }
               hit.addEventListener('pointermove', (e) => {
-                if (e.pointerType !== 'mouse') return;
+                if (e.pointerType !== 'mouse' || hit.closest('.is-projecting')) return;
                 const r = hit.getBoundingClientRect();
                 set(clamp(-1, 1, 2 * (e.clientX - r.left) / r.width - 1), clamp(-1, 1, 2 * (e.clientY - r.top) / r.height - 1));
               }, { signal });
@@ -799,6 +822,7 @@
     // Changing motion adds or removes the pin distance above every section.
     // Save the reading position relative to the actual cover, not the pin.
     const switching = document.documentElement.dataset.motion && active !== enabled;
+    const readingBelow = portalTrigger && scrollY >= portalTrigger.end;
     const readingY = scrollY - (portalTrigger?.end || 0);
     stop?.();
     stop = null;
@@ -811,7 +835,10 @@
       $('span', toggle).textContent = enabled ? 'Motion: On' : 'Motion: Off';
     }
     $('.contact-seal').disabled = !enabled;
-    if (!enabled) window.PortfolioFun?.clearPile?.();
+    if (!enabled) {
+      sealOrbit?.cancel();
+      window.PortfolioFun?.clearPile?.();
+    }
     window.PortfolioNavFX?.syncMotion?.(enabled);
     terrain?.enable(enabled);
     window.PortfolioStamp?.enableMotion?.(enabled);
@@ -821,7 +848,7 @@
     if (enabled) {
       stop = start();
     }
-    if (switching && (!enabled || readingY > 0)) {
+    if ((switching && (!enabled || readingY > 0)) || (readingBelow && enabled)) {
       const y = Math.max(0, readingY) + (portalTrigger?.end || 0);
       window.PortfolioMotion.scrollToY(y);
     }
@@ -883,7 +910,11 @@
     ping(target) { firePing(target); },
     pulseSeal(btn) {
       if (!active || !btn) return;
-      firePing(btn);
+      sealOrbit?.cancel();
+      sealOrbit = $('.contact-bead', btn)?.animate(
+        [{ offsetDistance: '50%' }, { offsetDistance: '150%' }],
+        { duration: 1150, easing: 'cubic-bezier(.22,.68,.35,1)' }
+      );
       const trace = $('.contact-trace', btn);
       if (trace) {
         gsap.fromTo(trace, { scale: .92, rotation: -12 }, { scale: 1, rotation: -7, duration: .62, ease: 'elastic.out(1, 0.45)' });
@@ -896,6 +927,7 @@
 
     openIndex(panel, _trigger, _backdrop, _isMobile, onReady) {
       scroller?.stop();
+      pauseLaptop?.(true);
       if (window.PortfolioNavFX?.open) {
         window.PortfolioNavFX.open(panel.dataset.preview || 'portrait', onReady);
       } else {
@@ -909,16 +941,14 @@
         done?.();
       }
     },
-    indexClosed() { scroller?.start(); },
+    indexClosed() {
+      scroller?.start();
+      if ($('#site-index').hidden) pauseLaptop?.(false);
+    },
     lockScroll() { scroller?.stop(); },
     unlockScroll() { scroller?.start(); },
     kickOrbit() { kickOrbitFn?.(); },
-    scrollToElement(el) {
-      if (!el) return;
-      const y = el.id === 'top' ? 0 : Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY - $('.mast').offsetHeight));
-      if (active && smoothHandle?.scrollTo) smoothHandle.scrollTo(y, { duration: .72 });
-      else window.scrollTo({ top: y, behavior: active ? 'smooth' : 'auto' });
-    },
+    scrollToElement: scrollToSection,
     scrollToY(y) {
       if (smoothHandle) smoothHandle.scrollTo(y, { immediate: true });
       else window.scrollTo(0, y);

@@ -81,7 +81,11 @@
             <canvas class="relief" aria-hidden="true" hidden></canvas>
           </div>
           <figcaption class="cs-stage-caption">
-            <span>Rainfall + terrain → <strong data-rain-risk>Elevated (0.58)</strong></span>
+            <span aria-live="polite">Rainfall + terrain → <strong data-rain-risk>Elevated (0.58)</strong></span>
+            <label class="cs-stage-control" hidden>
+              <span>Terrain slice</span>
+              <input class="terrain-slice" type="range" min="1" max="44" value="31">
+            </label>
             <label class="cs-stage-control">
               <span>Rain <strong data-rain-val>145 mm/hr</strong></span>
               <input class="cs-rain-range" type="range" min="40" max="260" step="5" value="145" aria-label="Simulate monsoon rainfall intensity in millimeters per hour">

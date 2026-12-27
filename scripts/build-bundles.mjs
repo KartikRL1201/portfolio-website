@@ -374,6 +374,7 @@ const coreJsSize = buildJsBundle([
   { rel: 'assets/vendor/lenis.min.js', alreadyMin: true },
   { rel: 'assets/motion/artwork.js', alreadyMin: false },
   { rel: 'assets/motion/transition.js', alreadyMin: false },
+  { rel: 'assets/motion/project-controls.js', alreadyMin: false },
   { rel: 'assets/motion/continuity.js', alreadyMin: false },
   { rel: 'assets/motion/orbit.js', alreadyMin: false },
   { rel: 'assets/motion/scenes.js', alreadyMin: false },
@@ -390,6 +391,7 @@ const interactiveJsSize = buildJsBundle([
 const belowJsSize = buildJsBundle([
   { rel: 'assets/vendor/Draggable.min.js', alreadyMin: true },
   { rel: 'assets/motion/terrain.js', alreadyMin: false },
+  { rel: 'assets/motion/scan-viewer.js', alreadyMin: false },
   { rel: 'assets/motion/certificates.js', alreadyMin: false },
 ], `assets/site-below.${V}.min.js`);
 

@@ -17,7 +17,7 @@
   const lbTop = lightbox?.querySelector('.cert-lb-top');
   const lbFoot = lightbox?.querySelector('.cert-lb-foot');
   const lbFrame = lightbox?.querySelector('.cert-lb-frame');
-  const lbImg = lightbox?.querySelector('.cert-lb-img');
+  const viewer = window.createScanViewer(lightbox, stepLightbox);
   const lbCounter = lightbox?.querySelector('.cert-lb-counter');
   const lbTitle = lightbox?.querySelector('.cert-lb-title');
   const lbSub = lightbox?.querySelector('.cert-lb-sub');
@@ -158,14 +158,14 @@
     });
 
     const incoming = records[targetIdx];
+    stack.setAttribute('aria-label', 'Open certificate, ' + incoming.querySelector('.cert-caption-title').textContent.trim());
     const outgoing = prevIdx !== targetIdx ? records[prevIdx] : null;
     recordTl?.kill();
     recordTl = null;
+    window.gsap?.killTweensOf(records);
+    records.forEach(clearRecordProps);
 
-    if (!animate || !isMotionActive() || prevIdx === targetIdx || !incoming) {
-      records.forEach(clearRecordProps);
-      return;
-    }
+    if (!animate || !isMotionActive() || prevIdx === targetIdx || !incoming) return;
 
     const slideX = dir >= 0 ? 18 : -18;
     if (outgoing) {
@@ -255,17 +255,7 @@
     const card = cards[idx];
     const rec = records[idx];
     const srcImg = card?.querySelector('.cert-img');
-    if (lbImg && srcImg) {
-      lbImg.src = srcImg.currentSrc || srcImg.src;
-      lbImg.alt = srcImg.alt || '';
-      if (srcImg.naturalWidth && srcImg.naturalHeight) {
-        lbImg.width = srcImg.naturalWidth;
-        lbImg.height = srcImg.naturalHeight;
-        lbImg.style.aspectRatio = `${srcImg.naturalWidth} / ${srcImg.naturalHeight}`;
-      } else {
-        lbImg.style.removeProperty('aspect-ratio');
-      }
-    }
+    if (srcImg) viewer.show(srcImg);
     if (lbCounter) lbCounter.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
     if (lbTitle && rec) lbTitle.textContent = rec.querySelector('.cert-caption-title')?.textContent?.trim() || '';
     if (lbSub && rec) {
@@ -279,7 +269,9 @@
         lbVerify.href = link.href;
         lbVerify.hidden = false;
       } else {
+        if (document.activeElement === lbVerify) lbNext?.focus({ preventScroll: true });
         lbVerify.hidden = true;
+        lbVerify.removeAttribute('href');
       }
     }
   }
@@ -296,10 +288,12 @@
     preloadCertificates();
     const targetIdx = wrapIndex(idx);
     if (targetIdx !== activeIndex) {
-      state.position = targetIdx;
-      layoutStack(targetIdx);
       syncMetadata(targetIdx, { prevIdx: activeIndex, animate: false });
     }
+    // Freeze a pending flick at the selected card before measuring the scan.
+    spinTween?.kill();
+    state.position = targetIdx;
+    layoutStack(targetIdx);
     lbOpen = true;
     lbReturnEl = returnFocusTo || openBtn || document.activeElement;
     populateLightbox(targetIdx);
@@ -309,16 +303,16 @@
     const fromBox = sourceMat?.getBoundingClientRect();
 
     lightbox.hidden = false;
+    viewer.fit();
     setPageInert(true);
     window.PortfolioMotion?.lockScroll?.();
 
-    const focusTarget = lightbox.querySelector('.cert-lb-close');
+    lightbox.querySelector('.cert-lb-close')?.focus({ preventScroll: true });
     lbTl?.kill();
     lbTl = null;
 
     if (!isMotionActive() || !fromBox || !lbFrame || !lbBackdrop) {
-      gsap?.set?.([lbBackdrop, lbFrame, lbTop, lbFoot].filter(Boolean), { clearProps: 'transform,x,y,scaleX,scaleY,opacity' });
-      focusTarget?.focus({ preventScroll: true });
+      window.gsap?.set?.([lbBackdrop, lbFrame, lbTop, lbFoot].filter(Boolean), { clearProps: 'transform,x,y,scaleX,scaleY,opacity' });
       return;
     }
 
@@ -334,7 +328,6 @@
       onComplete: () => {
         lbTl = null;
         gsap.set([lbFrame, lbTop, lbFoot].filter(Boolean), { clearProps: 'transform,x,y,scaleX,scaleY,opacity' });
-        focusTarget?.focus({ preventScroll: true });
       },
     })
       .fromTo(lbBackdrop, { opacity: 0 }, { opacity: 1, duration: 0.34, ease: 'power2.out' }, 0)
@@ -353,6 +346,7 @@
     cards[nextIdx].style.opacity = isMotionActive() ? '0' : '';
 
     if (isMotionActive() && lbFrame) {
+      gsap.killTweensOf(lbFrame);
       gsap.fromTo(lbFrame, { opacity: 0.35, x: dir * 28 }, { opacity: 1, x: 0, duration: 0.32, ease: 'power3.out', clearProps: 'opacity,x,transform' });
     }
   }
@@ -360,6 +354,8 @@
   function closeLightbox() {
     if (!lightbox || !lbOpen) return;
     lbOpen = false;
+    viewer.reset();
+    window.gsap?.killTweensOf(lbFrame);
     lbTl?.kill();
     lbTl = null;
 
@@ -369,7 +365,7 @@
       lightbox.hidden = true;
       setPageInert(false);
       window.PortfolioMotion?.unlockScroll?.();
-      if (lbFrame) gsap?.set?.([lbBackdrop, lbFrame, lbTop, lbFoot].filter(Boolean), { clearProps: 'transform,x,y,scaleX,scaleY,opacity' });
+      if (lbFrame) window.gsap?.set?.([lbBackdrop, lbFrame, lbTop, lbFoot].filter(Boolean), { clearProps: 'transform,x,y,scaleX,scaleY,opacity' });
       lbReturnEl?.focus?.({ preventScroll: true });
       lbReturnEl = null;
     };
@@ -399,16 +395,19 @@
       .to(lbFrame, { x: dx, y: dy, scaleX: sx, scaleY: sy, duration: 0.4, ease: 'power3.inOut' }, 0);
   }
 
-  prevBtn?.addEventListener('click', () => spinTo(Math.round(state.position) - 1, { animate: true }));
-  nextBtn?.addEventListener('click', () => spinTo(Math.round(state.position) + 1, { animate: true }));
+  const advance = dir => selectByIndex(wrapIndex(activeIndex + dir));
+  prevBtn?.addEventListener('click', () => advance(-1));
+  nextBtn?.addEventListener('click', () => advance(1));
   openBtn?.addEventListener('click', () => openLightbox(activeIndex, openBtn));
   lbPrev?.addEventListener('click', () => stepLightbox(-1));
   lbNext?.addEventListener('click', () => stepLightbox(1));
   lbCloseEls.forEach((el) => el.addEventListener('click', closeLightbox));
 
   document.addEventListener('keydown', (e) => {
-    if (!lbOpen) return;
-    if (e.key === 'Escape') {
+    if (!lbOpen || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (viewer.key(e)) {
+      e.preventDefault();
+    } else if (e.key === 'Escape') {
       e.preventDefault();
       closeLightbox();
     } else if (e.key === 'ArrowLeft') {
@@ -448,19 +447,33 @@
     });
   });
 
-  stage?.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      spinTo(Math.round(state.position) - 1, { animate: true });
-    } else if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      spinTo(Math.round(state.position) + 1, { animate: true });
-    }
+  stack.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Enter' || e.key === ' ') openLightbox(activeIndex, stack);
+    else if (e.key === 'ArrowLeft') advance(-1);
+    else if (e.key === 'ArrowRight') advance(1);
+    else if (e.key === 'Home') selectByIndex(0);
+    else if (e.key === 'End') selectByIndex(total - 1);
+    else return;
+    e.preventDefault();
+  });
+
+  // With effects disabled the stack still responds to a horizontal swipe.
+  let swipe;
+  stack.addEventListener('pointerdown', e => {
+    if (e.isPrimary && (!isMotionActive() || !window.Draggable)) swipe = { x: e.clientX, y: e.clientY };
+  });
+  stack.addEventListener('pointercancel', () => { swipe = null; });
+  stack.addEventListener('pointerup', e => {
+    if (!swipe) return;
+    const dx = e.clientX - swipe.x;
+    swipe.dragged = Math.hypot(dx, e.clientY - swipe.y) > 8;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(e.clientY - swipe.y)) advance(dx < 0 ? 1 : -1);
   });
 
   // Fallback click-to-focus or open fullscreen when GSAP Draggable is inactive (motion=off).
   stack.addEventListener('click', (e) => {
-    if (isMotionActive() && window.Draggable) return;
+    if (isMotionActive() && window.Draggable || swipe?.dragged) return;
     const hitIdx = pickClickedCard(e.clientX, e.clientY);
     if (hitIdx === activeIndex) openLightbox(activeIndex, stack);
     else if (hitIdx !== null) selectByIndex(hitIdx, { animate: false });
@@ -529,7 +542,7 @@
           },
           onDragEnd() {
             stack.classList.remove('is-dragging');
-            const flickCards = clamp(-1.35, 1.35, -velocityPx * 0.52);
+            const flickCards = performance.now() - lastTime < 100 ? clamp(-.65, .65, -velocityPx * .36) : 0;
             spinTo(Math.round(state.position + flickCards), { animate: true });
             gsap.set(proxy, { x: 0 });
           },
@@ -538,7 +551,7 @@
           },
           onClick(e) {
             const hitIdx = pickClickedCard(e.clientX, e.clientY);
-            if (hitIdx === activeIndex) openLightbox(activeIndex, openBtn);
+            if (hitIdx === activeIndex) openLightbox(activeIndex, stack);
             else if (hitIdx !== null) selectByIndex(hitIdx, { animate: true });
           },
         })[0];
@@ -616,7 +629,7 @@
   const preloadObserver = new IntersectionObserver(
     (entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {
-        preloadCertificates();
+        window.PortfolioScenes.whenStill(preloadCertificates);
         preloadObserver.disconnect();
       }
     },

@@ -1,5 +1,5 @@
 // A continuous 44-slice elevation visualization of the same ridge field as terrasentinel.svg.
-// Pure self-playing visualization — paused automatically offscreen or when motion is disabled.
+// The range takes over from playback as soon as it receives focus.
 window.createTerrain = function createTerrain() {
   const plate = document.querySelector('.terrain-plate');
   const canvas = plate?.querySelector('canvas.relief');
@@ -7,6 +7,8 @@ window.createTerrain = function createTerrain() {
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx || !window.ResizeObserver) return null;
 
+  const slider = plate.querySelector('.terrain-slice');
+  let manual = false;
   const progressBar = plate.querySelector('.terrain-progress');
   const fallbackImg = plate.querySelector('.plate-art > img');
   // Leave the illustration in place until the first live frame is ready.
@@ -43,6 +45,7 @@ window.createTerrain = function createTerrain() {
 
   function updateReadout() {
     const n = clamp(round(state.cut), 1, rows);
+    if (slider) slider.value = n;
     if (progressBar) progressBar.style.transform = `scaleX(${n / rows})`;
     plate.dispatchEvent(new CustomEvent('terrain:slice', { detail: { slice: n, ratio: n / rows } }));
   }
@@ -145,7 +148,7 @@ window.createTerrain = function createTerrain() {
     mCtx.strokeStyle = '#c4dcc8';
     mCtx.stroke();
     mCtx.fillStyle = '#c4dcc8';
-    mCtx.font = '11px "JetBrains Mono", monospace';
+    mCtx.font = max(11, 10 / s) + 'px "JetBrains Mono", monospace';
     mCtx.fillText('N', left + 20, bottom - 5);
   }
 
@@ -185,10 +188,17 @@ window.createTerrain = function createTerrain() {
       if (prevY[i] < prevY[crestIdx]) crestIdx = i;
     }
     const x = prevX[crestIdx], y = prevY[crestIdx];
+    // Leave room for the slice number at the far edge of the ridge.
+    const label = 'S' + String(jLast + 1).padStart(2, '0');
+    ctx.font = max(12, 11 / s) + 'px "JetBrains Mono", monospace';
+    const labelWidth = ctx.measureText(label).width;
+    const edge = width / (2 * s) - 10 / s;
+    const labelX = min(x + 46, edge - labelWidth);
+    const labelY = max(y - 32, -height / (2 * s) - 39 + 18 / s);
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.lineTo(x + 15, y - 23);
-    ctx.lineTo(x + 43, y - 23);
+    ctx.lineTo(labelX - 8, labelY);
+    ctx.lineTo(labelX - 3, labelY);
     ctx.lineWidth = 1.1;
     ctx.strokeStyle = '#ffdf71';
     ctx.stroke();
@@ -197,8 +207,8 @@ window.createTerrain = function createTerrain() {
     ctx.beginPath();
     ctx.arc(x, y, 3.6, 0, Math.PI * 2);
     ctx.fill();
-    ctx.font = '12px "JetBrains Mono", monospace';
-    ctx.fillText(`S${String(jLast + 1).padStart(2, '0')}`, x + 46, y - 20);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, labelX, labelY);
   }
 
   function size() {
@@ -219,7 +229,7 @@ window.createTerrain = function createTerrain() {
   function syncLoop() {
     loopTl?.kill();
     loopTl = null;
-    if (!motion || !visible || pointerHovering || !window.gsap) return;
+    if (manual || !motion || !visible || pointerHovering || !window.gsap) return;
     loopTl = gsap.timeline({ repeat: -1, yoyo: true })
       .fromTo(state, { cut: 22 }, {
         cut: 37,
@@ -248,6 +258,22 @@ window.createTerrain = function createTerrain() {
         onUpdate: invalidate,
       });
     }
+  }
+
+  if (slider) {
+    slider.hidden = false;
+    if (slider.labels?.length) slider.labels[0].hidden = false;
+    const takeControl = () => {
+      manual = true;
+      loopTl?.kill();
+      steerTween?.kill();
+    };
+    slider.addEventListener('focus', takeControl);
+    slider.addEventListener('input', () => {
+      takeControl();
+      state.cut = slider.valueAsNumber;
+      invalidate();
+    });
   }
 
   const hitArea = plate.querySelector('.plate-art') || canvas;
@@ -326,14 +352,14 @@ window.createTerrain = function createTerrain() {
       if (!active) {
         loopTl?.kill();
         loopTl = null;
-        state.cut = 31;
+        if (!manual) state.cut = 31;
         invalidate();
       } else {
         syncLoop();
       }
     },
     enter() {
-      if (!motion || !window.gsap) return;
+      if (manual || !motion || !window.gsap) return;
       loopTl?.kill();
       loopTl = gsap.fromTo(state, { cut: 14 }, {
         cut: 32,

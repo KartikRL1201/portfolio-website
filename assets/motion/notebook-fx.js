@@ -478,6 +478,16 @@
   }
 
   // --- ActTheTheory Spatial Domain Filter + 2-Track Counter-Scrolling Skill Theater ---
+  function identifyPart(rows, selected, pinned) {
+    for (const row of rows) {
+      row.classList.toggle('is-active', row === selected);
+      row.setAttribute('aria-pressed', String(row === pinned));
+    }
+    const caption = $('.stamp-caption');
+    caption.textContent = selected ? $('.domain-name', selected).textContent.trim() : '';
+    window.PortfolioStamp?.setFocusTier(selected?.dataset.tier ?? selected?.dataset.cluster ?? null);
+  }
+
   function setupBuildSkillTheater(band) {
     const buildSheet = $('#build-panel', band);
     const domainWrap = $('.build-domains:not(.practice-domains)', buildSheet || band);
@@ -511,48 +521,44 @@
     let lastScrollY = window.scrollY;
     let prevTs = performance.now();
 
-    function applyFilter(domain, tier) {
+    function applyFilter(domain) {
       const allTokens = $$('.skill-token', theater);
+      const match = value => domainRows.find(row => row.dataset.domain === value);
+      if (currentSheetIdx === 1) identifyPart(domainRows, match(domain), match(pinnedDomain));
       if (!domain) {
         domainWrap?.classList.remove('has-active');
-        domainRows.forEach((r) => r.classList.remove('is-active'));
+        domainRows.forEach(r => {
+          r.classList.remove('is-active');
+          r.setAttribute('aria-pressed', 'false');
+        });
         allTokens.forEach((t) => t.classList.remove('is-match', 'is-dimmed'));
-        if (currentSheetIdx === 1) window.PortfolioStamp?.setFocusTier?.(null);
         return;
       }
       domainWrap?.classList.add('has-active');
-      domainRows.forEach((r) => r.classList.toggle('is-active', r.dataset.domain === domain));
       allTokens.forEach((t) => {
         const groups = (t.dataset.groups || '').split(/\s+/);
         const match = groups.includes(domain);
         t.classList.toggle('is-match', match);
         t.classList.toggle('is-dimmed', !match);
       });
-      if (tier !== undefined && tier !== null) {
-        window.PortfolioStamp?.setFocusTier?.(Number(tier));
-      }
     }
 
     const rowListeners = [];
     domainRows.forEach((row) => {
       const dom = row.dataset.domain;
-      const tier = row.dataset.tier;
-      const onEnter = () => {
+      const onEnter = e => {
+        if (e.type === 'pointerenter' && (!fineMouse.matches || e.pointerType !== 'mouse')) return;
         hoverSlow = true;
-        applyFilter(dom, tier);
+        applyFilter(dom);
       };
-      const onLeave = () => {
+      const onLeave = e => {
+        if (e.type === 'pointerleave' && !fineMouse.matches) return;
         hoverSlow = false;
-        if (pinnedDomain) {
-          const pinEl = domainRows.find((r) => r.dataset.domain === pinnedDomain);
-          applyFilter(pinnedDomain, pinEl?.dataset.tier);
-        } else {
-          applyFilter(null, null);
-        }
+        applyFilter(pinnedDomain);
       };
       const onClick = () => {
         pinnedDomain = pinnedDomain === dom ? null : dom;
-        applyFilter(pinnedDomain, pinnedDomain ? tier : null);
+        applyFilter(pinnedDomain);
       };
       row.addEventListener('pointerenter', onEnter);
       row.addEventListener('pointerleave', onLeave);
@@ -679,7 +685,7 @@
       }
       if (currentSheetIdx !== 1) {
         pinnedDomain = null;
-        applyFilter(null, null);
+        applyFilter(null);
       }
     }
 
@@ -742,7 +748,7 @@
         theater.removeEventListener('pointermove', onMove);
         theater.removeEventListener('pointerleave', onLeave);
         rowListeners.forEach((fn) => fn());
-        applyFilter(null, null);
+        applyFilter(null);
         clearClones();
       },
     };
@@ -995,7 +1001,10 @@
           prevNode = -1;
           syncStatementKeywords(null);
           domainWrap?.classList.remove('has-active');
-          rows.forEach((r) => r.classList.remove('is-active'));
+          rows.forEach(r => {
+            r.classList.remove('is-active');
+            r.setAttribute('aria-pressed', 'false');
+          });
         }
       }
     }
@@ -1004,16 +1013,20 @@
       focusCluster = cl;
       syncStatementKeywords(cl);
       domainWrap?.classList.toggle('has-active', cl !== null);
-      rows.forEach((r) => r.classList.toggle('is-active', cl !== null && Number(r.dataset.cluster) === cl));
-      window.PortfolioStamp?.setFocusTier?.(cl);
+      const match = value => rows.find(row => Number(row.dataset.cluster) === value);
+      identifyPart(rows, match(cl), match(pinnedCluster));
       if (!raf && currentSheetIdx === 2) draw(performance.now());
     }
 
     const rowUnsubs = [];
     rows.forEach((row) => {
       const cl = Number(row.dataset.cluster);
-      const onEnter = () => applyCluster(cl);
-      const onLeave = () => applyCluster(pinnedCluster);
+      const onEnter = e => {
+        if (e.type !== 'pointerenter' || (fineMouse.matches && e.pointerType === 'mouse')) applyCluster(cl);
+      };
+      const onLeave = e => {
+        if (e.type !== 'pointerleave' || fineMouse.matches) applyCluster(pinnedCluster);
+      };
       const onClick = () => {
         pinnedCluster = pinnedCluster === cl ? null : cl;
         applyCluster(pinnedCluster);
@@ -1055,7 +1068,7 @@
 
     const ro = new ResizeObserver(() => {
       resize();
-      if (currentSheetIdx === 2) draw(performance.now());
+      if (currentSheetIdx === 2 && !raf) draw(performance.now());
     });
     ro.observe(wrap);
 
@@ -1110,6 +1123,10 @@
   function mount(enabled) {
     unmount();
     motionOn = Boolean(enabled);
+    currentSheetIdx = Number($('.stamp-tab[aria-selected="true"]')?.dataset.pos || 0);
+    $('.stamp-caption').textContent = '';
+    $$('.domain-row').forEach(row => row.setAttribute('aria-pressed', 'false'));
+    window.PortfolioStamp?.setFocusTier(null);
 
     // 1. Mount smooth Ink-to-Dot Dissolve across Hero, Notebook, Stats, Selected Work & Credentials
     particleFields = $$('[data-dot-stage]').map(createDotMatrixField).filter(Boolean);
@@ -1163,12 +1180,19 @@
       });
     }
 
+    // Fast jumps to Contact pass through Profile. Do not build its two
+    // visualizations or start text masks halfway through that scroll.
+    let nearby = false;
+    const prepare = () => {
+      if (nearby && band._ensureMounted === initBand) {
+        initBand();
+        bandIo.disconnect();
+      }
+    };
     band._ensureMounted = initBand;
     const bandIo = new IntersectionObserver(([entry]) => {
-      if (!entry?.isIntersecting) return;
-      if (window.scrollY < 10 && entry.boundingClientRect.top >= window.innerHeight - 20) return;
-      bandIo.disconnect();
-      initBand();
+      nearby = entry.isIntersecting;
+      if (nearby) window.PortfolioScenes.whenStill(prepare);
     }, { rootMargin: '140px 0px' });
     bandIo.observe(band);
     disposers.push(() => {
@@ -1203,6 +1227,7 @@
 
       const sealNum = $('.seal-center-num', band);
       if (sealNum) sealNum.textContent = `0${currentSheetIdx + 1}`;
+      $('.stamp-caption').textContent = '';
       window.PortfolioStamp?.setFocusTier?.(null);
       buildTheater?.sync?.();
       practiceLab?.sync?.();

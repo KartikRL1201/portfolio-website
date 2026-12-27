@@ -68,7 +68,7 @@
 .cs-stage-visual canvas.relief{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .cs-stage-svg{position:absolute;inset:0;width:100%;height:100%;display:block;color:#f8fafc}
 .keycap-unit rect,.keycap-unit text{transition:fill 180ms var(--ease),stroke 180ms var(--ease),stroke-width 180ms var(--ease)}
-.keycap-unit.is-lit rect{fill:#4c1d38;stroke:#facc15;stroke-width:2.2}
+.keycap-unit.is-lit .keycap-face rect{fill:#4c1d38;stroke:#facc15;stroke-width:2.2}
 .keycap-unit.is-lit text{fill:#facc15}
 
 /* Interactive telemetry dock inside stage footer */
@@ -110,6 +110,12 @@
 .cs-stage :focus-visible{outline-color:var(--yellow)}
 .cs-stage-control{flex-wrap:wrap}
 .cs-rain-range{min-height:44px}
+.cs-stage-control .terrain-slice{width:132px}
+.terrain-plate .cs-stage-control{justify-content:space-between;gap:6px}
+@media(max-width:650px){
+  .terrain-plate .cs-stage-control{width:100%}
+  .terrain-plate .cs-stage-control input{width:47%;min-width:0}
+}
 .cs-title,.cs-next-title{overflow-wrap:anywhere}
 
 
@@ -181,8 +187,12 @@
 }
 
 .keycap-unit rect,.keycap-unit text{transition:fill 220ms var(--ease),stroke 220ms var(--ease)}
-.keycap-unit.is-lit rect:first-of-type{fill:#facc15;stroke:#17191e}
+.keycap-unit.is-lit .keycap-face rect:first-of-type{fill:#facc15;stroke:#17191e}
 .keycap-unit.is-lit text{fill:#17191e}
+.keycap-unit[role=button]{cursor:pointer;touch-action:manipulation}
+.keycap-unit[role=button]:focus-visible{outline:none}
+.keycap-unit[role=button]:is(:focus-visible,:active) .keycap-face rect:first-of-type{stroke:white;stroke-width:3;vector-effect:non-scaling-stroke}
+
 
 /* Next case study doorway footer */
 .cs-next-band{

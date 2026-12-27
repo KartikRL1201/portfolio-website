@@ -35,25 +35,26 @@ const illustrations = new Map([
   ['terrasentinel', {
     titleId: 'terra-title', entry: 'project-terra', plate: 'terrain-plate', bar: 'terrain-bar',
     caption: `<span class="terrain-flow">Rainfall + terrain → Landslide risk</span>
-                  <span class="sample">Elevation sweep</span>
+                  <input class="terrain-slice" type="range" min="1" max="44" value="31" aria-label="Terrain cross section" hidden>
                   <span class="terrain-progress" aria-hidden="true"></span>`,
   }],
   ['intellitype', {
     titleId: 'type-title', entry: 'project-type', plate: 'type-plate', bar: 'type-bar',
-    caption: `<span class="type-pair">
+    caption: `<span class="type-pair" aria-live="polite" aria-atomic="true">
                     <samp class="kl-raw">hel<em>k</em>o</samp>
                     <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
                     <samp class="kl-ctx">hel<strong>l</strong>o</samp>
                   </span>
-                  <span class="plate-tag">Bayesian spatial beam</span>`,
+                  <button class="plate-action" data-experiment="keys" type="button" hidden>Next typo <svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>`,
   }],
   ['admissions', {
     titleId: 'admit-title', entry: 'project-admissions', plate: 'admit-plate', bar: 'admit-bar',
-    caption: `<div class="admit-slips">
+    caption: `<div class="admit-slips" aria-live="polite" aria-atomic="true">
                     <span class="admit-slip" data-outcome="assigned">Req A · Assigned</span>
                     <span class="admit-slip" data-outcome="blocked">Req B · Blocked</span>
                   </div>
-                  <strong class="seat-counter">0 seats</strong>`,
+                  <strong class="seat-counter">0 seats</strong>
+                  <button class="plate-action" data-experiment="seats" type="button" hidden>Run again <svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>`,
   }],
 ]);
 

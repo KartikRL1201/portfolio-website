@@ -1,6 +1,9 @@
 /* The portrait and heading share a baseline on wide screens. The name,
    portrait, introduction and actions follow one another on a phone. */
 .cover-portal{overflow-anchor:none}
+/* The live lid supplies the bezel. Keep the glass edge static while the
+   camera moves so a blurred full-screen shadow never has to be repainted. */
+.cover-portal.is-projecting>.cover{outline:1px solid #ffffff29;outline-offset:-1px;border-radius:8px}
 .cover-portal:not(.is-projecting)>.cover{backface-visibility:visible}
 .cover{
   position:relative;
@@ -23,7 +26,7 @@
 .cover h1{
   font-size:clamp(4rem,min(11.7vw,21svh),12.5rem);
   line-height:.91;
-  letter-spacing:-.035em;
+  letter-spacing:-.012em;
   font-weight:675;
   margin-left:-.048em;
 }
@@ -116,7 +119,7 @@
   .cover-grid{grid-template-columns:minmax(0,1fr);align-content:center;padding-block:0 16px}
   .cover-copy{display:contents}
   .dot-stage--hero{grid-row:1;justify-self:center}
-  .cover h1{font-size:min(14.8vw,6.9rem);white-space:nowrap}
+  .cover h1{font-size:min(14.1vw,6.9rem);white-space:nowrap}
   .cover h1 .name-window{display:inline-block;vertical-align:top}
   .cover h1 .name-window+.name-window{margin-left:.135em}
   .portrait{grid-row:2;width:min(105%,56svh,540px);margin-block:2.5svh}
@@ -129,6 +132,16 @@
   .cover-actions{gap:8px 18px}
   .work-jump{gap:8px}
   .cover-foot button{font-size:.8125rem}
+}
+
+/* On short, wide displays fit the main actions into the camera aperture.
+   The location can follow below it at large text sizes. */
+@media(min-width:761px) and (max-height:500px) and (orientation:landscape){
+  .cover{padding-block:var(--mast-height) 8px}
+  .cover-grid{padding-block:12px}
+  .cover h1{font-size:clamp(3rem,15svh,4.5rem)}
+  .cover-intro{font-size:1rem;margin-block:16px}
+  .portrait{width:min(100%,75svh)}
 }
 
 /* A single line spans the last part of the portrait and the work heading. */

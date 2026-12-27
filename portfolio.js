@@ -118,14 +118,14 @@ if (indexTrigger && indexPanel && indexClose) {
     const animate = window.PortfolioMotion?.openIndex;
     if (animate) {
       animate(indexPanel, indexTrigger, null, false, () => {
-        if (indexOpen) indexPanel.focus({ preventScroll: true });
+        if (indexOpen && !indexPanel.contains(document.activeElement)) indexPanel.focus({ preventScroll: true });
       });
     } else {
       indexPanel.focus({ preventScroll: true });
     }
   }
 
-  function closeIndex({ returnFocus = true, scrollTarget = null } = {}) {
+  function closeIndex({ returnFocus = true, scrollTarget = null, onClosed } = {}) {
     if (!indexOpen) return;
     indexOpen = false;
     mast?.classList.remove('is-index-open');
@@ -140,11 +140,12 @@ if (indexTrigger && indexPanel && indexClose) {
       else scrollTarget.scrollIntoView();
     }
     const animateClose = window.PortfolioMotion?.closeIndex;
-    if (animateClose) {
-      animateClose(indexPanel, indexTrigger, null, false, () => finishClose(returnFocus));
-    } else {
+    const done = () => {
       finishClose(returnFocus);
-    }
+      onClosed?.();
+    };
+    if (animateClose) animateClose(indexPanel, indexTrigger, null, false, done);
+    else done();
   }
 
   indexTrigger.addEventListener('click', () => {
@@ -177,6 +178,8 @@ if (indexTrigger && indexPanel && indexClose) {
     dest.addEventListener('pointerenter', (e) => {
       if (e.pointerType === 'mouse') setHoverFocus(dest);
     });
+    dest.addEventListener('pointerdown', () => setHoverFocus(dest));
+    dest.addEventListener('pointercancel', () => setHoverFocus(null));
     dest.addEventListener('focus', () => {
       if (dest.matches(':focus-visible')) setHoverFocus(dest);
     });
@@ -185,14 +188,20 @@ if (indexTrigger && indexPanel && indexClose) {
 
   const cmdkTrigger = indexPanel.querySelector('.cmdk-trigger');
   cmdkTrigger?.addEventListener('click', () => {
-    closeIndex({ returnFocus: false });
-    const fire = () => setTimeout(() => window.PortfolioFun?.openPalette?.(), 90);
-    if (window.PortfolioFun) fire();
-    else window.PortfolioLoadInteractive?.(fire);
+    closeIndex({ onClosed: () => {
+      const open = () => window.PortfolioFun?.openPalette?.();
+      if (window.PortfolioFun) open();
+      else window.PortfolioLoadInteractive?.(open);
+    } });
   });
 
   document.addEventListener('keydown', (e) => {
-    if (!indexOpen) return;
+    if (!indexOpen || e.defaultPrevented) return;
+    if (cmdkTrigger && (e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'))) {
+      e.preventDefault();
+      cmdkTrigger.click();
+      return;
+    }
     if (e.key === 'Escape') {
       e.preventDefault();
       closeIndex({ returnFocus: true });
@@ -203,7 +212,7 @@ if (indexTrigger && indexPanel && indexClose) {
       if (!focusable.length) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === indexPanel)) {
         e.preventDefault();
         last.focus();
       } else if (!e.shiftKey && document.activeElement === last) {
@@ -295,6 +304,10 @@ if (notebookSpread && stampTabs.length && notebookSheets.length) {
       onSelect(idx) {
         selectNotebook(idx, { syncStamp: false });
       },
+      onPart(idx, part) {
+        const attr = idx === 1 ? 'data-tier' : 'data-cluster';
+        notebookSheets[idx].querySelector('button[' + attr + '="' + part + '"]')?.click();
+      },
       onTelemetry(info) {
         window.PortfolioNotebookFX?.onTelemetry?.(info);
       },
@@ -303,6 +316,8 @@ if (notebookSpread && stampTabs.length && notebookSheets.length) {
     const motionAttr = document.documentElement.dataset.motion;
     if (motionAttr) stampInstance?.enableMotion?.(motionAttr !== 'off');
     stampInstance?.select?.(activeNotebook, false);
+    const selected = notebookSheets[activeNotebook].querySelector('.domain-row.is-active');
+    if (selected) stampInstance?.setFocusTier(selected.dataset.tier ?? selected.dataset.cluster);
     return stampInstance;
   }
 
@@ -355,39 +370,29 @@ if (workStage && workEntries.length) {
     });
   });
 
-  // Restore returned project position cleanly without native #hash jumping past saved coordinates
+  // Restore the original position once, then let the visitor take over.
+  // A slow font or image load must not pull the page back after a new gesture.
   applyWorkSelection(0);
   window.PortfolioTransition?.revealArrival?.((token) => {
     if (!token) return;
-    if (typeof token.returnScrollY === 'number') {
+    const exact = Number.isFinite(token.returnScrollY);
+    const idx = workEntries.findIndex(entry => entry.dataset.slug === token.returnSlug);
+    if (!exact && idx < 0) return;
+    if (exact) {
       try { sessionStorage.removeItem('kl-entry-origin'); } catch {}
-      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-      const idx = token.returnSlug ? workEntries.findIndex((e) => e.dataset.slug === token.returnSlug) : 0;
-      if (idx >= 0) applyWorkSelection(idx);
-      const restoreY = () => {
-        window.PortfolioMotion?.scrollToY?.(token.returnScrollY);
-      };
-      restoreY();
-      requestAnimationFrame(restoreY);
-      window.addEventListener('load', () => setTimeout(restoreY, 20), { once: true });
-      document.fonts?.ready?.then(() => setTimeout(restoreY, 20));
-      return;
     }
-    if (token.returnSlug) {
-      const targetIdx = workEntries.findIndex((e) => e.dataset.slug === token.returnSlug);
-      if (targetIdx >= 0) {
-        if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-        const focusCard = () => {
-          applyWorkSelection(targetIdx);
-          window.PortfolioMotion?.scrollToWork?.(targetIdx, false);
-        };
-        focusCard();
-        requestAnimationFrame(focusCard);
-        window.addEventListener('load', () => setTimeout(focusCard, 20), { once: true });
-        document.fonts?.ready?.then(() => setTimeout(focusCard, 40));
-      }
-    }
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    if (idx >= 0) applyWorkSelection(idx);
+    const restore = () => {
+      if (exact) window.PortfolioMotion?.scrollToY(token.returnScrollY);
+      else window.PortfolioMotion?.scrollToWork(idx, false);
+    };
+    restore();
+    // The deferred script can precede the first layout of the destination.
+    const restored = scrollY;
+    requestAnimationFrame(() => {
+      if (!exact && scrollY === restored) restore();
+    });
   });
 }
 
@@ -399,18 +404,24 @@ if (copy && navigator.clipboard?.writeText) {
   let reset;
   copy.addEventListener('click', async () => {
     clearTimeout(reset);
+    const email = document.querySelector('.contact-main .email span');
     try {
-      await navigator.clipboard.writeText('kartiklatthe9@gmail.com');
+      await navigator.clipboard.writeText(email.textContent.trim());
       copy.classList.add('is-copied');
-      if (label) label.textContent = 'Copied';
+      label.textContent = 'Copied';
       window.PortfolioMotion?.ping?.(copy);
-      reset = setTimeout(() => {
-        copy.classList.remove('is-copied');
-        if (label) label.textContent = 'Copy email';
-      }, 2400);
     } catch {
-      if (label) label.textContent = 'kartiklatthe9@gmail.com';
+      const range = document.createRange();
+      range.selectNodeContents(email);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      label.textContent = 'Email selected';
     }
+    reset = setTimeout(() => {
+      copy.classList.remove('is-copied');
+      label.textContent = 'Copy email';
+    }, 2400);
   });
 }
 
@@ -458,7 +469,7 @@ sealBtn?.addEventListener('click', () => {
   if (interactiveSrc) {
     window.PortfolioScenes.whenStill(loadInteractive);
     window.addEventListener('keydown', (e) => {
-      if (e.defaultPrevented || window.PortfolioFun) return;
+      if (e.defaultPrevented || window.PortfolioFun || document.documentElement.classList.contains('cert-lb-open')) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         loadInteractive(() => window.PortfolioFun?.openPalette?.());

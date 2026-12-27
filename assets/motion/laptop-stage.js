@@ -372,10 +372,12 @@
       lidPivot.add(freezeStatic(bezelMesh));
       chassisDisposables.push(bezelGeo);
 
-      // Continue the live cover's cobalt to the bezel outside the portrait viewport.
+      // Draw the opaque screen first. Depth testing can then discard the
+      // covered parts of the reflective lid and bezel as the camera moves in.
       const cavityGeo = new T.PlaneGeometry(scrW, scrH);
       const cavityMesh = new T.Mesh(cavityGeo, cavityMat);
       cavityMesh.position.set(0, scrCy, 0.011);
+      cavityMesh.renderOrder = -1;
       lidPivot.add(freezeStatic(cavityMesh));
       chassisDisposables.push(cavityGeo);
     }
@@ -389,21 +391,17 @@
       active: true,
       disposed: false,
       revealed: false,
-      slowFrameMs: 0,
     };
     const startClock = performance.now();
     let lastTickMs = startClock;
     let idleRaf = 0;
     let idleTimer = 0;
-    let hoverRaf = 0;
     let stageW, stageH, coverW, coverH;
     let contentCenter, contentHeight;
 
     // Diff cache avoids redundant CSS style invalidation on every idle animation frame
     let prevTransform = '';
     let prevClip = '';
-    let prevRadius = '';
-    let prevShadow = '';
     let willChangeOn = false;
 
     function clearCoverTransform() {
@@ -414,14 +412,6 @@
       if (prevClip) {
         targetCover.style.clipPath = '';
         prevClip = '';
-      }
-      if (prevRadius) {
-        targetCover.style.borderRadius = '';
-        prevRadius = '';
-      }
-      if (prevShadow) {
-        targetCover.style.boxShadow = '';
-        prevShadow = '';
       }
       if (willChangeOn) {
         targetCover.style.willChange = '';
@@ -445,10 +435,17 @@
       const w = stage.clientWidth;
       const h = stage.clientHeight;
       if (!w || !h) return;
-      coverW = targetCover.offsetWidth;
-      coverH = targetCover.offsetHeight;
-      contentHeight = coverGrid?.offsetHeight || h;
-      contentCenter = (coverGrid?.offsetTop || 0) + contentHeight / 2;
+      const nextW = targetCover.offsetWidth;
+      const nextH = targetCover.offsetHeight;
+      const gridH = coverGrid?.offsetHeight || h;
+      const center = (coverGrid?.offsetTop || 0) + gridH / 2;
+      // ResizeObserver delivers the initial dimensions again after first paint.
+      if (w === stageW && h === stageH && nextW === coverW && nextH === coverH &&
+          gridH === contentHeight && center === contentCenter) return;
+      coverW = nextW;
+      coverH = nextH;
+      contentHeight = gridH;
+      contentCenter = center;
       if (w !== stageW || h !== stageH) {
         stageW = w;
         stageH = h;
@@ -562,7 +559,6 @@
       root.updateMatrixWorld(true);
       renderer.render(scene, camera);
       const glCost = performance.now() - glStart;
-      state.slowFrameMs = glCost;
 
       // One uniform scale keeps type and portrait in proportion. Initially crop to
       // the physical bezel; by the end, the visible stage maps 1:1 to the real page.
@@ -583,16 +579,11 @@
 
       const m = solveScreenMatrix3d(coverW, coverH, quad);
       if (m) {
-        const edgeFade = 1 - easeInOut(clamp((p - 0.62) / 0.35, 0, 1));
         const insetX = (stageW - dims.scrW / scale) / 2;
         const halfH = dims.scrH / (2 * scale);
         const clips = [centerY - halfH, coverW - stageW + insetX, coverH - centerY - halfH, insetX];
         const nextClip = clips.some((x) => x > 0.1)
           ? `inset(${clips.map((x) => `${Math.max(0, x).toFixed(2)}px`).join(' ')})`
-          : '';
-        const nextRadius = edgeFade > 0.02 ? `${(14 * edgeFade).toFixed(1)}px` : '';
-        const nextShadow = edgeFade > 0.02
-          ? `inset 0 0 0 1px rgba(255,255,255,${(0.16 * edgeFade).toFixed(3)}), 0 18px 46px rgba(6,10,22,${(0.45 * edgeFade).toFixed(3)})`
           : '';
 
         if (!willChangeOn) {
@@ -606,14 +597,6 @@
         if (m !== prevTransform) {
           targetCover.style.transform = m;
           prevTransform = m;
-        }
-        if (nextRadius !== prevRadius) {
-          targetCover.style.borderRadius = nextRadius;
-          prevRadius = nextRadius;
-        }
-        if (nextShadow !== prevShadow) {
-          targetCover.style.boxShadow = nextShadow;
-          prevShadow = nextShadow;
         }
       }
 
@@ -638,15 +621,18 @@
       // Full native rAF speed on hardware GPUs; adaptive breather on software rasterizers
       // when end-to-end frame turnaround indicates CPU contention.
       if (isSoftware && (cost > 18 || elapsed > 36)) {
-        idleTimer = setTimeout(() => {
-          idleTimer = 0;
-          if (!state.disposed && state.active && !document.hidden && state.progress < 0.60) {
-            idleRaf = requestAnimationFrame(loopIdle);
-          }
-        }, 160);
+        deferSway(160);
       } else {
         idleRaf = requestAnimationFrame(loopIdle);
       }
+    }
+
+    function deferSway(delay) {
+      if (!state.active || state.progress >= .60) return;
+      idleTimer = setTimeout(() => {
+        idleTimer = 0;
+        ensureIdleLoop();
+      }, delay);
     }
 
     function ensureIdleLoop() {
@@ -665,36 +651,19 @@
     ro.observe(targetCover);
     if (coverGrid) ro.observe(coverGrid);
 
+    // Hover fades out completely by 60%. The ambient loop already follows
+    // the pointer before then, so it never needs a second render callback.
     const onPointerMove = (e) => {
-      if (e.pointerType !== 'mouse' || !state.active || state.progress > 0.75) return;
+      if (e.pointerType !== 'mouse' || !state.active || state.progress >= .60) return;
       const r = portalEl.getBoundingClientRect();
       if (!r.width || !r.height) return;
       state.hoverX = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
       state.hoverY = clamp(-(((e.clientY - r.top) / r.height) * 2 - 1), -1, 1);
-      if (state.progress < 0.60) {
-        if (!idleRaf && !hoverRaf) {
-          hoverRaf = requestAnimationFrame(() => {
-            hoverRaf = 0;
-            ensureIdleLoop();
-          });
-        }
-      } else if (!hoverRaf) {
-        hoverRaf = requestAnimationFrame(() => {
-          hoverRaf = 0;
-          renderFrame();
-        });
-      }
     };
 
     const onPointerLeave = () => {
       state.hoverX = 0;
       state.hoverY = 0;
-      if (state.progress >= 0.60 && !hoverRaf) {
-        hoverRaf = requestAnimationFrame(() => {
-          hoverRaf = 0;
-          renderFrame();
-        });
-      }
     };
 
     portalEl.addEventListener('pointermove', onPointerMove, { passive: true });
@@ -703,29 +672,25 @@
     // Synchronous initial paint locks the hero screen into the 3D bezel right away
     resize();
 
-    // Start ambient sway after initial paint; wait briefly on software GL so TTI settles
-    idleTimer = setTimeout(() => {
-      idleTimer = 0;
-      ensureIdleLoop();
-    }, isSoftware ? 450 : 120);
+    deferSway(isSoftware ? 450 : 120);
 
     return {
       setProgress(p) {
+        if (state.progress === p) return;
         state.progress = p;
-        // Cancel passive delay timer on user scroll and lock 1:1 with the current frame
-        if (idleTimer) {
-          clearTimeout(idleTimer);
-          idleTimer = 0;
-        }
+        // Scroll owns the frame while the hinge moves. Resume ambient sway
+        // only after input settles, without delaying any scroll update.
+        cancelIdle();
         renderFrame();
-        if (p < 0.60) ensureIdleLoop();
+        deferSway(80);
       },
       setActive(on) {
         if (state.active === Boolean(on)) return;
         state.active = Boolean(on);
         if (state.active) {
           renderFrame();
-          ensureIdleLoop();
+          // Let the returning cover meet a stable bezel before sway resumes.
+          deferSway(state.progress === 0 ? 320 : 80);
         } else {
           cancelIdle();
         }
@@ -733,10 +698,6 @@
       dispose() {
         state.disposed = true;
         cancelIdle();
-        if (hoverRaf) {
-          cancelAnimationFrame(hoverRaf);
-          hoverRaf = 0;
-        }
         document.documentElement.classList.remove('is-laptop-pending');
         clearCoverTransform();
         document.removeEventListener('visibilitychange', onVisibilityChange);

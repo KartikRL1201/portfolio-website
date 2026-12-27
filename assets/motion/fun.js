@@ -150,12 +150,12 @@
       width = band.clientWidth;
       height = band.clientHeight;
       const bandRect = band.getBoundingClientRect();
-      const sealRect = seal.getBoundingClientRect();
+      const sealRect = (seal.querySelector('.contact-bead') || seal).getBoundingClientRect();
       const originX = sealRect.width
-        ? clamp(sealRect.left - bandRect.left - 18, 84, width - 84)
+        ? clamp(sealRect.left - bandRect.left + sealRect.width / 2, 48, width - 48)
         : width * 0.72;
       const originY = sealRect.height
-        ? clamp(sealRect.top - bandRect.top + sealRect.height * 0.45, 36, height - 54)
+        ? clamp(sealRect.top - bandRect.top + sealRect.height / 2, 36, height - 54)
         : 60;
 
       for (let k = 0; k < count; k++) {
@@ -405,6 +405,7 @@
     });
 
     document.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented || document.documentElement.classList.contains('cert-lb-open')) return;
       const tag = e.target?.tagName;
       const inEditable = tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {

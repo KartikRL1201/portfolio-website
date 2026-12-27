@@ -317,6 +317,7 @@
 
     return {
       group,
+      anchors: tiers,
       update(t, scrub = 0, dragSpin = 0, lift = 0, focusTier = null) {
         const explode = 1 + Math.sin(t * 0.9) * 0.08 + lift * 0.34 + Math.abs(scrub) * 0.28 + (focusTier !== null ? 0.14 : 0);
         tiers.forEach((tier, i) => {
@@ -422,6 +423,7 @@
 
     return {
       group,
+      anchors: nodes.slice(0, 4),
       update(t, scrub, dragSpin, _lift = 0, focusIdx = null) {
         const cluster = focusIdx !== null && focusClusters[focusIdx] ? focusClusters[focusIdx] : null;
         graphRoot.rotation.y = t * 0.28 + dragSpin * 0.95 + (focusIdx !== null ? (focusIdx - 1.5) * 0.18 : 0);
@@ -441,7 +443,7 @@
     };
   }
 
-  window.createKLStamp = function createKLStamp(stage, { onSelect, onTelemetry } = {}) {
+  window.createKLStamp = function createKLStamp(stage, { onSelect, onPart, onTelemetry } = {}) {
     if (!stage) return null;
     const canvas = stage.querySelector('.stamp-canvas');
     const T = window.KLThree;
@@ -521,7 +523,7 @@
 
           scene = new T.Scene();
           camera = new T.PerspectiveCamera(37, 1, 0.1, 30);
-          camera.position.set(0, 0.08, 5.15);
+          camera.position.set(0, 0.08, 5.65);
           camera.lookAt(0, -0.02, 0);
 
           const hemi = new T.HemisphereLight(0xfffaf0, 0x243b7a, 1.5);
@@ -590,6 +592,45 @@
       fb.style.transform = `perspective(520px) rotateX(${degX.toFixed(1)}deg) rotateY(${degY.toFixed(1)}deg)`;
     }
 
+    // Project the real parts after Three updates its world matrices. These
+    // targets travel with the model, including during pointer tilt and drag.
+    const point = T && new T.Vector3();
+    const pins = Array.from({ length: 4 }, () => {
+      const el = document.createElement('span');
+      el.className = 'stamp-point';
+      el.setAttribute('aria-hidden', 'true');
+      el.hidden = true;
+      stage.append(el);
+      return { el, x: 0, y: 0 };
+    });
+    function projectParts() {
+      const model = models[currentIdx];
+      const anchors = model?.group.visible && model.group.scale.x > .85 && model.anchors;
+      pins.forEach((pin, i) => {
+        const part = anchors?.[i];
+        if (pin.el.hidden === Boolean(part)) pin.el.hidden = !part;
+        if (!part) return;
+        if (currentIdx === 1) point.set(.53, .07, .61);
+        else point.set(0, 0, 0);
+        point.applyMatrix4(part.matrixWorld).project(camera);
+        pin.x = (point.x + 1) * lastW / 2;
+        pin.y = (1 - point.y) * lastH / 2;
+        pin.el.style.transform = 'translate3d(' + pin.x.toFixed(1) + 'px,' + pin.y.toFixed(1) + 'px,0)';
+        pin.el.classList.toggle('is-selected', state.focusTier === i);
+      });
+    }
+
+    function pickPart(x, y) {
+      const rect = stage.getBoundingClientRect();
+      let nearest = -1, distance = 36;
+      pins.forEach((pin, i) => {
+        if (pin.el.hidden) return;
+        const d = Math.hypot(x - rect.left - pin.x, y - rect.top - pin.y);
+        if (d < distance) { distance = d; nearest = i; }
+      });
+      if (nearest >= 0) onPart?.(currentIdx, nearest);
+    }
+
     function renderOnce() {
       if (!renderer || !scene || !camera || !turret) return;
       const t = motionEnabled ? (performance.now() - startClock) * 0.001 : 0;
@@ -619,6 +660,7 @@
         shadowMesh.material.opacity = 0.88 - state.lift * 0.24;
       }
       renderer.render(scene, camera);
+      projectParts();
       onTelemetry?.({
         idx: currentIdx,
         angleDeg: Math.round(((ryTotal * 180) / Math.PI) % 360),
@@ -640,6 +682,8 @@
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
+      // Reserve space for the outer ring and its shadow, including tall stages.
+      camera.zoom = Math.min(1, camera.aspect);
       camera.updateProjectionMatrix();
       requestRender(true);
     }
@@ -873,6 +917,11 @@
       dragState.pointerId = -1;
       dragState.locked = false;
       stage.classList.remove('is-dragging');
+      if (e.type === 'pointerup' && Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY) < 7) {
+        setPosition(currentIdx, { animate: motionEnabled });
+        pickPart(e.clientX, e.clientY);
+        return;
+      }
       if (!wasLocked) return;
 
       if (performance.now() - dragState.lastT > 110) dragState.vx = 0;
@@ -983,6 +1032,7 @@
       },
       destroy() {
         disposed = true;
+        pins.forEach(pin => pin.el.remove());
         if (prewarmTimer) clearTimeout(prewarmTimer);
         if (raf) cancelAnimationFrame(raf);
         nearObserver.disconnect();

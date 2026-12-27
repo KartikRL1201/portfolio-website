@@ -214,24 +214,38 @@
         target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });
       }
       target.focus({ preventScroll: true });
-      const mast = document.querySelector('.mast');
-      scroll(target, -(mast?.offsetHeight || 0));
+      scroll(target);
     }
     document.addEventListener('click', follow);
     return () => document.removeEventListener('click', follow);
   }
 
-  function createSmoothScroll({ handleAnchors = false } = {}) {
+  function createSmoothScroll({ handleAnchors = false, onAnchor } = {}) {
+    const bind = scrollTo => handleAnchors && bindAnchors(onAnchor || (target => {
+      const offset = document.querySelector('.mast')?.offsetHeight || 0;
+      scrollTo(target.getBoundingClientRect().top + window.scrollY - offset, { duration: .82 });
+    }));
     const finePointer = matchMedia('(any-pointer: fine)');
     if (!window.Lenis || !window.gsap || !finePointer.matches) {
-      function scrollTo(top, { immediate = false } = {}) {
-        window.PortfolioScenes?.noteScroll();
-        window.scrollTo({ top, behavior: immediate ? 'instant' : 'smooth' });
+      let pending;
+      function clear() {
+        pending?.abort();
+        pending = null;
       }
-      const release = handleAnchors && bindAnchors((target, offset) => {
-        scrollTo(target.getBoundingClientRect().top + window.scrollY + offset);
-      });
-      return { instance: null, scrollTo, destroy: () => { if (release) release(); } };
+      function scrollTo(top, { immediate = false, onComplete } = {}) {
+        clear();
+        window.PortfolioScenes?.noteScroll();
+        if (onComplete && 'onscrollend' in document && top !== scrollY) {
+          pending = new AbortController();
+          document.addEventListener('scrollend', onComplete, { once: true, signal: pending.signal });
+          window.scrollTo({ top, behavior: 'smooth' });
+        } else {
+          window.scrollTo({ top, behavior: immediate || onComplete ? 'instant' : 'smooth' });
+          onComplete?.();
+        }
+      }
+      const release = bind(scrollTo);
+      return { instance: null, scrollTo, destroy: () => { clear(); release?.(); } };
     }
 
     gsap.ticker.lagSmoothing(0);
@@ -304,9 +318,7 @@
       if (opts.immediate) lenis.raf(performance.now());
       else wake();
     }
-    const release = handleAnchors && bindAnchors((target, offset) => {
-      scrollTo(target, { offset, duration: .82 });
-    });
+    const release = bind(scrollTo);
 
     return {
       instance: lenis,

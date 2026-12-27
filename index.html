@@ -251,7 +251,7 @@
                 </div>
                 <figcaption class="plate-bar terrain-bar">
                   <span class="terrain-flow">Rainfall + terrain → Landslide risk</span>
-                  <span class="sample">Elevation sweep</span>
+                  <input class="terrain-slice" type="range" min="1" max="44" value="31" aria-label="Terrain cross section" hidden>
                   <span class="terrain-progress" aria-hidden="true"></span>
                 </figcaption>
               </figure>
@@ -298,12 +298,12 @@
                   <span class="plate-sheen" aria-hidden="true"></span>
                 </div>
                 <figcaption class="plate-bar type-bar">
-                  <span class="type-pair">
+                  <span class="type-pair" aria-live="polite" aria-atomic="true">
                     <samp class="kl-raw">hel<em>k</em>o</samp>
                     <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
                     <samp class="kl-ctx">hel<strong>l</strong>o</samp>
                   </span>
-                  <span class="plate-tag">Bayesian spatial beam</span>
+                  <button class="plate-action" data-experiment="keys" type="button" hidden>Next typo <svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
                 </figcaption>
               </figure>
             </article>
@@ -315,11 +315,12 @@
                   <span class="plate-sheen" aria-hidden="true"></span>
                 </div>
                 <figcaption class="plate-bar admit-bar">
-                  <div class="admit-slips">
+                  <div class="admit-slips" aria-live="polite" aria-atomic="true">
                     <span class="admit-slip" data-outcome="assigned">Req A · Assigned</span>
                     <span class="admit-slip" data-outcome="blocked">Req B · Blocked</span>
                   </div>
                   <strong class="seat-counter">0 seats</strong>
+                  <button class="plate-action" data-experiment="seats" type="button" hidden>Run again <svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
                 </figcaption>
               </figure>
 
@@ -358,6 +359,7 @@
               </div>
 
               <div class="stamp-stage" data-stamp-mode="fallback" role="region" aria-label="Interactive 3D Profile sculpture">
+                <span class="stamp-caption" aria-hidden="true"></span>
                 <canvas class="stamp-canvas" aria-hidden="true"></canvas>
                 <div class="stamp-fallback" aria-hidden="true">
                   <div class="stamp-fallback-mark">
@@ -491,25 +493,25 @@
                     </p>
 
                     <div class="build-domains" role="group" aria-label="Skill disciplines">
-                      <button type="button" class="domain-row" data-domain="ml" data-tier="3">
+                      <button type="button" class="domain-row" aria-pressed="false" data-domain="ml" data-tier="3">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">01</span>
                         <span class="domain-name" data-text="ML &amp; Geospatial"><span>ML &amp; Geospatial</span></span>
                         <span class="domain-preview">XGBoost · LightGBM · GEE</span>
                       </button>
-                      <button type="button" class="domain-row" data-domain="backend" data-tier="2">
+                      <button type="button" class="domain-row" aria-pressed="false" data-domain="backend" data-tier="2">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">02</span>
                         <span class="domain-name" data-text="Backend &amp; APIs"><span>Backend &amp; APIs</span></span>
                         <span class="domain-preview">FastAPI · Node · Express</span>
                       </button>
-                      <button type="button" class="domain-row" data-domain="data" data-tier="1">
+                      <button type="button" class="domain-row" aria-pressed="false" data-domain="data" data-tier="1">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">03</span>
                         <span class="domain-name" data-text="Databases &amp; Cloud"><span>Databases &amp; Cloud</span></span>
                         <span class="domain-preview">PostGIS · MySQL · Docker</span>
                       </button>
-                      <button type="button" class="domain-row" data-domain="lang" data-tier="0">
+                      <button type="button" class="domain-row" aria-pressed="false" data-domain="lang" data-tier="0">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">04</span>
                         <span class="domain-name" data-text="Systems &amp; Core CS"><span>Systems &amp; Core CS</span></span>
@@ -592,28 +594,28 @@
                     </p>
 
                     <div class="build-domains practice-domains" role="group" aria-label="Algorithmic problem categories">
-                      <button type="button" class="domain-row" data-cluster="0">
+                      <button type="button" class="domain-row" aria-pressed="false" data-cluster="0">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">01</span>
                         <span class="domain-name" data-text="Trees &amp; Tries"><span>Trees &amp; Tries</span></span>
                         <span class="domain-preview">Prefix Trie · Beam</span>
                         <span class="domain-count">O(L log k)</span>
                       </button>
-                      <button type="button" class="domain-row" data-cluster="1">
+                      <button type="button" class="domain-row" aria-pressed="false" data-cluster="1">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">02</span>
                         <span class="domain-name" data-text="Graphs &amp; Traversal"><span>Graphs &amp; Traversal</span></span>
                         <span class="domain-preview">BFS · DFS · Shortest</span>
                         <span class="domain-count">O(V + E)</span>
                       </button>
-                      <button type="button" class="domain-row" data-cluster="2">
+                      <button type="button" class="domain-row" aria-pressed="false" data-cluster="2">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">03</span>
                         <span class="domain-name" data-text="Dynamic Programming"><span>Dynamic Programming</span></span>
                         <span class="domain-preview">States · Memoization</span>
                         <span class="domain-count">Optimal</span>
                       </button>
-                      <button type="button" class="domain-row" data-cluster="3">
+                      <button type="button" class="domain-row" aria-pressed="false" data-cluster="3">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">04</span>
                         <span class="domain-name" data-text="Stacks &amp; Windows"><span>Stacks &amp; Windows</span></span>
@@ -671,7 +673,7 @@
 
         <div class="cert-gallery" data-selected="0">
           <div class="cert-stage" data-flick role="region" aria-roledescription="carousel" aria-label="Credential certificates deck">
-            <div class="cert-stack">
+            <div class="cert-stack" tabindex="0" role="button" aria-label="Open selected certificate" aria-keyshortcuts="ArrowLeft ArrowRight Home End">
               <!-- CERT_CARDS:START -->
               <figure class="cert-card" data-cert="0" data-slug="nptel-cloud-computing" data-active="true">
                 <div class="cert-mat">
@@ -948,13 +950,14 @@
             <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
           </a>
           <div class="contact-actions">
-            <button class="copy" type="button" hidden data-magnetic><svg class="icon" aria-hidden="true"><use href="#copy"/></svg> <span>Copy email</span></button>
+            <button class="copy" type="button" hidden data-magnetic><svg class="icon" aria-hidden="true"><use href="#copy"/></svg> <span aria-live="polite">Copy email</span></button>
             <a class="quiet-link" href="Kartik_CV.pdf" download="Kartik_Latthe_CV.pdf" data-hover="underline">Download CV <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
           </div>
         </div>
 
         <button class="contact-seal" type="button" aria-label="Drop KL tokens" data-magnetic disabled>
           <canvas class="orbit-field" aria-hidden="true"></canvas>
+          <span class="contact-orbit" aria-hidden="true"><span class="contact-bead"></span></span>
           <svg class="contact-trace" viewBox="0 0 120 120" width="132" height="132" aria-hidden="true">
             <rect x="8" y="8" width="104" height="104" rx="22" class="seal-pad"/>
             <g transform="translate(27 29) scale(1.3)" class="seal-letters">
@@ -985,6 +988,9 @@
       <div class="cert-lb-top">
         <span class="cert-lb-counter" aria-live="polite"></span>
         <div class="cert-lb-actions">
+          <button class="cert-lb-btn" type="button" data-cert-zoom aria-pressed="false" aria-label="Zoom in">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/><path class="zoom-plus" d="M10 7v6"/></svg>
+          </button>
           <button class="cert-lb-btn" type="button" data-cert-lb-prev aria-label="Previous certificate">
             <svg class="icon" aria-hidden="true"><use href="#left"/></svg>
           </button>
@@ -998,9 +1004,9 @@
         </div>
       </div>
 
-      <div class="cert-lb-stage">
+      <div class="cert-lb-stage" data-lenis-prevent>
         <div class="cert-lb-frame">
-          <img class="cert-lb-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" loading="lazy" decoding="async">
+          <img class="cert-lb-img" draggable="false" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" decoding="async">
         </div>
       </div>
 

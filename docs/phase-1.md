@@ -30,10 +30,17 @@ The [Awwwards annual winners](https://www.awwwards.com/annual-awards/winners) an
 
 The drawing lives in `assets/motion/orbit.js`, the scroll path and paper edges in `continuity.js`, and the shared illustration in `artwork.js`. The route logic in `transition.js` passes the art URL through session storage for six seconds at most. Each page measures its own destination, so a phone does not inherit desktop dimensions.
 
-## Next design passes
+## Phase 3 · Direct interaction on desktop and phone
 
-3. **Profile and credentials.** Connect the KL sculpture’s selected part to the matching skill group. Test longer certificate titles and portrait scans with one hand. Keep the academic disclosure quiet.
-4. **Content and performance.** Collect real project evidence, dates and measurement context before adding results. Review the portrait edge and type at device resolution. Profile GPU frame time, long tasks and image delivery on an ordinary Android phone and iOS Safari.
+- **Profile.** Select Study, Build or Practice with the tabs or arrow keys. Build and Practice pair each selectable row with a point on the sculpture. Tap a point or activate a row to hold the selection. Repeat to release it. Mouse hover and keyboard focus preview a row. The rows still work when WebGL is unavailable.
+- **Selected work.** Use the terrain slider, Next typo and Run again to try the examples in place. The title and arrow still open each case study. The controls live in the project templates in `scripts/sync-content.mjs`, with behavior in `assets/motion/project-controls.js` and `terrain.js`.
+- **Case studies.** Change the terrain slice and rainfall independently. In IntelliType, activate a key with a tap, Enter or Space. The onscreen spacebar accepts the suggested word. The admissions simulation alternates which request gets the seat.
+- **Certificates.** Swipe, use the arrows or select a title. Enter or Space on the stack opens the scan. Tap the scan or use the zoom button. While enlarged, drag or use the arrow keys to pan. Press 0 to fit, then use left and right to change scans. Escape restores focus. `assets/motion/scan-viewer.js` handles sizing and gestures. Verification links come from each record.
+- **Index and Contact.** Open search from Index with the command button, Ctrl/Command + K or /. Escape returns to the Index button. With motion on, press the closing KL seal to send the yellow point around the orbit and drop two tokens. The email and CV links remain available with motion off.
+
+## Phase 4 · Evidence and release checks
+
+Collect real project evidence, dates and measurement context before adding results. Review the portrait edge and type at device resolution. Profile GPU frame time, long tasks and image delivery on an ordinary Android phone and iOS Safari.
 
 ## Review gates
 

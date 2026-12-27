@@ -2,10 +2,44 @@
 (() => {
   const ns = 'http://www.w3.org/2000/svg';
 
+  // Direct links can cross the entire pin in one scroll update. Transition
+  // the real DOM between the measured bezel pose and its normal page layout.
+  function coverLinks(cover, gate, pin) {
+    let handoff, backdrop;
+    function cancel() {
+      handoff?.cancel();
+      backdrop?.cancel();
+      handoff = backdrop = null;
+    }
+    function cross(opening) {
+      const from = cover.style.transform || 'none';
+      cancel();
+      window.PortfolioMotion.scrollToY(opening ? pin.end : 0);
+      const to = cover.style.transform || 'none';
+      if (!cover.animate || from === to) return;
+      const timing = { duration: 320, easing: 'cubic-bezier(.2,.65,.3,1)' };
+      if (opening) backdrop = gate.animate({ visibility: ['visible', 'visible'] }, timing);
+      handoff = cover.animate({ transform: [from, to] }, timing);
+    }
+    return {
+      cancel,
+      open() { if (scrollY < pin.end) cross(true); },
+      home(scroll) {
+        const arrive = () => {
+          // An interrupted jump belongs to the visitor. Never pull them back.
+          if (Math.abs(scrollY - pin.end) <= 1) cross(false);
+        };
+        if (scrollY > pin.end + 1) scroll(pin.end, { duration: .62, onComplete: arrive });
+        else cross(false);
+      },
+    };
+  }
+
   function traceWork(arc, bead, orbit, plotOrbit) {
     const track = document.querySelector('.orbit-path');
     const line = track.querySelector('path');
     const marker = document.querySelector('.work-satellite');
+    const heading = document.querySelector('.work-head');
     const original = [track.getAttribute('viewBox'), line.getAttribute('d')];
     const state = { progress: 0 };
     // Sample geometry only after a resize. Reading an SVG point during a
@@ -23,26 +57,32 @@
       marker.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
     }
     function measure() {
-      if (arc.closest('.is-projecting')) return;
+      if (arc.closest('.is-projecting')) {
+        points.length = 0;
+        return;
+      }
       const bounds = track.getBoundingClientRect();
       const departure = arc.getPointAtLength(arc.getTotalLength() * .99);
       const point = new DOMPoint(departure.x, departure.y).matrixTransform(arc.getScreenCTM());
       const x = point.x - bounds.left, y = point.y - bounds.top;
       const w = bounds.width, h = bounds.height;
+      const endX = heading.getBoundingClientRect().left - bounds.left;
+      if (!w || !h) return;
       // Stay in the outer gutter until we have passed the intro controls.
       const edge = w * .978;
       track.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
       line.setAttribute('d', [
         'M', x, y,
         'C', edge, y * .89, edge, y * .46, edge, -12,
-        'C', edge, h * .56, w * .38, h * .9, w * .06, h * .88,
+        'C', edge, h * .56, w * .38, h * .9, endX, h * .88,
       ].join(' '));
       const length = line.getTotalLength();
       for (let i = 0; i <= steps; i++) points[i] = line.getPointAtLength(length * i / steps);
       draw();
     }
     // The opening temporarily projects the portrait into the laptop bezel.
-    window.addEventListener('portfolio:opened', measure);
+    const measureOnce = () => { if (!points.length) measure(); };
+    window.addEventListener('portfolio:opened', measureOnce);
     measure();
     gsap.set(marker, { left: 0, top: 0 });
     const sequence = gsap.timeline({
@@ -62,7 +102,7 @@
       .to(state, { progress: 1, duration: .73, ease: 'sine.inOut', onUpdate: draw }, .09);
 
     return () => {
-      window.removeEventListener('portfolio:opened', measure);
+      window.removeEventListener('portfolio:opened', measureOnce);
       track.setAttribute('viewBox', original[0]);
       line.setAttribute('d', original[1]);
       line.style.removeProperty('stroke-dashoffset');
@@ -94,5 +134,5 @@
     return () => echo.remove();
   }
 
-  window.PortfolioContinuity = { traceWork, paperEdge };
+  window.PortfolioContinuity = { coverLinks, traceWork, paperEdge };
 })();

@@ -161,21 +161,21 @@
           ease: 'power3.out',
           scrollTrigger: { trigger: '.cs-shap-strip', start: 'top 95%', once: true },
         });
+        let slice = .5;
+        function updateWeights(t) {
+          const weights = [0.28 + t * 0.66, 0.60 + t * 0.22, 0.56 - t * 0.14, 0.45 - t * 0.10];
+          fills.forEach((fill, idx) => {
+            const offset = (slice - .5) * (idx % 2 === 0 ? .26 : -.18);
+            fill.style.transform = `scaleX(${clamp(weights[idx] + offset, .22, .96).toFixed(3)})`;
+          });
+        }
         const applyRain = (mm) => {
           const t = clamp((mm - 40) / 220, 0, 1);
           const score = (0.24 + t * 0.71).toFixed(2);
           const grade = t < 0.3 ? 'Low' : t < 0.6 ? 'Elevated' : t < 0.82 ? 'High' : 'Critical';
           if (rainVal) rainVal.textContent = `${mm} mm/hr`;
           if (rainRisk) rainRisk.textContent = `${grade} (${score})`;
-          const weights = [
-            clamp(0.28 + t * 0.66, 0.24, 0.96),
-            clamp(0.60 + t * 0.22, 0.24, 0.96),
-            clamp(0.56 - t * 0.14, 0.24, 0.96),
-            clamp(0.45 - t * 0.10, 0.24, 0.96),
-          ];
-          fills.forEach((fill, idx) => {
-            fill.style.transform = `scaleX(${weights[idx].toFixed(3)})`;
-          });
+          updateWeights(t);
         };
         if (rainInput) {
           applyRain(Number(rainInput.value));
@@ -185,15 +185,9 @@
           });
         }
         if (terrainPlate) {
-          const baseScales = [0.56, 0.68, 0.54, 0.42];
-          terrainPlate.addEventListener('terrain:slice', (e) => {
-            const r = e.detail?.ratio ?? 0.5;
-            const rainRatio = rainInput ? clamp((Number(rainInput.value) - 40) / 220, 0, 1) : 0.48;
-            fills.forEach((fill, idx) => {
-              const base = idx === 0 ? 0.28 + rainRatio * 0.66 : baseScales[idx];
-              const mod = base + (r - 0.5) * (idx % 2 === 0 ? 0.26 : -0.18);
-              fill.style.transform = `scaleX(${clamp(mod, 0.22, 0.96).toFixed(3)})`;
-            });
+          terrainPlate.addEventListener('terrain:slice', e => {
+            slice = e.detail.ratio;
+            updateWeights(rainInput ? (rainInput.valueAsNumber - 40) / 220 : .48);
           });
         }
       }
@@ -275,8 +269,9 @@
       }
 
       const input = $('[data-demo-word]');
+      const letters = ['h', 'e', 'k', 'l', 'o'];
       let typed = '';
-      function applyDecode(inputText, activeButton = null) {
+      function applyDecode(inputText, activeButton = null, pressedKey = null) {
         vizTl?.pause();
         manual = Boolean(inputText);
         const raw = inputText || 'helko';
@@ -290,14 +285,12 @@
           button.setAttribute('aria-pressed', String(selected));
         });
 
-        if (!animate) return;
-        const pickIdx = clamp(Math.floor(((raw.charCodeAt(raw.length - 1) || 104) % 5)), 0, 4);
-        const [cx, cy] = centers[pickIdx];
-        keysAll.forEach((el, idx) => {
-          const lit = idx === pickIdx || idx === (pickIdx + 1) % 5;
-          el.classList.toggle('is-lit', lit);
-          if (lit) gsap.fromTo(facesAll[idx], { y: 0 }, { y: 5, duration: .09, yoyo: true, repeat: 1, ease: 'power2.inOut', overwrite: 'auto' });
-        });
+        const typo = [...raw].findIndex((c, i) => word[i] !== c);
+        const key = pressedKey ?? letters.indexOf(typo < 0 ? raw.at(-1) : raw[typo]);
+        keysAll.forEach((el, idx) => el.classList.toggle('is-lit', idx === key));
+        if (!animate || key < 0) return;
+        const [cx, cy] = centers[key];
+        gsap.fromTo(facesAll[key], { y: 0 }, { y: 5, duration: .09, yoyo: true, repeat: 1, ease: 'power2.inOut', overwrite: 'auto' });
         gsap.to(blob, { attr: { cx, cy, r: 58 }, duration: .25, ease: 'power2.out', overwrite: 'auto' });
         gsap.to(beams, { opacity: .94, duration: .2 });
       }
@@ -343,24 +336,22 @@
           gsap.to(beams, { opacity: .92, duration: .2 });
         });
       }
-      keysAll.forEach((kEl, i) => {
-        kEl.style.cursor = 'pointer';
-        const face = facesAll[i];
-        const letters = ['h', 'e', 'k', 'l', 'o'];
-        const focusKey = () => {
-          vizTl?.pause();
-          if (i < letters.length) {
-            typed = (typed + letters[i]).slice(-10);
-            applyDecode(typed);
-            return;
-          }
-          if (!animate) return;
-          keysAll.forEach((el) => el.classList.toggle('is-lit', el === kEl));
-          gsap.fromTo(face, { y: 0 }, { y: 5, duration: .1, yoyo: true, repeat: 1, ease: 'power2.inOut', overwrite: 'auto' });
-          gsap.to(blob, { attr: { cx: centers[i][0], cy: centers[i][1], r: 56 }, duration: .32, ease: 'power2.out' });
-          gsap.to(beams, { opacity: .9, duration: .25 });
+      svgEl?.setAttribute('role', 'group');
+      keysAll.forEach((key, i) => {
+        const letter = letters[i];
+        key.setAttribute('tabindex', '0');
+        key.setAttribute('role', 'button');
+        key.setAttribute('aria-label', letter?.toUpperCase() || 'Space, accept suggestion');
+        const press = () => {
+          typed = letter ? (typed + letter).slice(-(input?.maxLength || 12)) : decodeSample(typed || 'helko').word;
+          applyDecode(typed, null, i);
         };
-        kEl.addEventListener('click', focusKey);
+        key.addEventListener('click', press);
+        key.addEventListener('keydown', e => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          if (!e.repeat) press();
+        });
       });
       if (animate) stage.addEventListener('pointerleave', () => {
         gsap.to(facesAll, { y: 0, duration: .24, ease: 'power2.out', clearProps: 'y' });
@@ -380,7 +371,7 @@
       const fireBtn = $('[data-race-fire]');
       const outA = $('[data-race-a]');
       const outB = $('[data-race-b]');
-      let aWins = true;
+      let aWins = false;
 
       // Packet positions are absolute SVG coordinates. Both inputs converge
       // at the lock. Only the successful transaction exits toward the seat.
@@ -418,6 +409,8 @@
         if (race?.isActive()) return;
         manual = true;
         vizTl?.pause();
+        $('rect', pktA).setAttribute('fill', aWins ? '#4ade80' : '#fda4af');
+        $('rect', pktB).setAttribute('fill', aWins ? '#fda4af' : '#4ade80');
         if (animate) {
           outA.textContent = 'Req A · Pending';
           outB.textContent = 'Req B · Pending';
@@ -431,6 +424,7 @@
       fireBtn?.addEventListener('click', triggerManualRace);
 
       const triggerEl = $('.cs-stage-svg', stage);
+      triggerEl?.addEventListener('click', triggerManualRace);
       if (animate && triggerEl) {
         triggerEl.style.cursor = 'ew-resize';
         triggerEl.addEventListener('pointermove', (e) => {
@@ -441,7 +435,6 @@
           vizTl.pause().progress(p);
         });
         triggerEl.addEventListener('pointerleave', () => { if (!manual) vizTl.play(); });
-        triggerEl.addEventListener('click', triggerManualRace);
       }
     }
 
