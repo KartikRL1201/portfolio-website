@@ -207,7 +207,7 @@
     const traces = [...main.querySelectorAll('.work-orbit,.work-trace')];
     const parts = [title,foot,page,heading,text,dial,gallery,closing,graphic];
     let scenes = [], active, width, height, header, compact, certArrival, certExit, lastScroll = -1;
-    let faceOrbit, workFrame, lastArt, stampFrame, spindle, finalOrbit;
+    let faceOrbit, workFrame, lastArt, stampFrame, spindle, finalOrbit, spacePalette;
     const spaceInk = space.getContext('2d');
     const source = buffer(), target = buffer(), paths = buffer();
     const projectedSeat = [[0,0],[0,0],[0,0]];
@@ -245,7 +245,8 @@
       width = document.documentElement.clientWidth;
       header = mast.offsetHeight;
       height = innerHeight-header;
-      compact = width < 760;
+      compact = width <= 1020;
+      spacePalette = undefined;
       engrave(far,width,innerHeight,'#82b7ff');
       engrave(near,width,innerHeight,'#557dff');
       const yWork = top(work), yBook = top(book), yCert = top(cert), yLast = top(contact);
@@ -275,6 +276,8 @@
         if (canvas.height !== h) canvas.height = h;
       }
       resize(space,Math.round(width*scale),Math.round(height*scale));
+      space.style.height = height+'px';
+      joins.style.height = (height+header)+'px';
       spaceInk?.setTransform(space.width,0,0,space.height,0,0);
       resize(joins,Math.round(width*pixel),Math.round(innerHeight*pixel));
       joinInk?.setTransform(pixel,0,0,pixel,0,0);
@@ -288,7 +291,10 @@
             let y = r.top+scrollY;
             // Sticky content must be measured at the correct end of its
             // track, even while refreshing directly on the second chapter.
-            if (pin.contains(el)) y = yBook + r.top-pinY + (side ? 0 : window.PortfolioReel.travel);
+            if (pin.contains(el)) {
+              const offset = el===heading ? heading.offsetTop : r.top-pinY;
+              y = yBook + offset + (side ? 0 : window.PortfolioReel.travel);
+            }
             if (el===title || el===foot) y = yWork-$('.cover').offsetHeight+el.offsetTop;
             const local = y-(side ? end : start)-header;
             faces.push({el,side,x:r.left,y,local,h:r.height,transform:null,matrix:null});
@@ -351,11 +357,13 @@
     function plane(scene, side, u, lift, foreground) {
       const d = side ? 1-u : u;
       const dir = scene.sign*(side ? 1 : -1);
-      const focal = width*(compact ? 1.18 : .94);
+      // Keep the near and far edges of a phone's tall page at similar
+      // scales. A short focal length foreshortens the entire text column.
+      const focal = compact ? Math.max(width*1.55,height*1.22) : width*.94;
       const z = width*(scene.depth*lift+.28*d*d-(foreground ? .19*lift : 0));
-      const yaw = -dir*d*scene.angle*(compact ? 1.13 : 1.46)*(foreground ? .58 : 1);
+      const yaw = -dir*d*scene.angle*(compact ? .74 : 1.46)*(foreground ? .58 : 1);
       const offset = dir*width*(d*.62+.62*d*d*d);
-      const roll = scene.rise*lift*dir*(scene.name==='contact' ? .82 : .38);
+      const roll = scene.rise*lift*dir*(compact ? .22 : scene.name==='contact' ? .82 : .38);
       const rise = scene.rise*height*lift*(side ? 1 : -1);
       const ratio = 1+z/focal;
       return 'perspective('+focal+'px) '+move(offset*ratio,rise*ratio,-z)+
@@ -391,7 +399,7 @@
     function handoff(scene,t,lift,y) {
       if (!joinInk || scene.name==='archive') return;
       joins.hidden = false;
-      joinInk.clearRect(0,0,width,innerHeight);
+      joinInk.clearRect(0,0,width,height+header);
       const faces = scene.byElement;
       const cobalt = '#749fff', brass = '#ffd15b';
       let a,b,u,opacity;
@@ -478,8 +486,19 @@
       if (reveal) {
         const pitch = Math.sin(yaw*2)*.05+(scene?.sign || 0)*lift*.17;
         const paperSide = y > certArrival && y < certExit;
-        drawSpace(spaceInk,width,height,yaw,pitch,lift,paperSide);
-        space.style.opacity = reveal*(.42+.51*lift);
+        // On a phone carry the engraved lines on a single composited
+        // layer. Only a palette or viewport change needs a new engraving.
+        if (compact) {
+          if (spacePalette !== paperSide) {
+            drawSpace(spaceInk,width,height,0,0,0,paperSide);
+            spacePalette = paperSide;
+          }
+          space.style.transform = 'rotate('+pitch*.28+'rad) scale('+(1.025+.04*lift)+')';
+        } else {
+          space.style.removeProperty('transform');
+          drawSpace(spaceInk,width,height,yaw,pitch,lift,paperSide);
+        }
+        space.style.opacity = reveal*((compact ? .28 : .42)+.51*lift);
       }
       if (!scene) return;
       if (!active) enter(scene);

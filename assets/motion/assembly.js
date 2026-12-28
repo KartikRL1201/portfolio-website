@@ -246,6 +246,8 @@
         // The mast is opaque. Keep it outside the drawing buffer.
         mastHeight = header;
         const h = Math.max(1, height - header);
+        // Match the projection even as the mobile browser chrome moves.
+        canvas.style.height = h + 'px';
         const pixel = Math.min(1.6, devicePixelRatio, Math.sqrt(1900000 / (w*h)));
         canvas.width = Math.round(w * pixel);
         canvas.height = Math.round(h * pixel);
@@ -491,7 +493,6 @@
       wake();
     }, { signal });
     window.addEventListener('scroll', wake, { signal, passive: true });
-    window.addEventListener('resize', measure, { signal });
     signal.addEventListener('abort', window.PortfolioScenes.onVisibility(wake), { once:true });
     ScrollTrigger.addEventListener('refresh', measure);
     measure();

@@ -895,17 +895,14 @@
 
   function placeTabIndicator(tab, animate = true) {
     const bar = $('.stamp-indicator');
-    const tablist = $('.stamp-tabs');
-    if (!bar || !tablist || !tab) return;
-    // Projected screen coordinates change during the approach to Profile.
-    if (!tablist.offsetWidth) return;
-    const x = tab.offsetLeft;
-    const scaleX = tab.offsetWidth / (bar.offsetWidth || (tablist.offsetWidth / 3));
+    if (!bar || !tab) return;
+    // All three tabs and the indicator are one grid column wide.
+    const xPercent = Number(tab.dataset.pos) * 100;
     tabTween?.kill();
     if (!animate || !active || !window.gsap) {
-      gsap.set(bar, { x, scaleX });
+      gsap.set(bar, { xPercent });
     } else {
-      tabTween = gsap.to(bar, { x, scaleX, duration: .34, ease: 'power3.out' });
+      tabTween = gsap.to(bar, { xPercent, duration: .34, ease: 'power3.out' });
     }
   }
 
@@ -1006,18 +1003,20 @@
   // The two-column layout and the stacked one have different distances
   // above each chapter. Cache the old landmarks before a width change.
   const chapters = [$('#notebook'),$('#certificates'),$('#contact')];
+  const spread = $('.notebook-spread');
   let layout, resizeRaf = 0;
   const chapterTop = el => scrollY + el.getBoundingClientRect().top - $('.mast').offsetHeight;
   function rememberChapters() {
     if (layout && layout.width !== innerWidth) return;
     layout = { width:innerWidth, y:scrollY, tops:chapters.map(chapterTop),
-      sheet:Number($('.notebook-spread').dataset.activeSheet) };
+      sheet:Number(spread.dataset.activeSheet) };
   }
   ScrollTrigger.addEventListener('refresh', rememberChapters);
   new ResizeObserver(rememberChapters).observe($('main'));
   window.addEventListener('scroll', () => {
-    if (layout?.width === innerWidth) layout.y = scrollY;
-    if (layout?.width === innerWidth) layout.sheet = Number($('.notebook-spread').dataset.activeSheet);
+    if (layout?.width !== innerWidth) return;
+    layout.y = scrollY;
+    layout.sheet = Number(spread.dataset.activeSheet);
   }, { passive:true });
   window.addEventListener('resize', () => {
     if (resizeRaf) return;
@@ -1039,8 +1038,6 @@
         layout = null;
         rememberChapters();
       }
-      const activeTab = $('.stamp-tab[aria-selected="true"]');
-      if (activeTab) placeTabIndicator(activeTab, false);
     });
   });
   if (window.scrollY > 40 || (location.hash && location.hash !== '#top') || document.documentElement.classList.contains('is-curtain-entering')) {

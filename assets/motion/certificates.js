@@ -262,7 +262,7 @@
       },
     })
       .fromTo(lbBackdrop, { opacity: 0 }, { opacity: 1, duration: 0.34, ease: 'power2.out' }, 0)
-      .fromTo(lbFrame, { x: dx, y: dy, scaleX: sx, scaleY: sy }, { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.48, ease: 'power3.inOut' }, 0)
+      .fromTo(lbFrame, { x: dx, y: dy, scale: Math.min(sx, sy) }, { x: 0, y: 0, scale: 1, duration: 0.48, ease: 'power3.inOut' }, 0)
       .fromTo([lbTop, lbFoot].filter(Boolean), { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.3, stagger: 0.05, ease: 'power3.out' }, 0.18);
   }
 
@@ -320,7 +320,7 @@
     lbTl = gsap.timeline({ onComplete: finishClose })
       .to([lbTop, lbFoot].filter(Boolean), { opacity: 0, y: 8, duration: 0.18, ease: 'power2.in' }, 0)
       .to(lbBackdrop, { opacity: 0, duration: 0.36, ease: 'power2.inOut' }, 0.04)
-      .to(lbFrame, { x: dx, y: dy, scaleX: sx, scaleY: sy, duration: 0.4, ease: 'power3.inOut' }, 0);
+      .to(lbFrame, { x: dx, y: dy, scale: Math.min(sx, sy), duration: 0.4, ease: 'power3.inOut' }, 0);
   }
 
   const advance = dir => selectByIndex(wrapIndex(activeIndex + dir));

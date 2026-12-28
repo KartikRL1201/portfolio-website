@@ -65,7 +65,7 @@ window.mountExhibit = function mountExhibit() {
       ], 1120, 220);
     }
     listen(art.closest('figure').querySelector('[data-next-slice]'), 'click', shower);
-    listen(art, 'pointerdown', shower);
+    listen(art, 'click', shower);
     return shower;
   }
 
@@ -167,12 +167,15 @@ window.mountExhibit = function mountExhibit() {
   }
 
   const visible = new Set();
+  const compact = matchMedia('(max-width:1020px)');
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) {
       if (entry.intersectionRatio < .25) visible.delete(entry.target);
       else {
         visible.add(entry.target);
-        arrivals.get(entry.target)();
+        const arrive = arrivals.get(entry.target);
+        if (compact.matches) window.PortfolioScenes.whenStill(arrive);
+        else arrive();
       }
     }
   }, { threshold: .25 });
@@ -180,7 +183,9 @@ window.mountExhibit = function mountExhibit() {
     const art = document.querySelector('.work-entry .' + name + '-plate .plate-art');
     if (!art) continue;
     const enter = build(art);
-    arrivals.set(art, enter);
+    arrivals.set(art, () => {
+      if (visible.has(art) && !controller.signal.aborted) enter();
+    });
     observer.observe(art);
     listen(art, 'pointerenter', e => {
       if (e.pointerType === 'mouse' && !window.PortfolioScenes?.moving()) enter();

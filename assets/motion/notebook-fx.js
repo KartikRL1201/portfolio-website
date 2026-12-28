@@ -11,6 +11,7 @@
   let sealState = { angle: 0, lastAzm: null, raf: 0, inView: false, boost: 0 };
   let buildTheater = null;
   let practiceLab = null;
+  const compact = matchMedia('(max-width:1020px)');
 
   const DOT_THEMES = {
     light: ['#244fe4', '#d97706'],
@@ -29,6 +30,17 @@
     }
 
     const dir = Number(incoming.dataset.sheet || 0) >= Number(outgoing.dataset.sheet || 0) ? 1 : -1;
+    if (compact.matches) {
+      // The reel already moves the whole spread on narrow screens. Give
+      // only the new page a short entrance, with no per-row layout reads.
+      const turn = incoming.animate([
+        { opacity: .28, transform: 'translateY(' + dir * 12 + 'px)' },
+        { opacity: 1, transform: 'none' },
+      ], { duration: 260, easing: 'ease-out' });
+      activeTurn = { revert: () => turn.cancel() };
+      turn.onfinish = () => { activeTurn = null; };
+      return;
+    }
     const sels = ['.study-editorial', '.build-skill-theater', '.practice-bottom-stage'];
     const outTargets = sels.map((s) => $(s, outgoing)).filter(Boolean);
     const inTargets = sels.map((s) => $(s, incoming)).filter(Boolean);
@@ -316,14 +328,17 @@
     });
     ro.observe(textEl);
 
-    const onDown = (e) => {
+    const onBurst = (e) => {
       if (!motionOn || e.button !== 0) return;
-      if (e.pointerType === 'touch') scatterBurst(.5);
-      else if (stageEl.dataset.dotBurst === '1') scatterBurst(.85);
+      // A vertical swipe cancels pointerup. Only sample glyphs for taps.
+      if (e.pointerType === 'touch') {
+        if (e.type === 'pointerup') scatterBurst(.5);
+      } else if (e.type === 'pointerdown' && stageEl.dataset.dotBurst === '1') scatterBurst(.85);
     };
     stageEl.addEventListener('pointermove', onMove, { passive: true });
     stageEl.addEventListener('pointerleave', onLeave);
-    stageEl.addEventListener('pointerdown', onDown, { passive: true });
+    stageEl.addEventListener('pointerdown', onBurst, { passive: true });
+    stageEl.addEventListener('pointerup', onBurst, { passive: true });
 
     return {
       stageEl,
@@ -336,7 +351,8 @@
         ro.disconnect();
         stageEl.removeEventListener('pointermove', onMove);
         stageEl.removeEventListener('pointerleave', onLeave);
-        stageEl.removeEventListener('pointerdown', onDown);
+        stageEl.removeEventListener('pointerdown', onBurst);
+        stageEl.removeEventListener('pointerup', onBurst);
         clearTrail();
       },
     };
@@ -707,7 +723,7 @@
     const clusters = [[0, 3, 6], [2, 0, 1, 3, 4], [5, 3, 4], [1, 4, 2]];
     const ivory = '#fffdf1', ice = '#97f4ff', gold = '#ffda35';
     const tau = Math.PI * 2;
-    let w = 0, h = 0, tall = false;
+    let w = 0, h = 0, tall = false, pixelRatio = 0;
     let raf = 0, inView = false;
     let focusCluster = null, pinnedCluster = nodes[pinnedNode]?.cluster ?? null;
     let hovered = -1, active = 2;
@@ -723,10 +739,13 @@
     function resize() {
       // The tab turns in perspective. Size from the resting layout, never its
       // temporary projected bounding box.
-      w = wrap.clientWidth;
-      h = wrap.clientHeight;
-      if (!w || !h) return;
+      const width = wrap.clientWidth, height = wrap.clientHeight;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (w === width && h === height && pixelRatio === dpr) return;
+      w = width;
+      h = height;
+      pixelRatio = dpr;
+      if (!w || !h) return;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
@@ -838,7 +857,7 @@
 
     function draw(ts = performance.now()) {
       raf = 0;
-      if (!w || !h || currentSheetIdx !== 2 || window.PortfolioScenes.hidden) return;
+      if (!inView || !w || !h || currentSheetIdx !== 2 || window.PortfolioScenes.hidden) return;
       const t = motionOn ? ts * .001 : 0;
       const group = clusters[focusCluster];
       if (!group && hovered < 0 && motionOn && ts - pulseStart > 2400) {
@@ -864,13 +883,16 @@
         trace(nodes[a], nodes[b], bend, wave, lit, (t * .62 + i * .19) % 1);
       });
       nodes.forEach((n, i) => hub(n, t * 2.5, i === primary));
-      if (motionOn && inView) raf = requestAnimationFrame(draw);
+      if (motionOn) {
+        if (compact.matches && window.PortfolioScenes.moving()) window.PortfolioScenes.whenStill(syncRun);
+        else raf = requestAnimationFrame(draw);
+      }
     }
 
     function syncRun() {
       cancelAnimationFrame(raf);
       raf = 0;
-      if (currentSheetIdx === 2 && !window.PortfolioScenes.hidden) {
+      if (inView && currentSheetIdx === 2 && !window.PortfolioScenes.hidden) {
         resize();
         draw();
       }
@@ -972,6 +994,7 @@
         syncRun();
       },
       dispose() {
+        inView = false;
         if (raf) cancelAnimationFrame(raf);
         raf = 0;
         io.disconnect();
@@ -1074,7 +1097,7 @@
     const bandIo = new IntersectionObserver(([entry]) => {
       nearby = entry.isIntersecting;
       if (nearby) window.PortfolioScenes.whenStill(prepare);
-    }, { rootMargin: '140px 0px' });
+    }, { rootMargin: compact.matches ? '1200px 0px' : '140px 0px' });
     // Reapply the selected row before scroll anchoring measures its height.
     if (domain || node >= 0) initBand();
     else bandIo.observe(band);
@@ -1109,7 +1132,7 @@
       window.PortfolioStamp?.setFocusTier?.(null);
       buildTheater?.sync?.();
       practiceLab?.sync?.();
-      if (currentSheetIdx === 2) playPracticeTypographyReveal(band);
+      if (currentSheetIdx === 2 && !compact.matches) playPracticeTypographyReveal(band);
 
     },
     onTelemetry(info) {

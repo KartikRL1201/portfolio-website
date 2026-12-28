@@ -4,6 +4,7 @@
   const $ = s => document.querySelector(s);
   const track = $('.notebook-track');
   const pin = $('.notebook-pin');
+  const heading = $('.profile-heading');
   const deck = $('.notebook-deck');
   const instrument = $('.notebook-left');
   const stage = $('.stamp-stage');
@@ -14,8 +15,8 @@
   const camera = { lift:0, balance:0 };
   let stops = [0,0,0], overflow = [0,0], turns, top, travel = 0;
   let active = false, select, rise, refresh, lastWinding;
-  let index = 0, pan = 0, shift = 0;
-  let parked = Infinity, balance = 0;
+  let index = 0, pan = 0, shift = 0, trackY = 0;
+  let parked = Infinity, balance = 0, compact, sideBySide;
   let recordReturn, recordFrame;
 
   function offset(el) {
@@ -35,16 +36,20 @@
   function measure() {
     const header = $('.mast').offsetHeight;
     const h = innerHeight - header;
-    const available = h - offset(deck) - (innerWidth > 1020 ? h*.018 : Math.min(48,h*.06));
-    parked = innerWidth > 1020 ? Math.max(0,offset(stage)-Math.max(12,(h-stage.offsetHeight)*.5)) : Infinity;
-    const heading = $('.profile-heading');
+    compact = innerWidth <= 1020;
+    sideBySide = compact && offset(deck) < offset(stage) + stage.offsetHeight;
+    const available = h - offset(deck) - (compact ? 18 : h*.018);
+    parked = compact ? Infinity : Math.max(0,offset(stage)-Math.max(12,(h-stage.offsetHeight)*.5));
     overflow = pages.slice(0,2).map(page => {
       const excess = Math.max(0,Math.ceil(page.offsetHeight-available));
+      if (compact) return excess;
       return excess > heading.offsetHeight*.5 ? Math.max(excess,heading.offsetTop+heading.offsetHeight+8) : excess;
     });
     // A tall leaf already has a natural reading interval. Shorten its
     // turn so the next instrument arrives while the swipe is still moving.
-    turns = overflow.map(distance => Math.round(Math.min(710,Math.max(270,h*.84-distance*.85))));
+    turns = overflow.map(distance => compact
+      ? Math.round(Math.max(210, Math.min(465,h*.56)-distance*.48))
+      : Math.round(Math.min(710,Math.max(270,h*.84-distance*.85))));
     const build = overflow[0]+turns[0];
     stops = [0,build,build+overflow[1]+turns[1]];
     travel = stops[2];
@@ -56,16 +61,21 @@
   function position() {
     const y = camera.lift-pan;
     pin.style.transform = y ? 'translate3d(0,'+y+'px,0)' : '';
-    // In two columns, keep the armillary beside the open paper as the
-    // text moves up. Its particles follow the same projection.
-    balance = camera.balance + (index === 0 ? Math.max(0,pan-parked) : 0);
+    // Keep the title and tabs in place while the longer sheets scroll.
+    // The final sheet releases the entire group to the Credentials turn.
+    const reading = compact && y < 0;
+    pin.classList.toggle('is-reading',reading);
+    heading.style.translate = reading ? '0 '+(-y)+'px' : '';
+    // In landscape, keep the instrument beside the moving text.
+    balance = sideBySide ? -y : camera.balance + (index === 0 ? Math.max(0,pan-parked) : 0);
     instrument.style.translate = balance ? '0 '+balance+'px' : '';
-    shift = y + balance + clamp(scrollY-top,travel);
+    shift = y + balance + trackY;
   }
 
   function sync() {
     if (!active) return;
     const x = clamp(scrollY-top,travel);
+    trackY = x;
     // A tab jump lands inside its reading interval, with room on either
     // side. Large trackpad flicks resolve directly to the correct stop.
     const next = x < stops[1]-.30*turns[0] ? 0 : x < stops[2]-.30*turns[1] ? 1 : 2;
@@ -79,10 +89,10 @@
       if (scrollY > top-2 && scrollY < top+travel+innerHeight*.5) {
         // Bring the dial back into view when the previous page was taller
         // than its frame. The returning paper pivots about its own axle.
-        camera.lift = Math.max(-innerHeight*.27,Math.min(innerHeight*.27,oldY+pan));
+        camera.lift = compact ? oldY+pan : Math.max(-innerHeight*.27,Math.min(innerHeight*.27,oldY+pan));
         camera.balance = balance - (index === 0 ? Math.max(0,pan-parked) : 0);
         if (camera.lift || camera.balance) rise = gsap.to(camera,{
-          lift:0, balance:0, duration:.55, ease:'power3.out', onUpdate:position,
+          lift:0, balance:0, duration:compact ? .38 : .55, ease:'power3.out', onUpdate:position,
         });
       }
       select?.(next);
@@ -118,7 +128,8 @@
       if (!active || index !== 0) return;
       if (opening) {
         ScrollTrigger.refresh();
-        const limit = Math.min(overflow[0],offset($('.academic-record summary'))-16);
+        const inset = compact ? heading.offsetTop + heading.offsetHeight + 12 : 16;
+        const limit = Math.min(overflow[0],offset($('.academic-record summary'))-inset);
         window.PortfolioMotion.scrollToY(top+Math.max(0,limit),.72);
       } else {
         window.PortfolioMotion.scrollToY(top+(recordReturn || 0),.48);
@@ -172,6 +183,8 @@
       camera.lift = camera.balance = balance = pan = shift = travel = 0;
       lastWinding = undefined;
       pin.style.removeProperty('transform');
+      pin.classList.remove('is-reading');
+      heading.style.removeProperty('translate');
       instrument.style.removeProperty('translate');
       track.style.removeProperty('--travel');
       track.style.removeProperty('--profile-top');
@@ -184,6 +197,7 @@
   window.PortfolioReel = {
     mount, go, stageY, frameRecord,
     get shift() { return shift; },
+    get stacked() { return compact && !sideBySide; },
     get balance() { return balance; },
     get travel() { return travel; },
     stop(i) { return active ? stops[i] : 0; },

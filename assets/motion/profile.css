@@ -595,10 +595,10 @@ html:not([data-motion=on]) .stamp-stage{cursor:default}
   .domain-row[aria-pressed=true] .domain-preview{grid-column:2/-1}
 }
 @media(max-width:1020px){
-  .notebook-pin{max-width:700px}
-  .notebook-spread{grid-template-columns:minmax(0,1fr);gap:32px}
+  .notebook-pin{max-width:700px;padding-block:clamp(12px,2.2svh,26px) clamp(38px,6svh,70px)}
+  .notebook-spread{grid-template-columns:minmax(0,1fr);gap:clamp(16px,2.6svh,28px)}
   .notebook-left,.notebook-right,.sheet{min-width:0;grid-column:1;grid-row:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
-  .study-editorial{grid-column:1;grid-row:1;gap:16px}
+  .study-editorial{grid-column:1;grid-row:1;gap:clamp(10px,1.5svh,18px)}
   .study-stats{grid-column:1;grid-row:2;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 20px}
   .study-stat-stack{grid-column:1/-1;min-width:0}
   .build-skill-theater{
@@ -610,42 +610,45 @@ html:not([data-motion=on]) .stamp-stage{cursor:default}
     gap:14px;
   }
   .skill-ribbon{width:100%}
-  .skill-loop{flex-wrap:wrap;gap:8px 18px;padding-right:0}
+  .skill-loop{flex-wrap:wrap;gap:8px 14px;padding-right:0}
   .skill-loop.is-clone{display:none}
   .domain-row{grid-template-columns:16px 26px minmax(0,1fr) auto}
   .domain-preview{display:none}
-  .practice-bottom-stage{grid-column:1;grid-row:2;grid-template-columns:1fr;gap:18px}
-  .practice-actions-row{flex-wrap:wrap}
-  .practice-bottom-stage{margin-top:14px}
-  .study-ed-heading h3{font-size:clamp(1.75rem,5vw,2.65rem)}
-  .study-statement{font-size:clamp(1.15rem,3.3vw,1.52rem)}
-  .skill-ribbon--major .skill-token{font-size:clamp(1.4rem,4vw,2rem)}
-  .skill-ribbon--minor .skill-token{font-size:.94rem}
-}
-
-@media(max-width:640px){
-  .study-ed-top{align-items:center;gap:12px}
-  .study-rotary-seal{width:76px;height:76px;margin-top:0}
-  .stat-value{font-size:clamp(1.85rem,8.6vw,3rem)}
-}
-
-@media(max-width:1020px){
-  .notebook-left{--size:clamp(284px,min(90vw,53svh),480px)}
+  .practice-bottom-stage{grid-column:1;grid-row:2;grid-template-columns:1fr;gap:12px}
+  .practice-editorial{position:relative}
+  .practice-actions-row{position:absolute;top:calc(100% + 28px);right:0;z-index:1}
+  .orbital-cta{width:78px;height:78px}
+  .practice-bottom-stage .study-stat{min-height:78px;padding-right:88px}
+  .study-ed-heading h3{font-size:clamp(1.55rem,5vw,2.4rem)}
+  .study-meta{margin-top:6px;font-size:clamp(.78rem,2.3vw,.92rem)}
+  .study-statement{font-size:clamp(1.0625rem,3.2vw,1.35rem)}
+  .skill-ribbon--major .skill-token{font-size:clamp(1.2rem,4vw,1.65rem)}
+  .skill-ribbon--minor .skill-token{font-size:.875rem}
+  .notebook-left{--size:clamp(174px,min(82vw,41svh,100svh - 508px),440px)}
+  .stamp-stage{width:min(100%,var(--size))}
   .instrument-dial{width:min(108%,calc(var(--size) * 1.12))}
-  .profile-heading{grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:24px}
+  .profile-heading{z-index:5;grid-template-columns:minmax(0,1fr);gap:6px;margin-bottom:clamp(14px,2.3svh,26px)}
   .profile-name,.stamp-tabs{grid-column:1}
   .profile-name{justify-content:space-between}
-  .stamp-tab{font-size:clamp(.95rem,3vw,1.25rem)}
-  #notebook-title{font-size:clamp(3rem,15vw,5.5rem)}
+  .stamp-tab{padding:10px 0;min-height:44px;font-size:clamp(.95rem,3vw,1.125rem)}
+  #notebook-title{font-size:clamp(2.7rem,min(13vw,7svh),4.6rem)}
   .stamp-tab .tab-num{font-size:.75rem}
   .part-leader{display:none}
+  .study-ed-top{align-items:center;gap:12px}
+  .study-rotary-seal{width:clamp(54px,15vw,76px);height:auto;aspect-ratio:1;margin-top:0}
+  .stat-value{font-size:clamp(1.85rem,8.6vw,3rem)}
+  .academic-record summary{padding-block:8px}
+  .sheet-links{justify-content:space-between;gap:4px 12px;margin:0}
+  .notebook-band .sheet-links a{font-size:clamp(.84rem,3.7vw,1rem)}
+  .notebook-pin.is-reading .profile-heading::before{
+    content:"";position:absolute;z-index:-1;inset:-30px calc(-1 * var(--gutter)) -12px;
+    background:linear-gradient(#102f9a calc(100% - 12px),transparent);
+  }
 }
 @media(max-width:500px){
-  .notebook-pin{padding-block:22px 84px}
-  .practice-field-wrap{height:256px}
+  .practice-field-wrap{height:224px}
   .stamp-pulse svg{width:31px;height:31px}
   .study-stat-mini{flex-wrap:wrap;gap:8px}
-  .sheet-links{gap:4px 16px}
   .study-ed-heading,.study-ed-top,.stamp-tab{min-width:0}
 }
 @media(max-width:359px){
@@ -653,20 +656,29 @@ html:not([data-motion=on]) .stamp-stage{cursor:default}
   .study-stats{grid-template-columns:1fr}
   .domain-row{grid-template-columns:14px minmax(0,1fr);gap:6px}
   .profile-name{gap:8px;flex-wrap:wrap}
-  .study-statement{font-size:1.125rem}
   .skill-token,.notebook-band{overflow-wrap:anywhere;white-space:normal}
   .sheet,.notebook-deck,.skill-loop,.practice-bottom-stage,.build-skill-theater,.skill-ribbon{min-width:0;max-width:100%}
 }
-@media(max-width:1020px) and (orientation:landscape) and (max-height:540px){
-  .profile-heading{grid-template-columns:1fr 1.2fr}
+@media(min-width:540px) and (max-width:1020px){
+  .profile-heading{grid-template-columns:auto minmax(0,1fr);gap:clamp(18px,4vw,46px)}
   .profile-name{gap:14px}
-  #notebook-title{font-size:clamp(2.4rem,7.5vw,3.5rem)}
+  #notebook-title{font-size:clamp(2.4rem,min(8.5vw,7svh),4.6rem)}
   .stamp-tabs{grid-column:2}
-  .stamp-tab{font-size:.9rem}
+  .stamp-tab{font-size:clamp(.92rem,2.5vw,1.1rem)}
   .stamp-tab .tab-num{display:none}
+}
+@media(min-width:540px) and (max-width:1020px) and (orientation:landscape){
   .notebook-pin{padding-top:12px}
   .profile-heading{margin-bottom:14px}
-  .notebook-left{--size:clamp(184px,calc(100svh - var(--mast-height) - 130px),300px)}
+  .notebook-spread{grid-template-columns: minmax(0, .85fr) minmax(0,1.15fr);gap:4vw}
+  .notebook-left{--size:clamp(152px,calc(100svh - var(--mast-height) - 96px),min(35vw,278px))}
+  .notebook-right{grid-column:2;grid-row:1}
+  .study-ed-heading h3{font-size:clamp(1.35rem,3.2vw,2rem)}
+  .study-meta{font-size:.8rem;line-height:1.4}
+  .study-rotary-seal{display:none}
+  .study-statement{font-size:1rem}
+  .study-editorial{gap:10px}
+  .practice-field-wrap{height:224px}
 }
 html[data-motion=off] .notebook-band *{transition:none}
 html[data-motion=off] .build-skill-theater{mask-image:none}

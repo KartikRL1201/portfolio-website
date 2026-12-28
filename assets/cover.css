@@ -118,7 +118,7 @@ html[data-motion=on] .cover-portal:not(.is-projecting) .cutout{transition:filter
 .notebook-band .section-curve{fill:var(--gallery)}
 .contact-band .section-curve{fill:var(--notebook)}
 .orbit-path path{stroke-dasharray:1 1}
-@media(max-width:760px), (max-width:980px) and (orientation:portrait){
+@media(max-width:509px), (max-width:980px) and (orientation:portrait){
   .orbit-path{stroke-width:2.2}
   .cover{padding-block:calc(var(--mast-height) + 14px) 10px}
   .cover-grid{grid-template-columns:minmax(0,1fr);align-content:center;padding-block:0 16px}
@@ -141,12 +141,21 @@ html[data-motion=on] .cover-portal:not(.is-projecting) .cutout{transition:filter
 
 /* On short, wide displays fit the main actions into the camera aperture.
    The location can follow below it at large text sizes. */
-@media(min-width:761px) and (max-height:500px) and (orientation:landscape){
+@media(max-width:1020px) and (max-height:600px){
+  :root{--mast-height:52px}
+}
+@media(min-width:510px) and (max-width:980px) and (orientation:landscape){
   .cover{padding-block:var(--mast-height) 8px}
-  .cover-grid{padding-block:12px}
-  .cover h1{font-size:clamp(3rem,15svh,4.5rem)}
-  .cover-intro{font-size:1rem;margin-block:16px}
-  .portrait{width:min(100%,75svh)}
+  .cover-grid{padding-block:8px;grid-template-columns:50% 50%}
+  .cover h1{font-size:min(12vw,16svh,6rem)}
+  .cover-intro{font-size:1rem;margin-block:14px;line-height:1.36}
+  .portrait{width:min(100%,72svh)}
+  .cover-actions{column-gap:14px;font-size:.9rem}
+  .work-jump{gap:8px}
+}
+@media(max-width:980px){
+  .cover-portal.is-projecting>.cover{outline:0;border-radius:0}
+  .cutout{aspect-ratio:422/571;object-fit:contain}
 }
 
 /* A single line spans the last part of the portrait and the work heading. */

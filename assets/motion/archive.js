@@ -10,6 +10,7 @@
   const base = $('.cert-base');
   const stack = $('.cert-stack');
   const cards = [...stack.querySelectorAll('.cert-card')];
+  const controls = [...archive.querySelectorAll('.cert-arrows,.cert-ledger')];
   const scrollwork = $('.cert-engraving');
   const rose = $('.cert-guilloche');
   const wreath = $('.cert-wreath');
@@ -81,6 +82,7 @@
 
   let position = 0, progress = 0, arrival = 1, awake = false, running = false;
   let source, destination, centerScan, width=0, height=0, departure, corner, landing;
+  let compact, viewportHeight, scanShift = 0;
   const light = { x:0, y:0, r:0, strength:0, spin:0, p:0 };
   let settledAt = 1, current = 0, foldedAway = false;
   function syncStamp() {
@@ -93,14 +95,15 @@
     const total = cards.length;
     const turn = position*tau/total;
     light.spin = turn;
+    scrollwork.style.opacity = running ? smooth(.32,.8,progress) : 1;
+    if (!arrival && foldedAway) return;
     rose.style.transform = 'rotate('+(turn*.38+(1-arrival)*1.85)+'rad)';
     wreath.style.transform = 'rotate('+(-turn*.26-(1-arrival)*1.34)+'rad)';
-    scrollwork.style.opacity = running ? smooth(.32,.8,progress) : 1;
     const slot = tau/total;
     const shift = .5-.5*Math.cos(position*tau);
     if (!arrival) {
       // Keep the stack itself in the tab order throughout the handoff.
-      if (!foldedAway) cards.forEach(card => { card.style.visibility = 'hidden'; });
+      cards.forEach(card => { card.style.visibility = 'hidden'; });
       foldedAway = true;
       return;
     }
@@ -127,8 +130,9 @@
       const x = width*(side*(.31+.132*far)*deploy + Math.sign(side)*pass*.105) + folded*side*.14*spread
         + (centerScan ? (light.x-centerScan.x)*folded : 0);
       const tuck = .19*far*smooth(.72,1,deploy);
-      const y = height*(-.016 - .155*depth + tuck + .05*folded - pass*.048 - (.16+depth*.29)*orbit);
-      const rise = centerScan ? (light.y-centerScan.y)*folded : 0;
+      const arc = compact ? .07+depth*.16 : .16+depth*.29;
+      const y = height*(-.016 - .155*depth + tuck + .05*folded - pass*.048 - arc*orbit);
+      const rise = centerScan ? (light.y-centerScan.y+scanShift)*folded : 0;
       const rx = -1+depth*8 + folded*38;
       const ry = -side*(53+76*far)-Math.sign(side)*pass*24+spin;
       const rz = side*(14+far*3)+folded*(side*26-7);
@@ -170,7 +174,11 @@
     const end = base.getBoundingClientRect();
     const paper = stack.getBoundingClientRect();
     const edge = archive.getBoundingClientRect().top + scrollY;
-    source = { ...center(start), edge:start.left*.4, size:Math.min(start.width,start.height) };
+    viewportHeight = innerHeight;
+    compact = innerWidth <= 1020;
+    const gutter = $('.notebook-pin').getBoundingClientRect().left;
+    source = { ...center(start), edge:compact ? gutter*.45 : start.left*.4,
+      size:Math.min(start.width,start.height), stacked:window.PortfolioReel.stacked };
     source.y = window.PortfolioReel.stageY(true)+start.height*.5;
     centerScan = center(paper);
     destination = { ...center(end), size:end.width/.838 };
@@ -180,7 +188,7 @@
     const release = $('#notebook').getBoundingClientRect().top+scrollY-header+window.PortfolioReel.travel;
     corner = Math.max(release+(innerHeight-header)*.08,edge-innerHeight);
     // A tall Practice page needs a longer approach down the side margin.
-    departure = Math.min(corner,Math.max(release+innerHeight*.06,source.y-innerHeight*.4));
+    departure = Math.min(corner,Math.max(release+innerHeight*(source.stacked ? .14 : .06),source.y-innerHeight*.4));
     landing = edge-header;
   }
 
@@ -196,7 +204,7 @@
     const t = longRoute ? clamp((value-approach)/(1-approach)) : value;
     const arc = Math.sin(pi*t);
     const arrive = smooth(.28,.72,t);
-    const margin = Math.max(16,source.edge);
+    const margin = Math.max(compact ? 7 : 16,source.edge);
     // Hold the ring edge-on next to the last lines of Practice. Once the
     // text moves away, open the ring towards the lens, then level it out
     // directly beneath the new scan. All poses are reversible.
@@ -205,7 +213,8 @@
     let size = mix(source.size,destination.size,smooth(.26,.95,t));
     if (longRoute) {
       x = mix(mix(source.x,margin,leave),destination.x,arrive);
-      size = mix(size,Math.min(136,source.size*.35),leave*(1-arrive));
+      const edgeSize = Math.min(136,source.size*.35,compact ? margin*5 : Infinity);
+      size = mix(size,edgeSize,leave*(1-arrive));
       const tilt = smooth(.24,.44,progress)-smooth(.44,.62,progress);
       x = Math.max(x,size*(.47*Math.abs(Math.cos(tilt*1.528))+.036)+2);
     } else {
@@ -214,8 +223,18 @@
     }
     const startY = source.y-departure;
     const restY = destination.y-landing;
-    const lift = longRoute ? mix(startY,innerHeight*.43,leave) : startY;
-    const y = departure+route*value+mix(lift,restY,smooth(0,1,t))-innerHeight*(longRoute ? .02 : .07)*arc;
+    const scroll = departure+route*value;
+    // On a stacked page, follow the dial upwards until the ring has
+    // cleared the copy. Then it can descend along the outer margin.
+    const lift = !longRoute ? startY : source.stacked
+      ? mix(source.y-scroll,viewportHeight*.22,smooth(.28,1,leave))
+      : mix(startY,viewportHeight*.43,leave);
+    const y = scroll+mix(lift,restY,smooth(0,1,t))-viewportHeight*(longRoute ? .02 : .07)*arc;
+    // The room projects the gallery from its landing position while
+    // the flying ring stays in document coordinates.
+    scanShift = compact ? landing-scroll : 0;
+    const opacity = compact && t < .96 ? String(smooth(.75,.96,t)) : '';
+    for (const el of controls) el.style.opacity = opacity;
     light.x = x;
     light.y = y;
     light.r = size*.423;
@@ -225,7 +244,7 @@
     canvas.style.transform = progress === 0 ? '' : 'translate3d('+(x-source.x).toFixed(2)+'px,'+
       (y-source.y).toFixed(2)+'px,0) scale('+(size/source.size).toFixed(4)+')';
     leader.style.opacity = 1-smooth(0,.03,progress);
-    dial.style.opacity = 1-smooth(.08,.62,progress);
+    dial.style.opacity = 1-smooth(.08,compact ? .41 : .62,progress);
     dial.style.rotate = progress*105+'deg';
     stage.classList.toggle('is-departing',progress>.03);
     arrival = clamp((t-.36)/.64);
@@ -263,6 +282,7 @@
       scrollwork.classList.remove('is-live');
       canvas.style.removeProperty('transform');
       for (const el of [leader,dial]) el.style.removeProperty('opacity');
+      for (const el of controls) el.style.removeProperty('opacity');
       dial.style.removeProperty('rotate');
       stage.classList.remove('is-departing');
       showCards();

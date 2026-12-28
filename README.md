@@ -37,7 +37,7 @@ Pushes to `main` trigger a production build on Vercel. The last step of `npm run
 | `scripts/sync-content.mjs` | Templates for generated catalog sections |
 | `scripts/build-bundles.mjs` | Bundle manifests, minification and version pins |
 
-The HTML currently references homepage bundles at **v28** and case-study bundles at **v26**. Publishing changed assets requires new version suffixes. Update the build pins and corresponding HTML references together so visitors with cached assets get the new files. Commit the generated files with their sources.
+The HTML currently references homepage bundles at **v29** and case-study bundles at **v26**. Publishing changed assets requires new version suffixes. Update the build pins and corresponding HTML references together so visitors with cached assets get the new files. Commit the generated files with their sources.
 
 ### Add, replace or reorder a project
 

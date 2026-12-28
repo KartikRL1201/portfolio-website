@@ -574,6 +574,7 @@
     let chassis;
     const lamp = { value: T && new T.Vector3() };
     const mouse = matchMedia('(hover: hover) and (pointer: fine)');
+    const compact = matchMedia('(max-width:1020px)');
 
     let initialized = false;
     let contextLost = false;
@@ -883,11 +884,22 @@
       requestRender(true);
     }
 
+    function resumeSpin() {
+      if (!disposed && motionEnabled) requestRender();
+    }
+
     function renderFrame(ts = performance.now()) {
       raf = 0;
       if (!renderer || !scene || !camera || !turret) return;
       if (contextLost || window.PortfolioScenes.hidden || !(visible || archiveAwake) ||
           document.documentElement.classList.contains('cert-lb-open')) return;
+      // The edge-on ring and the landed plinth can ride the compositor
+      // between pose changes. Never skip a scrub, drag or carousel turn.
+      if (!dirty && compact.matches && archiveProgress > .28 &&
+          !dragState.active && window.PortfolioScenes.moving()) {
+        window.PortfolioScenes.whenStill(resumeSpin);
+        return;
+      }
       if (!software || dirty || dragState.active || ts - lastFrameTs >= 32) {
         if (lastFrameTs && motionEnabled) elapsed += Math.min(64, ts - lastFrameTs) * .001;
         dirty = false;
@@ -1020,7 +1032,6 @@
       lastX: 0,
       lastT: 0,
       vx: 0,
-      part: -1,
     };
 
     function lockDrag(e) {
@@ -1040,7 +1051,6 @@
       dragState.pointerId = e.pointerId;
       dragState.startX = dragState.lastX = e.clientX;
       dragState.startY = e.clientY;
-      dragState.part = nearestPart(e.clientX, e.clientY);
       dragState.lastT = performance.now();
       dragState.vx = 0;
       if (e.pointerType === 'mouse') lockDrag(e);
@@ -1064,7 +1074,9 @@
       state.targetHoverY = 0;
       state.targetHoverX = 0;
     }
-    hoverScope.addEventListener('pointerenter', refreshHoverBox, { passive: true });
+    hoverScope.addEventListener('pointerenter', e => {
+      if (e.pointerType === 'mouse') refreshHoverBox();
+    }, { passive: true });
     hoverScope.addEventListener('pointermove', onWideHover, { passive: true });
     hoverScope.addEventListener('pointerleave', onWideLeave);
 
@@ -1101,7 +1113,8 @@
       stage.classList.remove('is-dragging');
       if (e.type === 'pointerup' && Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY) < 7) {
         setPosition(currentIdx, { animate: motionEnabled });
-        if (dragState.part >= 0) onPart?.(currentIdx, dragState.part);
+        const part = nearestPart(e.clientX, e.clientY);
+        if (part >= 0) onPart?.(currentIdx, part);
         else pulse();
         return;
       }
@@ -1169,6 +1182,7 @@
       get markSeat() { return markSeat; },
       archive(progress, turn = 0, awake = false) {
         if (disposed || !motionEnabled) return;
+        if (archiveProgress === progress && archiveTurn === turn && archiveAwake === awake) return;
         archiveProgress = clamp(progress);
         archiveTurn = turn;
         archiveAwake = awake;

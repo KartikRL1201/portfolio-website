@@ -187,6 +187,9 @@
     const targetCover = coverEl || portalEl?.querySelector?.('.cover') || document.querySelector('.cover');
     if (!stage || !canvas || !targetCover || !T) return null;
     const coverGrid = targetCover.querySelector('.cover-grid');
+    const name = targetCover.querySelector('.dot-stage--hero');
+    const photo = targetCover.querySelector('.portrait');
+    const copy = targetCover.querySelector('.cover-copy');
     portalEl?.classList?.add('has-laptop');
 
     const isSoftware = detectSoftwareGL();
@@ -397,7 +400,7 @@
     let idleRaf = 0;
     let idleTimer = 0;
     let stageW, stageH, coverW, coverH;
-    let contentCenter, contentHeight;
+    let contentCenter, contentHeight, stacked;
 
     // Diff cache avoids redundant CSS style invalidation on every idle animation frame
     let prevTransform = '';
@@ -437,11 +440,17 @@
       if (!w || !h) return;
       const nextW = targetCover.offsetWidth;
       const nextH = targetCover.offsetHeight;
-      const gridH = coverGrid?.offsetHeight || h;
-      const center = (coverGrid?.offsetTop || 0) + gridH / 2;
+      // Frame the live name and portrait on a narrow device. The intro and
+      // links enter below the bezel as the camera reaches the full page.
+      const singleColumn = getComputedStyle(copy).display === 'contents';
+      const top = singleColumn ? name.offsetTop : coverGrid.offsetTop;
+      const bottom = singleColumn ? photo.offsetTop + photo.offsetHeight : top + coverGrid.offsetHeight;
+      const gridH = bottom - top;
+      const center = top + gridH / 2;
       // ResizeObserver delivers the initial dimensions again after first paint.
       if (w === stageW && h === stageH && nextW === coverW && nextH === coverH &&
-          gridH === contentHeight && center === contentCenter) return;
+          gridH === contentHeight && center === contentCenter && stacked === singleColumn) return;
+      stacked = singleColumn;
       coverW = nextW;
       coverH = nextH;
       contentHeight = gridH;
@@ -486,11 +495,12 @@
 
       const tNow = (now - startClock) * 0.001;
 
-      // Hinge opens ~54 deg -> 98 deg -> 90 deg perpendicular square
+      // A steeper initial lid keeps the face legible on a small screen.
       let lidRx;
       if (p < 0.44) {
         const t = easeInOut(p / 0.44);
-        lidRx = 0.64 + (-0.14 - 0.64) * t;
+        const start = stacked || stageW <= 980 ? .23 : .64;
+        lidRx = start + (-.14 - start) * t;
       } else {
         const t = easeInOut(clamp((p - 0.44) / 0.42, 0, 1));
         lidRx = -0.14 * (1 - t);
@@ -508,7 +518,8 @@
       // Frame full workstation chassis + lid safely below floating masthead and above HUD
       const fitDistW = (dims.lidW * 0.68) / hHalfTan;
       const fitDistH = (dims.lidH * 0.80) / vHalfTan;
-      const startDist = Math.max(fitDistW, fitDistH, 4.45);
+      const shortScreen = stageW <= 980 && stageH < 510 && stageW > stageH;
+      const startDist = Math.max(fitDistW, fitDistH, 4.45) * (shortScreen ? 1.18 : 1);
 
       const aimMid = easeOut(clamp(p / 0.46, 0, 1));
       const zoomT = easeInOut(clamp((p - 0.40) / 0.56, 0, 1));
@@ -564,10 +575,9 @@
       // the physical bezel; by the end, the visible stage maps 1:1 to the real page.
       const sx = dims.scrW / stageW;
       const sy = dims.scrH / stageH;
-      const portrait = stageW < stageH;
-      const initialScale = portrait ? Math.min(sx, dims.scrH / (contentHeight + 24)) : Math.max(sx, sy);
+      const initialScale = stacked ? Math.min(sx, dims.scrH / (contentHeight * 1.08)) : Math.max(sx, sy);
       const scale = initialScale + (Math.min(sx, sy) - initialScale) * zoomT;
-      const centerY = portrait ? contentCenter + (stageH / 2 - contentCenter) * zoomT : stageH / 2;
+      const centerY = stacked ? contentCenter + (stageH / 2 - contentCenter) * zoomT : stageH / 2;
       const quad = screenUV.map(([u, v]) => {
         projVec.set((u * coverW - stageW / 2) * scale, dims.scrCy + (centerY - v * coverH) * scale, 0.015)
           .applyMatrix4(lidPivot.matrixWorld).project(camera);
