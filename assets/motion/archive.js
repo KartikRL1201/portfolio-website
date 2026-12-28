@@ -11,7 +11,6 @@
   const stack = $('.cert-stack');
   const cards = [...stack.querySelectorAll('.cert-card')];
   const scrollwork = $('.cert-engraving');
-  const seam = $('.archive-seam');
   const rose = $('.cert-guilloche');
   const wreath = $('.cert-wreath');
   const pi = Math.PI;
@@ -22,22 +21,6 @@
     const t = clamp((n-a)/(b-a));
     return t*t*(3-2*t);
   };
-
-  // A folded engraved edge between enamel and paper. Draw the linework
-  // once and scroll the entire print as one layer.
-  const ns = 'http://www.w3.org/2000/svg';
-  const border = document.createElementNS(ns,'g');
-  for (let i=0; i<23; i++) {
-    const thread = document.createElementNS(ns,'path');
-    const h = 115-i*4.2;
-    thread.setAttribute('d','M-1 '+h+' C 390 '+(260-i*12)+' 607 '+(-24+i*10)+
-      ' 962 85 S 1640 '+(201-i*7)+' 2001 '+(80-i*1.6));
-    thread.setAttribute('vector-effect','non-scaling-stroke');
-    thread.setAttribute('stroke',i===1 ? '#ffd538' : '#8cc4ff');
-    thread.setAttribute('opacity',i===1 ? '.95' : String(.65-i*.025));
-    border.append(thread);
-  }
-  seam.append(border);
 
   // Two families of closed curves like the engraved borders on a diploma.
   // Rasterize only when the paper changes size. Subsequent turns and scrolls
@@ -97,7 +80,7 @@
   engraver.observe(scrollwork);
 
   let position = 0, progress = 0, arrival = 1, awake = false, running = false;
-  let source, destination, centerScan, width=0, height=0, extra=0, titleAbove=false;
+  let source, destination, centerScan, width=0, height=0, departure, corner, landing;
   const light = { x:0, y:0, r:0, strength:0, spin:0, p:0 };
   let settledAt = 1, current = 0, foldedAway = false;
   function syncStamp() {
@@ -186,8 +169,6 @@
     const start = stage.getBoundingClientRect();
     const end = base.getBoundingClientRect();
     const paper = stack.getBoundingClientRect();
-    const title = $('.cert-head').getBoundingClientRect();
-    titleAbove = title.left < paper.right && title.bottom < paper.top;
     const edge = archive.getBoundingClientRect().top + scrollY;
     source = { ...center(start), edge:start.left*.4, size:Math.min(start.width,start.height) };
     source.y = window.PortfolioReel.stageY(true)+start.height*.5;
@@ -195,9 +176,12 @@
     destination = { ...center(end), size:end.width/.838 };
     width = paper.width;
     height = paper.height;
-    // Cross the side margin when extra rows (skills, grades or a phone
-    // layout) make the journey longer than the two facing illustrations.
-    extra = Math.max(0,edge-source.y-source.size*.68);
+    const header = $('.mast').offsetHeight;
+    const release = $('#notebook').getBoundingClientRect().top+scrollY-header+window.PortfolioReel.travel;
+    corner = Math.max(release+(innerHeight-header)*.08,edge-innerHeight);
+    // A tall Practice page needs a longer approach down the side margin.
+    departure = Math.min(corner,Math.max(release+innerHeight*.06,source.y-innerHeight*.4));
+    landing = edge-header;
   }
 
   function follow(value) {
@@ -205,58 +189,46 @@
     current = value;
     if (value === 0 || value === 1) settledAt = 1;
     value = clamp(value/settledAt);
-    const stacked = innerWidth <= 1020;
-    const longRoute = stacked || extra > 140;
-    const takeoff = longRoute ? Math.min(.30,source.size*.50/(destination.y-source.y)) : .32;
-    const landing = longRoute ? 1-Math.min(.60,(destination.y-source.y-extra)*.65/(destination.y-source.y)) : .36;
-    const leave = clamp(value/takeoff);
-    const arrive = clamp((value-landing)/(1-landing));
-    const crossing = smooth(takeoff,landing,value);
-    // Keep the ring nearly edge-on while it runs alongside the copy.
-    progress = longRoute ? .42*leave+.04*crossing+.54*arrive : value;
-    const edge = Math.max(9,source.edge);
-    let x = mix(source.x,destination.x,smooth(0,1,value));
-    let y = mix(source.y,destination.y,value);
-    // On a phone the title sits above the scans. Slide past it while the
-    // bezel is narrow, then turn into the open space below the lettering.
-    const toScan = titleAbove
-      ? smooth(landing - source.size*.55/(destination.y-source.y),landing+.11*(1-landing),value)
-      : smooth(.50,.76,progress);
-    // In two columns the ring has a clear path straight to the paper.
-    // Keep its centre in view as the seam passes underneath it.
-    if (!stacked) y = mix(source.y,centerScan.y,1.22*value);
-    y = mix(y,centerScan.y,toScan);
-    y += (destination.y-centerScan.y)*smooth(.76,1,progress);
-    let size = mix(source.size,destination.size,smooth(.48,1,progress));
+    const route = Math.max(1,landing-departure);
+    const approach = (corner-departure)/route;
+    const longRoute = approach > .12;
+    const leave = longRoute ? smooth(0,Math.min(approach,source.size*.65/route),value) : 0;
+    const t = longRoute ? clamp((value-approach)/(1-approach)) : value;
+    const arc = Math.sin(pi*t);
+    const arrive = smooth(.28,.72,t);
+    const margin = Math.max(16,source.edge);
+    // Hold the ring edge-on next to the last lines of Practice. Once the
+    // text moves away, open the ring towards the lens, then level it out
+    // directly beneath the new scan. All poses are reversible.
+    progress = longRoute ? .42*leave+.58*smooth(.18,.9,t) : t;
+    let x = mix(source.x,destination.x,smooth(0,1,t));
+    let size = mix(source.size,destination.size,smooth(.26,.95,t));
     if (longRoute) {
-      x = mix(mix(source.x,edge,smooth(0,1,leave)),destination.x,smooth(.08,.47,arrive));
-      const retract = smooth(.04,.98,leave)*(1-smooth(.03,.62,arrive));
-      size = mix(size,Math.min(142,source.size*.32),retract);
-      // Allow for the changing projected width of the turned bezel,
-      // including the thin profile that rolls along a phone margin.
+      x = mix(mix(source.x,margin,leave),destination.x,arrive);
+      size = mix(size,Math.min(136,source.size*.35),leave*(1-arrive));
       const tilt = smooth(.24,.44,progress)-smooth(.44,.62,progress);
-      const halfWidth = size*.47*Math.abs(Math.cos(tilt*1.528));
-      x = Math.max(x,halfWidth+size*.036+2);
+      x = Math.max(x,size*(.47*Math.abs(Math.cos(tilt*1.528))+.036)+2);
     } else {
-      x -= Math.sin(pi*value)*source.size*.16*(1-toScan);
-      size *= 1+.13*Math.sin(tau*progress);
+      x += innerWidth*.22*arc*arc;
+      size *= 1+.16*arc;
     }
-    // Thread the ring through the gap between the blueprints and the
-    // sheets. As it slows, their axes line up in document space.
+    const startY = source.y-departure;
+    const restY = destination.y-landing;
+    const lift = longRoute ? mix(startY,innerHeight*.43,leave) : startY;
+    const y = departure+route*value+mix(lift,restY,smooth(0,1,t))-innerHeight*(longRoute ? .02 : .07)*arc;
     light.x = x;
     light.y = y;
     light.r = size*.423;
     light.strength = smooth(.03,.31,progress)*(1-smooth(.8,1,progress));
     if (longRoute) light.strength *= 1-.8*smooth(.28,.4,progress)*(1-smooth(.51,.6,progress));
     light.p = progress;
-    seam.style.transform = 'translate3d('+(-19+17*value)+'%,0,0)';
     canvas.style.transform = progress === 0 ? '' : 'translate3d('+(x-source.x).toFixed(2)+'px,'+
       (y-source.y).toFixed(2)+'px,0) scale('+(size/source.size).toFixed(4)+')';
     leader.style.opacity = 1-smooth(0,.03,progress);
     dial.style.opacity = 1-smooth(.08,.62,progress);
     dial.style.rotate = progress*105+'deg';
     stage.classList.toggle('is-departing',progress>.03);
-    arrival = clamp((progress-.434)/.566)*(longRoute ? smooth(.46,.58,progress) : 1);
+    arrival = clamp((t-.36)/.64);
     awake = progress > 0 && (progress < 1 || destination.y-scrollY > -destination.size*.27);
     syncStamp();
     showCards();
@@ -265,16 +237,8 @@
     running = true;
     measure();
     const trigger = ScrollTrigger.create({
-      // Start after the first resting view, even on a short phone.
-      start: () => {
-        measure();
-        const small = innerWidth <= 1020;
-        const top = $('#notebook').getBoundingClientRect().top+scrollY-$('.mast').offsetHeight;
-        const centerY = small ? Math.min(innerHeight*.38,source.size*.7) : innerHeight*.4;
-        return Math.max(top+window.PortfolioReel.travel+innerHeight*.13,source.y-centerY);
-      },
-      end: () => Math.min(archive.getBoundingClientRect().top+scrollY-$('.mast').offsetHeight-16,
-        destination.y-innerHeight*(innerWidth <= 920 ? .62 : .76)),
+      start: () => { measure(); return departure; },
+      end: () => landing,
       onRefresh(self) { measure(); follow(self.progress); },
       onUpdate(self) { follow(self.progress); },
     });
@@ -296,7 +260,6 @@
       observer.disconnect();
       trigger.kill();
       light.p = light.strength = 0;
-      seam.style.removeProperty('transform');
       scrollwork.classList.remove('is-live');
       canvas.style.removeProperty('transform');
       for (const el of [leader,dial]) el.style.removeProperty('opacity');

@@ -141,7 +141,7 @@ if (indexTrigger && indexPanel && indexClose) {
       if (location.hash !== fragment) history.pushState(null, '', fragment);
       scrollTarget.tabIndex = -1;
       scrollTarget.focus({ preventScroll: true });
-      if (window.PortfolioMotion) window.PortfolioMotion.scrollToElement(scrollTarget);
+      if (window.PortfolioMotion) window.PortfolioMotion.scrollToElement(scrollTarget, true);
       else scrollTarget.scrollIntoView();
     }
     const animateClose = window.PortfolioMotion?.closeIndex;

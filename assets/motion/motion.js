@@ -21,9 +21,15 @@
 
   // A chosen destination bypasses the pinned camera distance. Wheel, swipe
   // and scrollbar input still drive the actual camera in either direction.
-  function scrollToSection(el) {
+  function scrollToSection(el, immediate = false) {
     if (!el) return;
     const top = el.id === 'top';
+    if (immediate) {
+      coverLinks?.cancel();
+      const y = top ? 0 : el.getBoundingClientRect().top + scrollY - $('.mast').offsetHeight;
+      window.PortfolioMotion.scrollToY(Math.round(y));
+      return;
+    }
     if (top && coverLinks && smoothHandle) return coverLinks.home(smoothHandle.scrollTo);
     if (!top) coverLinks?.open();
     const y = top ? 0 : Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY - $('.mast').offsetHeight));
@@ -689,9 +695,8 @@
       const setupScrollScenes = () => {
         if (signal.aborted) return;
         runInCtx(() => {
-          const { traceWork, paperEdge } = window.PortfolioContinuity;
+          const { traceWork } = window.PortfolioContinuity;
           disposers.push(traceWork(arc, bead, orbit, plotOrbit));
-          for (const curve of $$('.section-curve')) disposers.push(paperEdge(curve));
 
           const rule = $('.scroll-progress');
           if (rule) {
@@ -799,7 +804,7 @@
             disposers.push(() => observer.disconnect());
           }
           disposers.push(window.mountExhibit(), window.PortfolioReel.mount(), window.mountAssembly(),
-            window.PortfolioInstrument.mount(), window.PortfolioArchive.mount());
+            window.PortfolioInstrument.mount(), window.PortfolioArchive.mount(), window.mountRoom());
           ScrollTrigger.sort();
           ScrollTrigger.refresh();
         });
@@ -833,13 +838,13 @@
     const switching = document.documentElement.dataset.motion && active !== enabled;
     const readingBelow = portalTrigger && scrollY >= portalTrigger.end;
     const readingY = scrollY - (portalTrigger?.end || 0);
-    // The sculpture between Work and Profile also leaves the flow when
-    // motion is off. Keep later chapters anchored to the same reading line.
+    // The turns and the sticky Profile change the distance to later chapters.
     const notebook = $('.notebook-band');
     const notebookTop = notebook.getBoundingClientRect().top;
     const header = $('.mast').offsetHeight;
     const atNotebook = notebookTop <= header + 24;
-    const gallery = $('#certificates');
+    const contact = $('#contact');
+    const gallery = contact.getBoundingClientRect().top <= header+24 ? contact : $('#certificates');
     const galleryTop = gallery.getBoundingClientRect().top;
     const sheet = Number($('.notebook-spread').dataset.activeSheet);
     const pageOffset = window.PortfolioReel.stop(sheet);
@@ -883,11 +888,10 @@
     const bar = $('.stamp-indicator');
     const tablist = $('.stamp-tabs');
     if (!bar || !tablist || !tab) return;
-    const tRect = tab.getBoundingClientRect();
-    const lRect = tablist.getBoundingClientRect();
-    if (!lRect.width) return;
-    const x = tRect.left - lRect.left;
-    const scaleX = tRect.width / (bar.offsetWidth || (lRect.width / 3));
+    // Projected screen coordinates change during the approach to Profile.
+    if (!tablist.offsetWidth) return;
+    const x = tab.offsetLeft;
+    const scaleX = tab.offsetWidth / (bar.offsetWidth || (tablist.offsetWidth / 3));
     tabTween?.kill();
     if (!animate || !active || !window.gsap) {
       gsap.set(bar, { x, scaleX });

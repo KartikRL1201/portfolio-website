@@ -275,29 +275,5 @@
     };
   }
 
-  // The same quadratic as the paper edge, echoed into the dark side.
-  function paperEdge(curve) {
-    const onPaper = curve.parentElement.classList.contains('notebook-band');
-    const echo = document.createElementNS(ns, 'g');
-    echo.setAttribute('fill', 'none');
-    echo.setAttribute('stroke', '#7098ff');
-    for (let i = 0; i < 9; i++) {
-      const line = document.createElementNS(ns, 'path');
-      const depth = onPaper ? 160 - i * 23 : 190 + i * 23;
-      line.setAttribute('d', 'M0 8 Q' + (onPaper ? 55 : 40) + ' ' + depth + ' 100 6');
-      line.setAttribute('vector-effect', 'non-scaling-stroke');
-      line.setAttribute('stroke-opacity', String(.68 - i * .067));
-      echo.append(line);
-    }
-    curve.append(echo);
-    gsap.timeline({
-      defaults: { ease: 'none' },
-      scrollTrigger: { trigger: curve.parentElement, start: 'top bottom', end: 'top 16%', scrub: true },
-    }).fromTo(curve, { scaleY: 1.15 }, { scaleY: 0, duration: 1 }, 0)
-      .fromTo(echo, { opacity: 0 }, { opacity: 1, duration: .23 }, 0)
-      .to(echo, { opacity: 0, duration: .42 }, .43);
-    return () => echo.remove();
-  }
-
-  window.PortfolioContinuity = { coverLinks, traceWork, paperEdge };
+  window.PortfolioContinuity = { coverLinks, traceWork };
 })();

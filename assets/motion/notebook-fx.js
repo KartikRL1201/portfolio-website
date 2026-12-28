@@ -12,8 +12,6 @@
 
   let motionOn = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let activeTurn = null;
-  let maskSeq = 0;
-  let introPlayed = false;
   let currentSheetIdx = 0;
   let disposers = [];
   let particleFields = [];
@@ -26,54 +24,6 @@
     dark: ['#60a5fa', '#facc15'],
     cover: ['#facc15', '#bfdbfe'],
   };
-
-  // --- Print-Effects Recipe: `writeOn` brushed SVG mask reveal ---
-  function writeOnElement(target, duration = 0.68) {
-    if (!target || !motionOn || !window.gsap) return null;
-    const style = getComputedStyle(target);
-    const lh = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2 || 28;
-    const h = target.getBoundingClientRect().height || lh;
-    const lines = Math.max(1, Math.round(h / lh));
-    const ns = 'http://www.w3.org/2000/svg';
-    const defs = document.createElementNS(ns, 'svg');
-    defs.setAttribute('aria-hidden', 'true');
-    Object.assign(defs.style, { position: 'absolute', width: '0', height: '0', pointerEvents: 'none' });
-    const id = `nb-write-${++maskSeq}`;
-    const band = 1 / lines;
-    const strokes = Array.from({ length: lines }, (_, i) => {
-      const y = band * (i + 0.5);
-      const park = (1 + band * 0.65 + 0.06).toFixed(4);
-      return `<path d="M-0.02 ${(y + band * 0.04).toFixed(4)}Q0.42 ${(y - band * 0.05).toFixed(4)} 1.03 ${(y + band * 0.02).toFixed(4)}" pathLength="1" stroke-dasharray="1 ${Number(park) + 1}" stroke-dashoffset="${park}" fill="none" stroke="white" stroke-linecap="round" stroke-width="${(band * 1.2).toFixed(4)}"/>`;
-    }).join('');
-    defs.innerHTML = `<defs><mask id="${id}" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox">${strokes}</mask></defs>`;
-    document.body.append(defs);
-
-    target.style.setProperty('mask', `url(#${id})`);
-    target.style.setProperty('-webkit-mask', `url(#${id})`);
-    const paths = $$('path', defs);
-    let cleaned = false;
-    const cleanup = () => {
-      if (cleaned) return;
-      cleaned = true;
-      defs.remove();
-      target.style.removeProperty('mask');
-      target.style.removeProperty('-webkit-mask');
-    };
-    const tl = gsap.timeline({ onComplete: cleanup });
-    paths.forEach((p, i) => {
-      tl.to(p, {
-        attr: { 'stroke-dashoffset': 0 },
-        duration: duration / lines + 0.14,
-        ease: 'power1.inOut',
-      }, i * (duration / lines) * 0.72);
-    });
-    return {
-      revert() {
-        tl.kill();
-        cleanup();
-      },
-    };
-  }
 
   // Roll the facing pages over a horizontal axle as the instrument turns.
   function peelTransition(outgoing, incoming) {
@@ -1139,22 +1089,6 @@
         practiceLab.sync();
       }
 
-      if (motionOn && window.gsap) {
-        const revealIo = new IntersectionObserver(([entry]) => {
-          if (!entry?.isIntersecting || introPlayed) return;
-          introPlayed = true;
-          const h2 = $('#notebook-title', band);
-          const stmt = $('.study-statement', band);
-          const w1 = writeOnElement(h2, 0.55);
-          const w2 = writeOnElement(stmt, 0.72);
-          if (w1) disposers.push(() => w1.revert());
-          if (w2) disposers.push(() => w2.revert());
-          revealIo.disconnect();
-        }, { threshold: 0.14 });
-        revealIo.observe(band);
-        disposers.push(() => revealIo.disconnect());
-      }
-
       // Spin rotary credential seal smoothly when hovering Study subjects or metrics
       const kickSeal = (e) => {
         if (!motionOn || e.pointerType !== 'mouse') return;
@@ -1168,7 +1102,7 @@
     }
 
     // Fast jumps to Contact pass through Profile. Do not build its two
-    // visualizations or start text masks halfway through that scroll.
+    // visualizations halfway through that scroll.
     let nearby = false;
     const prepare = () => {
       if (nearby && band._ensureMounted === initBand) {

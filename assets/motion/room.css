@@ -1,0 +1,55 @@
+/* Clip the lateral projection without creating a scroll container around
+   the laptop pin or the Profile sticky track. */
+html[data-motion=on] main{overflow:clip}
+html[data-motion=on] :is(.section-curve,.archive-seam){display:none}
+html[data-motion=on] .cert-band{min-height:100svh}
+html[data-motion=on] [data-reel] .notebook-pin{z-index:3}
+.room{
+  position:fixed;
+  inset:0;
+  z-index:1;
+  overflow:clip;
+  pointer-events:none;
+  background:var(--from);
+}
+.room-light,.room-sweep{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  max-width:none;
+  pointer-events:none;
+}
+.room-light{left:-110%;width:320%}
+.room-strand{
+  position:absolute;
+  top:10%;
+  left:-62.5%;
+  height:80%;
+  width:227.08333%;
+  max-width:none;
+  transform-origin:49.5413% 50%;
+}
+main[data-room] .room-face{
+  will-change:transform,opacity;
+  transform-origin:0 0;
+  position:relative;
+  z-index:4;
+}
+main[data-room] :is(.cert-band,.contact-band,.notebook-band){overflow:visible}
+main[data-room="entry"] :is(.cover-portal,.cover){overflow:visible;background:transparent}
+main[data-room="entry"] :is(.pin-spacer,.cover-portal){z-index:3}
+main[data-room="entry"] .pin-spacer{position:relative}
+main[data-room="entry"] :is(.cover-portal,.cover){pointer-events:none}
+main[data-room="entry"] .cover :is(a,button){pointer-events:auto}
+main[data-room="profile"] .part-leader{opacity:0}
+main[data-room="profile"] .profile-heading{z-index:5}
+main[data-room="archive"] .cert-band .room-face{z-index:6}
+main[data-room="contact"] .stamp-stage{pointer-events:none}
+main[data-room="contact"] + .site-footer{position:relative;z-index:3}
+main[data-room="contact"] .contact-closing{z-index:5}
+.mast[data-turn=instrument]{background:#102f9a;color:var(--dark-ink)}
+.mast[data-turn=dark]{background:var(--gallery);color:var(--dark-ink)}
+.mast[data-turn=light]{background:var(--notebook);color:var(--ink)}
+.mast[data-turn=light] .index-dots span{background:var(--cover)}
+.mast[data-turn=light] :is(.mast-link,.index-trigger):hover{color:var(--cover)}

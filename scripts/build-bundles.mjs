@@ -324,7 +324,8 @@ function writeRel(rel, content) {
   return Buffer.byteLength(content);
 }
 
-const V = 'v23';
+const V = 'v24';
+const caseVersion = 'v23';
 
 // 1. Main site CSS bundle (replaces 5 render-blocking stylesheets)
 const siteCss = minifyCss([
@@ -339,6 +340,7 @@ const siteCss = minifyCss([
   readRel('assets/motion/assembly.css'),
   readRel('assets/motion/profile.css'),
   readRel('assets/motion/record.css'),
+  readRel('assets/motion/room.css'),
 ].join('\n'));
 const siteCssSize = writeRel(`assets/site.${V}.min.css`, siteCss);
 
@@ -350,7 +352,7 @@ const caseCssRaw = [
   readRel('projects/case-study.css'),
   readRel('assets/typography.css'),
 ].join('\n').replace(/url\("fonts\//g, 'url("../assets/fonts/');
-const caseCssSize = writeRel(`projects/case-study.${V}.min.css`, minifyCss(caseCssRaw));
+const caseCssSize = writeRel(`projects/case-study.${caseVersion}.min.css`, minifyCss(caseCssRaw));
 
 // 3. Validate & bundle Core JS + Interactive JS + Below-fold JS + Case-study JS
 function buildJsBundle(entries, outRel) {
@@ -386,6 +388,7 @@ const coreJsSize = buildJsBundle([
   { rel: 'assets/motion/profile.js', alreadyMin: false },
   { rel: 'assets/motion/profile-scroll.js', alreadyMin: false },
   { rel: 'assets/motion/record.js', alreadyMin: false },
+  { rel: 'assets/motion/room.js', alreadyMin: false },
   { rel: 'assets/motion/assembly.js', alreadyMin: false },
   { rel: 'assets/motion/orbit.js', alreadyMin: false },
   { rel: 'assets/motion/scenes.js', alreadyMin: false },
@@ -415,14 +418,14 @@ const caseJsSize = buildJsBundle([
   { rel: 'assets/motion/transition.js', alreadyMin: false },
   { rel: 'assets/motion/terrain.js', alreadyMin: false },
   { rel: 'projects/case-study.js', alreadyMin: false },
-], `projects/case-study.${V}.min.js`);
+], `projects/case-study.${caseVersion}.min.js`);
 
 console.log({
   [`assets/site.${V}.min.css`]: siteCssSize,
-  [`projects/case-study.${V}.min.css`]: caseCssSize,
+  [`projects/case-study.${caseVersion}.min.css`]: caseCssSize,
   [`assets/site-boot.${V}.min.js`]: bootJsSize,
   [`assets/site-core.${V}.min.js`]: coreJsSize,
   [`assets/site-interactive.${V}.min.js`]: interactiveJsSize,
   [`assets/site-below.${V}.min.js`]: belowJsSize,
-  [`projects/case-study.${V}.min.js`]: caseJsSize,
+  [`projects/case-study.${caseVersion}.min.js`]: caseJsSize,
 });

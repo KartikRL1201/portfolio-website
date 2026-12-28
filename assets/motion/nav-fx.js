@@ -1,6 +1,4 @@
-// Fullscreen Kinetic Navigation Canvas Engine (`nav-fx.js`):
-// Hardware-composited dual shutter wipe + 120fps single-pass Canvas combining Lusion fluid flow-ribbons
-// with a real-time 3D-projected morphing parametric sculpture (zero DOM photos, zero heavy filters).
+// The Index shows the five chapter positions around the active shape.
 (() => {
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
   const TAU = Math.PI * 2;
@@ -32,7 +30,7 @@
     const ptr = {
       nx: 0.68, ny: 0.48, tx: 0.68, ty: 0.48,
       bellyY: 0.45, targetBellyY: 0.45,
-      yaw: 0.2, pitch: 0.15, spinBoost: 0,
+      chapter: 0, targetChapter: 0, spinBoost: 0,
     };
 
     const dust = Array.from({ length: 56 }, (_, i) => ({
@@ -43,7 +41,7 @@
       gold: i % 6 === 0,
     }));
 
-    // Pre-allocated 6 loops x 32 3D vertices = 192 vertices for lag-free liquid morphing (<0.3ms/frame)
+    // Reuse the same vertices while interpolating between chapters.
     const LOOPS = 6;
     const PTS = 32;
     const COLORS = ['#4f77ff', '#f8fafc', '#facc15', '#3b6bff', '#e2e8f0', '#facc15'];
@@ -194,6 +192,48 @@
       return true;
     }
 
+    // An inclined orbit connects the section numbers. On a short or
+    // narrow screen the orbit sits behind the links, without extra labels.
+    function drawOrbit(x, y, radius, desktop) {
+      const incline = -.34 + (ptr.ny-.5)*.23;
+      const rx = radius, ry = radius*.63;
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(incline);
+      ctx.globalAlpha = desktop ? .7 : .24;
+      ctx.strokeStyle = '#769afa';
+      ctx.lineWidth = .9;
+      ctx.beginPath();
+      ctx.ellipse(0,0,rx,ry,0,0,TAU);
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '600 12px "JetBrains Mono", monospace';
+      dests.forEach((dest, i) => {
+        const a = TAU * (.25+(i-ptr.chapter)/dests.length);
+        const focus = dest.dataset.dest===activeDest;
+        const z = (1+Math.sin(a))*.5;
+        const dx = Math.cos(a)*rx, dy = Math.sin(a)*ry;
+        ctx.save();
+        ctx.translate(dx,dy);
+        ctx.rotate(-incline);
+        ctx.globalAlpha = (focus ? 1 : .46+.34*z)*(desktop ? 1 : .48);
+        ctx.fillStyle = focus ? '#facc15' : '#c2d6ff';
+        ctx.beginPath();
+        ctx.arc(0,0,focus ? 5 : 2+z,0,TAU);
+        ctx.fill();
+        if (focus) {
+          ctx.strokeStyle = ctx.fillStyle;
+          ctx.beginPath();
+          ctx.arc(0,0,10,0,TAU);
+          ctx.stroke();
+        }
+        if (desktop) ctx.fillText(origNums.get(dest),0,dy<0 ? -21 : 23);
+        ctx.restore();
+      });
+      ctx.restore();
+    }
+
     let lastStamp = 0;
     function drawFrame(dt = 0.016) {
       if (!ctx || !resizeCanvas()) return;
@@ -206,13 +246,15 @@
       ptr.ny += (ptr.ty - ptr.ny) * flowLerp;
       ptr.bellyY += (ptr.targetBellyY - ptr.bellyY) * flowLerp;
       ptr.spinBoost *= Math.exp(-dt * 5.2);
+      const gap = ptr.targetChapter-ptr.chapter;
+      ptr.chapter += (gap-Math.round(gap/dests.length)*dests.length)*morphRate;
 
       const by = vh * ptr.bellyY;
       const py = vh * ptr.ny;
       const px = vw * ptr.nx;
       const targetShape = shapes[activeDest] || shapes.portrait;
 
-      // 1. Lusion dual continuous fluid waves linking typography to sculpture
+      // A light curve runs through the focused row.
       const drawWave = (amp, freq, phase, lw, stroke, alpha) => {
         ctx.save();
         ctx.globalAlpha = alpha;
@@ -238,9 +280,9 @@
       };
 
       const desktop = vw >= 900;
-      drawWave(desktop ? 60 : 38, 2.2, 0, desktop ? 44 : 26, '#244fe4', 0.16);
-      drawWave(desktop ? 48 : 30, 2.2, 0.3, desktop ? 11 : 7, '#3b6bff', 0.38);
-      drawWave(desktop ? 36 : 22, 2.7, 1.3, 1.8, '#facc15', 0.42);
+      drawWave(desktop ? 60 : 38, 2.2, 0, desktop ? 30 : 22, '#244fe4', 0.09);
+      drawWave(desktop ? 48 : 30, 2.2, 0.3, desktop ? 3 : 2, '#3b6bff', 0.36);
+      drawWave(desktop ? 36 : 22, 2.7, 1.3, 1, '#739eff', 0.38);
 
       // 2. Ambient Stardust Particles
       dust.forEach((d) => {
@@ -260,12 +302,12 @@
         ctx.fill();
       });
 
-      // 3. Generative 3D Wireframe Morph Sculpture (Desktop Right Stage)
+      const scx = vw * (desktop ? .735 : .82);
+      const scy = vh * .5;
+      const radius = Math.min(vw * (desktop ? .194 : .44), vh * .38, 360);
+      drawOrbit(scx, scy, radius, desktop);
       if (!desktop) return;
-
-      const scx = vw * 0.73;
-      const scy = vh * 0.5;
-      const scale = Math.min(vw * 0.175, vh * 0.29, 250);
+      const scale = radius * .68;
       const yaw = (motionOn ? time * 0.34 : 0.32) + ptr.spinBoost + (ptr.nx - 0.5) * 0.65;
       const pitch = 0.32 + (ptr.ny - 0.5) * 0.55 + Math.sin(time * 0.5) * (motionOn ? 0.1 : 0);
       const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
@@ -357,7 +399,8 @@
         ptr.spinBoost = motionOn ? 0.55 : 0;
       }
       panel.dataset.preview = next;
-      const match = dests.find((d) => d.dataset.dest === next);
+      ptr.targetChapter = dests.findIndex(d => d.dataset.dest === next);
+      const match = dests[ptr.targetChapter];
       if (match && vh > 0) {
         const r = match.getBoundingClientRect();
         if (r.height > 0) ptr.targetBellyY = clamp((r.top + r.height * 0.5) / vh, 0.16, 0.84);
@@ -403,7 +446,7 @@
         resizeCanvas();
         setChapter(chapterName);
 
-        const currentIdx = Math.max(0, dests.findIndex((d) => d.dataset.dest === chapterName));
+        const currentIdx = ptr.chapter = ptr.targetChapter;
         ptr.bellyY = ptr.targetBellyY = 0.24 + currentIdx * 0.13;
 
         if (!gsap || !motionOn) {
@@ -417,8 +460,8 @@
 
         const chrome = [bar, foot].filter(Boolean);
         gsap.set(panel, { opacity: 1 });
-        gsap.set(blades, { yPercent: 104 });
-        gsap.set(canvas, { opacity: 0 });
+        gsap.set(blades, { xPercent: 104 });
+        gsap.set(canvas, { opacity: 0, scale: 1.46 });
         gsap.set(chrome, { opacity: 0, y: 12 });
         gsap.set(dests, { opacity: 0, y: 26 });
 
@@ -428,12 +471,12 @@
         tl = gsap.timeline({
           defaults: { ease: 'power3.out' },
           onComplete: () => {
-            gsap.set([...blades, ...chrome, ...dests, canvas].filter(Boolean), { clearProps: 'y,x,yPercent,opacity' });
+            gsap.set([...blades, ...chrome, ...dests, canvas].filter(Boolean), { clearProps: 'transform,opacity' });
             onReady?.();
           },
         })
-          .to(blades, { yPercent: 0, duration: 0.38, stagger: 0.045, ease: 'power4.inOut' }, 0)
-          .to(canvas, { opacity: 1, duration: 0.32, ease: 'power2.out' }, 0.14)
+          .to(blades, { xPercent: 0, duration: 0.34, stagger: 0.045, ease: 'power4.inOut' }, 0)
+          .to(canvas, { opacity: 1, scale: 1, duration: 0.48, ease: 'power2.out' }, 0.14)
           .to(chrome, { opacity: 1, y: 0, duration: 0.26, stagger: 0.04 }, 0.18)
           .to(dests, { opacity: (i, el) => (el.dataset.current === 'true' ? 1 : 0.78), y: 0, duration: 0.36, stagger: 0.036 }, 0.2);
       },
@@ -447,7 +490,7 @@
         raf = 0;
 
         if (!gsap || !motionOn || document.hidden) {
-          blades.forEach((b) => gsap?.set(b, { clearProps: 'all' }));
+          gsap?.set([...blades,bar,foot,...dests,canvas,panel].filter(Boolean), { clearProps:'all' });
           done?.();
           return;
         }
@@ -460,7 +503,7 @@
           },
         })
           .to(exitItems, { opacity: 0, y: -12, duration: 0.14, ease: 'power2.in' }, 0)
-          .to(blades, { yPercent: -104, duration: 0.30, stagger: { each: 0.035, from: 'end' }, ease: 'power3.inOut' }, 0.04);
+          .to(blades, { xPercent: -104, duration: 0.30, stagger: { each: 0.035, from: 'end' }, ease: 'power3.inOut' }, 0.04);
       },
     };
   })();

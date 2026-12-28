@@ -841,9 +841,9 @@
     function resize() {
       refreshHoverBox();
       if (!renderer || !camera) return;
-      const rect = stage.getBoundingClientRect();
-      const w = Math.max(120, Math.round(rect.width));
-      const h = Math.max(120, Math.round(rect.height));
+      // Measure the canvas before the camera projection changes its bounds.
+      const w = Math.max(120, stage.clientWidth);
+      const h = Math.max(120, stage.clientHeight);
       if (w === lastW && h === lastH) return;
       lastW = w;
       lastH = h;
