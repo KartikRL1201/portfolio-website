@@ -13,6 +13,7 @@
   const clamp = gsap.utils.clamp;
 
   let sealOrbit;
+  let scrollLocked = false;
   let choice, stop, scroller, smoothHandle, active = false, introduced = false, surveyed = false;
   let tabTween, kickOrbitFn, portalTrigger, coverLinks, pauseLaptop;
   let shotWidth = window.innerWidth, shotProgress = 0;
@@ -34,6 +35,7 @@
   function smoothScroll() {
     smoothHandle = window.PortfolioTransition?.createSmoothScroll?.({ handleAnchors: true, onAnchor: scrollToSection }) || null;
     scroller = smoothHandle?.instance || null;
+    if (scrollLocked || !$('#site-index').hidden) scroller?.stop();
     return () => {
       smoothHandle?.destroy?.();
       smoothHandle = null;
@@ -796,7 +798,8 @@
             arts.forEach((el) => observer.observe(el));
             disposers.push(() => observer.disconnect());
           }
-          disposers.push(window.mountExhibit(), window.mountAssembly(), window.PortfolioInstrument.mount());
+          disposers.push(window.mountExhibit(), window.PortfolioReel.mount(), window.mountAssembly(),
+            window.PortfolioInstrument.mount(), window.PortfolioArchive.mount());
           ScrollTrigger.sort();
           ScrollTrigger.refresh();
         });
@@ -836,6 +839,10 @@
     const notebookTop = notebook.getBoundingClientRect().top;
     const header = $('.mast').offsetHeight;
     const atNotebook = notebookTop <= header + 24;
+    const gallery = $('#certificates');
+    const galleryTop = gallery.getBoundingClientRect().top;
+    const sheet = Number($('.notebook-spread').dataset.activeSheet);
+    const pageOffset = window.PortfolioReel.stop(sheet);
     const inAssembly = active && $('#assembly').getBoundingClientRect().top <= header + 24;
     stop?.();
     stop = null;
@@ -844,7 +851,6 @@
     if (toggle) {
       toggle.hidden = false;
       toggle.setAttribute('aria-pressed', String(enabled));
-      toggle.title = enabled ? 'Turn motion off' : 'Turn motion on';
       $('span', toggle).textContent = enabled ? 'Motion: On' : 'Motion: Off';
     }
     $('.contact-seal').disabled = !enabled;
@@ -862,9 +868,13 @@
       stop = start();
     }
     if ((switching && (!enabled || readingY > 0)) || (readingBelow && enabled)) {
-      const y = switching && (atNotebook || inAssembly)
-        ? scrollY + notebook.getBoundingClientRect().top - (atNotebook ? notebookTop : header)
-        : Math.max(0, readingY) + (portalTrigger?.end || 0);
+      let y = Math.max(0, readingY) + (portalTrigger?.end || 0);
+      if (switching && (atNotebook || inAssembly)) {
+        y = galleryTop <= header+24
+          ? scrollY + gallery.getBoundingClientRect().top - galleryTop
+          : scrollY + notebook.getBoundingClientRect().top - (atNotebook ? notebookTop : header)
+            + window.PortfolioReel.stop(sheet) - pageOffset;
+      }
       window.PortfolioMotion.scrollToY(y);
     }
   }
@@ -963,13 +973,13 @@
       scroller?.start();
       if ($('#site-index').hidden) pauseLaptop?.(false);
     },
-    lockScroll() { scroller?.stop(); },
-    unlockScroll() { scroller?.start(); },
+    lockScroll() { scrollLocked = true; scroller?.stop(); },
+    unlockScroll() { scrollLocked = false; scroller?.start(); },
     kickOrbit() { kickOrbitFn?.(); },
     scrollToElement: scrollToSection,
-    scrollToY(y) {
-      if (smoothHandle) smoothHandle.scrollTo(y, { immediate: true });
-      else window.scrollTo(0, y);
+    scrollToY(y, duration = 0) {
+      if (smoothHandle) smoothHandle.scrollTo(y, duration ? {duration} : { immediate:true, force:true });
+      else window.scrollTo({top:y,behavior:duration ? 'smooth' : 'instant'});
       ScrollTrigger?.update?.();
     },
     syncInteractive() {
@@ -985,11 +995,42 @@
     },
   };
 
-  let resizeRaf = 0;
+  // The two-column layout and the stacked one have different distances
+  // above each chapter. Cache the old landmarks before a width change.
+  const chapters = [$('#notebook'),$('#certificates'),$('#contact')];
+  let layout, resizeRaf = 0;
+  const chapterTop = el => scrollY + el.getBoundingClientRect().top - $('.mast').offsetHeight;
+  function rememberChapters() {
+    if (layout && layout.width !== innerWidth) return;
+    layout = { width:innerWidth, y:scrollY, tops:chapters.map(chapterTop),
+      sheet:Number($('.notebook-spread').dataset.activeSheet) };
+  }
+  ScrollTrigger.addEventListener('refresh', rememberChapters);
+  new ResizeObserver(rememberChapters).observe($('main'));
+  window.addEventListener('scroll', () => {
+    if (layout?.width === innerWidth) layout.y = scrollY;
+    if (layout?.width === innerWidth) layout.sheet = Number($('.notebook-spread').dataset.activeSheet);
+  }, { passive:true });
   window.addEventListener('resize', () => {
     if (resizeRaf) return;
     resizeRaf = requestAnimationFrame(() => {
       resizeRaf = 0;
+      if (layout && layout.width !== innerWidth) {
+        const index = layout.tops.findLastIndex(top => layout.y >= top - 24);
+        // The pin's travel also changes when a device rotates. Measure it
+        // now, before restoring the chapter within the new viewport.
+        if (active && index !== -1) ScrollTrigger.refresh();
+        if (document.documentElement.classList.contains('cert-lb-open')) {
+          window.PortfolioMotion.scrollToY(chapterTop($('#certificates')));
+        } else if (index === 0 && active) {
+          window.PortfolioReel.go(layout.sheet);
+        } else if (index !== -1) {
+          const offset = layout.y - layout.tops[index];
+          window.PortfolioMotion.scrollToY(chapterTop(chapters[index]) + offset);
+        }
+        layout = null;
+        rememberChapters();
+      }
       const activeTab = $('.stamp-tab[aria-selected="true"]');
       if (activeTab) placeTabIndicator(activeTab, false);
     });
@@ -999,5 +1040,32 @@
   } else {
     setTimeout(apply, 0);
   }
-  document.fonts.ready.then(() => { if (active) ScrollTrigger.refresh(); });
+  // Some browsers resolve the incoming fragment before either the laptop
+  // pin or Assembly has its final height. Only correct a fresh navigation.
+  // Back/forward restoration, case returns and new gestures own their scroll.
+  const initialHash = location.hash;
+  const destination = document.getElementById(initialHash.slice(1));
+  const navigation = performance.getEntriesByType('navigation')[0];
+  const direct = destination?.matches('#projects,#assembly,#notebook,#certificates,#contact') &&
+    (!navigation || navigation.type === 'navigate');
+  const pending = direct && new AbortController();
+  function alignFragment() {
+    if (!pending || pending.signal.aborted || location.hash !== initialHash) return;
+    const target = destination.id === 'assembly' && !active ? $('#notebook') : destination;
+    const delta = target.getBoundingClientRect().top - $('.mast').offsetHeight;
+    if (Math.abs(delta) > 1) window.PortfolioMotion.scrollToY(Math.round(scrollY + delta));
+  }
+  if (direct) {
+    for (const type of ['wheel','pointerdown','keydown','touchstart']) {
+      window.addEventListener(type, () => pending.abort(), { passive:true, signal:pending.signal });
+    }
+    alignFragment();
+  }
+  document.fonts.ready.then(() => {
+    if (active) ScrollTrigger.refresh();
+    if (direct) {
+      alignFragment();
+      pending.abort();
+    }
+  });
 })();

@@ -230,10 +230,6 @@
           <button class="cmdk-esc" type="button" aria-label="Close palette">ESC</button>
         </div>
         <ul class="cmdk-list" role="listbox" id="action-options" aria-label="Actions"></ul>
-        <div class="cmdk-foot">
-          <span>↑↓ navigate · ↵ run</span>
-          <span>Esc to close</span>
-        </div>
       </div>
     `;
     document.body.append(backdrop);

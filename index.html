@@ -163,7 +163,7 @@
             <svg viewBox="0 0 24 18" aria-hidden="true"><path d="M1 9h3l3-6 5 12 5-12 3 6h3"/></svg>
             <span>Motion: On</span>
           </button>
-          <button class="cmdk-trigger" type="button" aria-label="Open command palette" title="Quick jump (Ctrl+K or /)">⌘K</button>
+          <button class="cmdk-trigger" type="button" aria-label="Open command palette" aria-keyshortcuts="Control+k Meta+k /">⌘K</button>
         </div>
         <div class="index-foot-links">
           <a href="Kartik_CV.pdf" download="Kartik_Latthe_CV.pdf" data-hover="underline">CV</a>
@@ -217,13 +217,13 @@
           </div>
         </div>
         <div class="wrap cover-foot">
-          <button class="location" type="button" title="Show local time or coordinates" disabled>
+          <button class="location" type="button" disabled>
             <svg class="icon" aria-hidden="true"><use href="#pin"/></svg><span>Bengaluru, India</span>
           </button>
         </div>
       </section>
       <div class="laptop-hud">
-        <span class="laptop-prompt" aria-hidden="true"><span class="laptop-scroll-cue">Scroll to open</span><span class="laptop-swipe-cue">Swipe up to open</span></span>
+        <span class="laptop-prompt" aria-hidden="true">Scroll to open</span>
         <button class="laptop-skip" type="button" data-skip-laptop>Skip intro</button>
       </div>
     </div>
@@ -357,12 +357,7 @@
             <div class="assembly-dial" aria-hidden="true"></div>
             <div class="assembly-prints" aria-hidden="true"></div>
             <span class="assembly-fallback" aria-hidden="true">KL</span>
-            <button type="button" class="assembly-control" aria-label="Scatter and reassemble the KL sculpture. Drag or use the arrow keys to turn it.">
-              <span class="assembly-hint">
-                <svg viewBox="0 0 42 20" width="42" height="20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M7 5 2 10l5 5m28-10 5 5-5 5M2 10h10m18 0h10"/><circle cx="21" cy="10" r="6"/></svg>
-                Drag to rotate <span aria-hidden="true">·</span> Tap to scatter
-              </span>
-            </button>
+            <button type="button" class="assembly-control" aria-label="Scatter and reassemble the KL sculpture" aria-keyshortcuts="ArrowLeft ArrowRight"></button>
           </div>
         </div>
       </div>
@@ -378,12 +373,11 @@
                 <h2 id="notebook-title" class="dot-text">Profile</h2>
                 <canvas class="notebook-title-particles dot-particles" aria-hidden="true"></canvas>
               </div>
-              <button type="button" class="stamp-pulse">
+              <button type="button" class="stamp-pulse" aria-label="Spin rings">
                 <svg viewBox="0 0 42 42" width="38" height="38" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
                   <circle cx="21" cy="21" r="18" stroke-dasharray="1.5 3.2"/>
                   <path d="M12 20a9 9 0 0 1 17-3l1 3m-6-2 6 2 2-6M30 22a9 9 0 0 1-17 3l-1-3m6 2-6-2-2 6"/>
                 </svg>
-                <span>Spin rings</span>
               </button>
             </div>
             <div class="stamp-tabs" role="tablist" aria-label="Profile topics">
@@ -411,6 +405,17 @@
                 <svg viewBox="-300 -300 600 600" fill="none" stroke="currentColor">
                   <circle r="266" stroke-dasharray="180 24 1 16 1 18 30 210"/>
                   <circle r="300" stroke-dasharray="8 20 1 4"/>
+                  <g class="reel-graduations" stroke="currentColor" stroke-width="2">
+                    <path d="M0-277v-17M-8-290h16"/>
+                    <path d="M0-277v-17M-8-290h16" transform="rotate(-120)"/>
+                    <path d="M0-277v-17M-8-290h16" transform="rotate(120)"/>
+                  </g>
+                  <g class="reel-hand" fill="currentColor" stroke="currentColor">
+                    <path d="M0-229l-6-18h12Z"/>
+                    <path d="M0-248v-38" stroke-width="2"/>
+                    <circle cy="-286" r="4"/>
+                    <path d="M-80-275A286 286 0 0 1 0-286" fill="none" stroke-width="2"/>
+                  </g>
                   <path d="M-336 0h94M242 0h94M0-310v35M0 275v35M-324-6v12M324-6v12"/>
                   <g stroke-width="1.6">
                     <path id="datum" d="M-211-202h18m-9-9v18"/>
@@ -423,20 +428,11 @@
                 <canvas class="stamp-canvas" aria-hidden="true"></canvas>
                 <div class="stamp-fallback" aria-hidden="true">
                   <div class="stamp-fallback-mark">
-                    <svg viewBox="3 8 44 32" width="192" height="140">
-                      <g stroke="#244fe4" stroke-width="2" stroke-linejoin="round" fill="#facc15">
-                        <path d="M9 12h6v10l8-10h8L20.3 25 28 36h-8l-5-8v8H9z"/>
-                        <path d="M30 12h6v18h6v6H30z"/>
-                      </g>
-                    </svg>
+                    <img src="assets/instruments/study.webp" alt="" width="880" height="880" loading="lazy" decoding="async" fetchpriority="low">
+                    <img src="assets/instruments/build.webp" alt="" width="880" height="880" loading="lazy" decoding="async" fetchpriority="low">
+                    <img src="assets/instruments/practice.webp" alt="" width="880" height="880" loading="lazy" decoding="async" fetchpriority="low">
                   </div>
                 </div>
-              </div>
-              <div class="instrument-guide" aria-hidden="true">
-                <svg viewBox="0 0 38 16" width="38" height="16" fill="none" stroke="currentColor">
-                  <path d="M7 2 1 8l6 6m24-12 6 6-6 6M1 8h12m12 0h12"/><circle cx="19" cy="8" r="3"/>
-                </svg>
-                Drag to switch
               </div>
             </div>
             <svg class="part-leader" aria-hidden="true" fill="none">
@@ -472,40 +468,44 @@
                     <p class="study-statement">I’m studying how <strong class="k-word">algorithms</strong>, <strong class="k-word">databases</strong> and <strong class="k-word">operating systems</strong> work together when software has to handle real data.</p>
                     <details class="academic-record">
                       <summary>Academic record</summary>
-                      <p>B.E. in Computer Science &amp; Engineering, VTU, Belagavi. Expected July 2028.</p>
-                      <p>Coursework includes data structures, algorithms, DBMS, operating systems, computer networks and object-oriented programming.</p>
-                      <div class="study-stats" aria-label="Academic milestones">
-                        <div class="study-stat nb-particle-stat" data-stat="8.61">
-                          <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="cover" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-radius="68" data-dot-burst="1">
-                            <span class="stat-value dot-text">8.61</span>
-                            <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
-                          </div>
-                          <span class="stat-label">CGPA / 10 · VTU</span>
-                        </div>
-
-                        <div class="study-stat nb-particle-stat" data-stat="91%">
-                          <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="cover" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-radius="68" data-dot-burst="1">
-                            <span class="stat-value dot-text">91%</span>
-                            <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
-                          </div>
-                          <span class="stat-label">NPTEL Cloud · IIT Kharagpur</span>
-                        </div>
-
-                        <div class="study-stat-stack" aria-label="School academic records">
-                          <div class="study-stat-mini" data-stat="95.68%">
-                            <span class="mini-label">Class X · Secondary</span>
-                            <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="cover" data-dot-pad-x="18" data-dot-pad-y="12" data-dot-radius="46" data-dot-step="2" data-dot-burst="1">
-                              <strong class="mini-val dot-text">95.68%</strong>
+                      <div class="record-fold">
+                        <div class="record-leaf study-stats" aria-label="Academic milestones">
+                          <div class="study-stat nb-particle-stat" data-stat="8.61">
+                            <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-radius="68" data-dot-burst="1">
+                              <span class="stat-value dot-text">8.61</span>
                               <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
                             </div>
+                            <span class="stat-label">CGPA / 10 · VTU</span>
                           </div>
-                          <div class="study-stat-mini" data-stat="90.83%">
-                            <span class="mini-label">Class XII · PUC II</span>
-                            <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="cover" data-dot-pad-x="18" data-dot-pad-y="12" data-dot-radius="46" data-dot-step="2" data-dot-burst="1">
-                              <strong class="mini-val dot-text">90.83%</strong>
+
+                          <div class="study-stat nb-particle-stat" data-stat="91%">
+                            <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-radius="68" data-dot-burst="1">
+                              <span class="stat-value dot-text">91%</span>
                               <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
                             </div>
+                            <span class="stat-label">NPTEL Cloud · IIT Kharagpur</span>
                           </div>
+
+                          <div class="study-stat-stack" aria-label="School academic records">
+                            <div class="study-stat-mini" data-stat="95.68%">
+                              <span class="mini-label">Class X · Secondary</span>
+                              <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="18" data-dot-pad-y="12" data-dot-radius="46" data-dot-step="2" data-dot-burst="1">
+                                <strong class="mini-val dot-text">95.68%</strong>
+                                <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
+                              </div>
+                            </div>
+                            <div class="study-stat-mini" data-stat="90.83%">
+                              <span class="mini-label">Class XII · PUC II</span>
+                              <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="18" data-dot-pad-y="12" data-dot-radius="46" data-dot-step="2" data-dot-burst="1">
+                                <strong class="mini-val dot-text">90.83%</strong>
+                                <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="record-leaf record-course">
+                          <p>B.E. in Computer Science &amp; Engineering, VTU, Belagavi. Expected July 2028.</p>
+                          <p>Coursework includes data structures, algorithms, DBMS, operating systems, computer networks and object-oriented programming.</p>
                         </div>
                       </div>
                     </details>
@@ -708,26 +708,57 @@
 
         </div>
       </div>
+      <svg class="archive-seam" viewBox="0 0 2000 200" preserveAspectRatio="none" fill="none" aria-hidden="true">
+        <path fill="#f5f4ef" d="M-1 115C390 260 607 -24 962 85S1640 201 2001 80V201H-1Z"/>
+      </svg>
     </section>
 
     <section class="cert-band" id="certificates" aria-labelledby="certificates-title" data-nav-theme="light">
       <div class="wrap">
-        <div class="section-head cert-head">
-          <div class="dot-stage dot-stage--section" data-dot-stage data-dot-theme="light" data-dot-pad-x="28" data-dot-pad-y="22" data-dot-radius="78">
-            <h2 id="certificates-title" class="dot-text" data-split-reveal>Credentials</h2>
-            <canvas class="dot-particles" aria-hidden="true"></canvas>
-          </div>
-          <a class="quiet-link cert-head-link" href="https://www.linkedin.com/in/kartik-latthe-02568632b/" target="_blank" rel="noopener noreferrer" aria-label="Kartik’s LinkedIn profile" data-hover="underline">
-            <span>LinkedIn<span class="profile-word"> profile</span></span>
-            <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
-          </a>
-        </div>
-
+        <svg class="symbols" aria-hidden="true">
+          <defs>
+            <g id="foil-fan">
+              <ellipse cx="0" cy="-42" rx="21" ry="47"/>
+              <ellipse cx="0" cy="-42" rx="25" ry="44"/>
+              <ellipse cx="0" cy="-42" rx="29" ry="41"/>
+            </g>
+            <g id="foil-crest" fill="none" stroke="currentColor" stroke-width=".75">
+              <path d="M-151-87L-126-111H126L151-87V87L126 111H-126L-151 87Z"/>
+              <path d="M-144 0H-104M104 0H144M0-105V-91M0 91V105"/>
+              <circle r="87" stroke-dasharray="2 4"/>
+              <circle r="95"/>
+              <g opacity=".74">
+                <use href="#foil-fan"/><use href="#foil-fan" transform="rotate(20)"/>
+                <use href="#foil-fan" transform="rotate(40)"/><use href="#foil-fan" transform="rotate(60)"/>
+                <use href="#foil-fan" transform="rotate(80)"/><use href="#foil-fan" transform="rotate(100)"/>
+                <use href="#foil-fan" transform="rotate(120)"/><use href="#foil-fan" transform="rotate(140)"/>
+                <use href="#foil-fan" transform="rotate(160)"/><use href="#foil-fan" transform="rotate(180)"/>
+                <use href="#foil-fan" transform="rotate(200)"/><use href="#foil-fan" transform="rotate(220)"/>
+                <use href="#foil-fan" transform="rotate(240)"/><use href="#foil-fan" transform="rotate(260)"/>
+                <use href="#foil-fan" transform="rotate(280)"/><use href="#foil-fan" transform="rotate(300)"/>
+                <use href="#foil-fan" transform="rotate(320)"/><use href="#foil-fan" transform="rotate(340)"/>
+              </g>
+              <circle r="46" fill="#122e97" stroke-width="2"/>
+              <path transform="translate(-42 -42) scale(1.75)" fill="currentColor" d="M9 12h6v10l8-10h8L20 25l8 11h-8l-5-8v8H9zM30 12h6v18h6v6H30z"/>
+            </g>
+          </defs>
+        </svg>
         <div class="cert-gallery" data-selected="0">
-          <div class="cert-stage" data-flick role="region" aria-roledescription="carousel" aria-label="Credential certificates deck">
+          <div class="section-head cert-head">
+            <div class="dot-stage dot-stage--section" data-dot-stage data-dot-theme="light" data-dot-pad-x="28" data-dot-pad-y="22" data-dot-radius="78">
+              <h2 id="certificates-title" class="dot-text" data-split-reveal>Credentials</h2>
+              <canvas class="dot-particles" aria-hidden="true"></canvas>
+            </div>
+          </div>
+
+          <div class="cert-stage" data-flick role="region" aria-roledescription="carousel" aria-label="Certificate scans">
+            <div class="cert-engraving" aria-hidden="true">
+              <canvas class="cert-guilloche"></canvas>
+              <canvas class="cert-wreath"></canvas>
+            </div>
             <div class="cert-stack" tabindex="0" role="button" aria-label="Open selected certificate" aria-keyshortcuts="ArrowLeft ArrowRight Home End">
               <!-- CERT_CARDS:START -->
-              <figure class="cert-card" data-cert="0" data-slug="nptel-cloud-computing" data-active="true">
+              <figure class="cert-card" data-cert="0" data-slug="nptel-cloud-computing" data-format="landscape" data-active="true">
                 <div class="cert-mat">
                   <div class="cert-tilt">
                     <img
@@ -741,10 +772,14 @@
                     >
                   </div>
                   <span class="cert-sheen" aria-hidden="true"></span>
+                  <span class="cert-folio" aria-hidden="true">01</span>
+                </div>
+                <div class="cert-reverse" aria-hidden="true">
+                  <svg viewBox="-160 -120 320 240"><use href="#foil-crest"/></svg>
                 </div>
               </figure>
 
-              <figure class="cert-card" data-cert="1" data-slug="udemy-data-science-bootcamp" data-active="false">
+              <figure class="cert-card" data-cert="1" data-slug="udemy-data-science-bootcamp" data-format="landscape" data-active="false">
                 <div class="cert-mat">
                   <div class="cert-tilt">
                     <img
@@ -758,10 +793,14 @@
                     >
                   </div>
                   <span class="cert-sheen" aria-hidden="true"></span>
+                  <span class="cert-folio" aria-hidden="true">02</span>
+                </div>
+                <div class="cert-reverse" aria-hidden="true">
+                  <svg viewBox="-160 -120 320 240"><use href="#foil-crest"/></svg>
                 </div>
               </figure>
 
-              <figure class="cert-card" data-cert="2" data-slug="ibm-bob-hackathon" data-active="false">
+              <figure class="cert-card" data-cert="2" data-slug="ibm-bob-hackathon" data-format="portrait" data-active="false">
                 <div class="cert-mat">
                   <div class="cert-tilt">
                     <img
@@ -775,10 +814,14 @@
                     >
                   </div>
                   <span class="cert-sheen" aria-hidden="true"></span>
+                  <span class="cert-folio" aria-hidden="true">03</span>
+                </div>
+                <div class="cert-reverse" aria-hidden="true">
+                  <svg viewBox="-160 -120 320 240"><use href="#foil-crest"/></svg>
                 </div>
               </figure>
 
-              <figure class="cert-card" data-cert="3" data-slug="coursera-fastapi-backend" data-active="false">
+              <figure class="cert-card" data-cert="3" data-slug="coursera-fastapi-backend" data-format="landscape" data-active="false">
                 <div class="cert-mat">
                   <div class="cert-tilt">
                     <img
@@ -792,10 +835,14 @@
                     >
                   </div>
                   <span class="cert-sheen" aria-hidden="true"></span>
+                  <span class="cert-folio" aria-hidden="true">04</span>
+                </div>
+                <div class="cert-reverse" aria-hidden="true">
+                  <svg viewBox="-160 -120 320 240"><use href="#foil-crest"/></svg>
                 </div>
               </figure>
 
-              <figure class="cert-card" data-cert="4" data-slug="freecodecamp-responsive-web-design" data-active="false">
+              <figure class="cert-card" data-cert="4" data-slug="freecodecamp-responsive-web-design" data-format="landscape" data-active="false">
                 <div class="cert-mat">
                   <div class="cert-tilt">
                     <img
@@ -809,10 +856,14 @@
                     >
                   </div>
                   <span class="cert-sheen" aria-hidden="true"></span>
+                  <span class="cert-folio" aria-hidden="true">05</span>
+                </div>
+                <div class="cert-reverse" aria-hidden="true">
+                  <svg viewBox="-160 -120 320 240"><use href="#foil-crest"/></svg>
                 </div>
               </figure>
 
-              <figure class="cert-card" data-cert="5" data-slug="simplilearn-javascript-beginners" data-active="false">
+              <figure class="cert-card" data-cert="5" data-slug="simplilearn-javascript-beginners" data-format="landscape" data-active="false">
                 <div class="cert-mat">
                   <div class="cert-tilt">
                     <img
@@ -826,9 +877,28 @@
                     >
                   </div>
                   <span class="cert-sheen" aria-hidden="true"></span>
+                  <span class="cert-folio" aria-hidden="true">06</span>
+                </div>
+                <div class="cert-reverse" aria-hidden="true">
+                  <svg viewBox="-160 -120 320 240"><use href="#foil-crest"/></svg>
                 </div>
               </figure>
               <!-- CERT_CARDS:END -->
+            </div>
+            <div class="cert-base" aria-hidden="true">
+              <img src="assets/instruments/plinth.webp" alt="" width="860" height="350" loading="lazy" decoding="async" fetchpriority="low">
+            </div>
+            <div class="cert-arrows">
+              <button class="cert-nav-btn" type="button" data-cert-prev aria-label="Previous credential">
+                <svg class="icon" aria-hidden="true"><use href="#left"/></svg>
+              </button>
+              <button class="cert-nav-btn cert-expand-btn" type="button" data-cert-open aria-label="View active certificate fullscreen">
+                <span>View scan</span>
+                <svg class="icon" aria-hidden="true"><use href="#expand"/></svg>
+              </button>
+              <button class="cert-nav-btn" type="button" data-cert-next aria-label="Next credential">
+                <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
+              </button>
             </div>
           </div>
 
@@ -843,17 +913,6 @@
                 <button id="cert-tab-4" class="cert-tab" type="button" role="tab" aria-selected="false" aria-controls="cert-record-4" aria-label="05 Responsive Web Design Developer Certification" data-cert-tab="4" tabindex="-1">05</button>
                 <button id="cert-tab-5" class="cert-tab" type="button" role="tab" aria-selected="false" aria-controls="cert-record-5" aria-label="06 JavaScript for Beginners" data-cert-tab="5" tabindex="-1">06</button>
                 <!-- CERT_TABS:END -->
-              </div>
-              <div class="cert-arrows">
-                <button class="cert-nav-btn" type="button" data-cert-prev aria-label="Previous credential">
-                  <svg class="icon" aria-hidden="true"><use href="#left"/></svg>
-                </button>
-                <button class="cert-nav-btn" type="button" data-cert-next aria-label="Next credential">
-                  <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
-                </button>
-                <button class="cert-nav-btn cert-expand-btn" type="button" data-cert-open aria-label="View active certificate fullscreen">
-                  <svg class="icon" aria-hidden="true"><use href="#expand"/></svg>
-                </button>
               </div>
             </div>
 
@@ -987,6 +1046,10 @@
               <!-- CERT_RECORDS:END -->
             </div>
           </div>
+          <a class="quiet-link cert-head-link" href="https://www.linkedin.com/in/kartik-latthe-02568632b/" target="_blank" rel="noopener noreferrer" aria-label="Kartik’s LinkedIn profile" data-hover="underline">
+            <span>LinkedIn<span class="profile-word"> profile</span></span>
+            <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
+          </a>
         </div>
       </div>
     </section>

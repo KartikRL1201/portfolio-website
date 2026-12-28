@@ -71,6 +71,35 @@
         p.z+=scatter*(seed.z-.5)*2.;
       } else if(pass==4) {
         ${window.PortfolioInstrument.filaments}
+      } else if(pass==5) {
+        // Run the dial's filaments through the detached ring. A helix of
+        // printed lines unfurls as the spindle opens on the paper.
+        float t = morph;
+        float u = mod(float(gl_VertexID),512.)/512.;
+        float i = floor(float(gl_VertexID)/512.) / 35.;
+        float a = u*tau + time*.33 + t*6.;
+        float braid = a*3.-i*4.3+t*8.+time*.43;
+        float deploy = smoothstep(.53,.8,t);
+        float r = .91+.19*cos(braid)+.1*i;
+        p = vec3(r*cos(a),r*sin(a),.16*sin(braid)*(.33+i));
+        float edge = smoothstep(.24,.44,t)*(1.-smoothstep(.44,.62,t));
+        p.xz = rot(-edge*1.54)*p.xz;
+        p.xy = rot(.045*sin(time))*p.xy;
+        float spark = pow(.5+.5*cos(2.*a-2.7*time+i*2.7),10.);
+        float v = fract(2.*u+floor(i*10.)*.1+time*.21);
+        float loop = a*2.+i*3.+v+time*.27+yaw;
+        float d = .65+v*.65;
+        vec3 wax = vec3(cos(loop)*d,(v-.5)*1.72+.23*sin(loop),sin(loop)*d*.55);
+        p = mix(p,wax,deploy);
+        p.z *= .6;
+        float dust = step(.95,seed.y);
+        p.xy *= 1.+dust*seed.z*.33;
+        float frost = .21+.61*pow(.5+.5*cos(braid+2.*i),2.)+.26*spark;
+        vec3 foil = mix(vec3(.035,.14,.68),vec3(.18,.55,.97),frost);
+        ink.rgb = mix(mix(blue,ice,frost),foil,deploy);
+        if(i>.92 || dust>.5 && seed.x<.56) ink.rgb = mix(gold,vec3(.8,.46,.02),deploy);
+        alpha = (.46+.38*spark+.14*dust)*(1.-deploy*.31);
+        size = 1.27+.61*spark+1.07*dust;
       } else {
         // The same extruded KL shapes used by the physical Profile instrument.
         p=position;
@@ -101,7 +130,7 @@
     in vec3 normal, local;
     out vec4 color;
     void main(){
-      if(pass<2 || pass==4) {
+      if(pass<2 || pass>=4) {
         vec2 uv=gl_PointCoord-.5;
         float edge=1.-smoothstep(.095,.25,dot(uv,uv));
         color=vec4(ink.rgb,ink.a*edge);
@@ -263,6 +292,18 @@
         gl.uniform1i(u.pass, 4);
         gl.drawArrays(gl.POINTS, 0, 46*512);
       },
+      transport(light, scroll, time) {
+        gl.disable(gl.DEPTH_TEST);
+        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        gl.uniform2f(u.center,light.x,light.y-scroll-mastHeight);
+        gl.uniform1f(u.time,time);
+        gl.uniform1f(u.yaw,light.spin);
+        gl.uniform1f(u.morph,light.p);
+        gl.uniform1f(u.radius,light.r);
+        gl.uniform1f(u.fade,light.strength);
+        gl.uniform1i(u.pass,5);
+        gl.drawArrays(gl.POINTS,0,36*512);
+      },
       clear() { gl.clear(gl.COLOR_BUFFER_BIT); },
       dispose() {
         gl.deleteBuffer(buffer);
@@ -283,7 +324,6 @@
     const lab = document.querySelector('#assembly');
     const stage = lab.querySelector('.assembly-stage');
     const button = lab.querySelector('.assembly-control');
-    const hint = button.querySelector('.assembly-hint');
     const dial = lab.querySelector('.assembly-dial');
     const fallback = lab.querySelector('.assembly-fallback');
     const prints = lab.querySelector('.assembly-prints');
@@ -342,6 +382,7 @@
       face = { x, y: workTop - cover.offsetHeight + y, r: photo.offsetHeight / 2 };
       hill = anchor(terrain || work.querySelector('.plate-art'), .585);
       target = anchor(stamp, .392);
+      target.y = window.PortfolioReel.stageY()+stamp.offsetHeight*.5;
       dockEnd = Math.min(target.y - innerHeight * .52,
         stamp.closest('.notebook-band').getBoundingClientRect().top + scrollY - header - 24);
       art.forEach(img => img.style.width = Math.min(innerWidth * (innerWidth < stageHeight ? .32 : .205), stageHeight * .34) + 'px');
@@ -387,7 +428,6 @@
       else fallback.style.transform = 'perspective(600px) rotateY(' + rotation + 'rad) scale(' + (1 + burst) + ')';
 
       const gather = 1 - smooth(0, .55, dock);
-      hint.style.opacity = gather * (1 - smooth(0, .27, burst));
       dial.style.opacity = gather * arrive * .72;
       dial.style.rotate = (rotation * .23 + phase * .04) + 'rad';
       prints.style.opacity = gather * smooth(.02, .5, arrive);
@@ -414,19 +454,21 @@
       const showLab = scroll > top - height && scroll < dockEnd;
       if (showFace) depth.style.opacity = 1 - Math.max(pulse, smooth(.015, .19, progress));
       else if (depth.style.opacity) depth.style.removeProperty('opacity');
-      const profileY = target.y - scroll;
+      const profileY = target.y + window.PortfolioReel.shift - scroll;
       const glow = field && !showFace && profileY > mastHeight-target.r*1.4 && profileY < height+target.r*1.4
         ? smooth(dockEnd-height*.26, dockEnd, scroll) : 0;
-      const visible = Boolean(field && (showFace || showLab || glow));
+      const light = window.PortfolioArchive.light;
+      const flying = field && light.strength && !showFace && !showLab;
+      const visible = Boolean(field && (showFace || showLab || glow || flying));
       if (canvas.hidden === visible) canvas.hidden = !visible;
       if (!showLab && (stamp.style.opacity || work.classList.contains('is-assembling'))) {
         stamp.style.removeProperty('opacity');
         work.classList.remove('is-assembling');
       }
-      if (!showFace && !showLab && !glow) return;
+      if (!showFace && !showLab && !glow && !flying) return;
       // Run the glints, orbit and interaction springs at the display rate.
       // A stationary photo or finished relief only needs input-driven frames.
-      if (showLab || glow || pulsing || (progress > .17 && progress < .81)) wake();
+      if (showLab || glow || flying || pulsing || (progress > .17 && progress < .81)) wake();
       const delta = Math.min(64, now - previous);
       previous = now;
       phase += delta * .001;
@@ -438,10 +480,13 @@
         const t = (now - burstAt) / 1580;
         assemble(scroll, smooth(0, .26, t) * (1 - smooth(.26, 1, t)));
       }
+      if ((glow || flying) && !showLab) field.clear();
       if (glow) {
-        if (!showLab) field.clear();
-        field.illuminate(target.x, profileY, target.r, phase, pointer, glow, window.PortfolioInstrument.state);
+        const hold = 1-smooth(.08,.31,light.p);
+        if (hold) field.illuminate(target.x, profileY, target.r, phase, pointer,
+          glow*hold,window.PortfolioInstrument.state);
       }
+      if (flying) field.transport(light, scroll, phase);
     }
 
     button.addEventListener('pointerdown', e => {
@@ -524,7 +569,7 @@
       depth.style.removeProperty('opacity');
       stamp.style.removeProperty('opacity');
       work.classList.remove('is-assembling');
-      for (const el of [fallback, hint, prints, dial]) el.removeAttribute('style');
+      for (const el of [fallback, prints, dial]) el.removeAttribute('style');
     };
   };
 })();

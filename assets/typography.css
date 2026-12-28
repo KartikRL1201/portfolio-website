@@ -417,7 +417,7 @@ li {
 #certificates .cert-caption-title {
   font-family: var(--display);
   font-optical-sizing: auto;
-  font-size: clamp(1.32rem, 1.12rem + 0.85vw, 1.76rem);
+  font-size: clamp(1.66rem, 2.5vw, 2.65rem);
   line-height: 1.18;
   font-weight: 700;
   letter-spacing: -0.028em;

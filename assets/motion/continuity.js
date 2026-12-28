@@ -40,16 +40,17 @@
   // moving the point never requires repainting a page-sized drawing.
   function throughProjects(track, marker, heading) {
     const rows = [...document.querySelectorAll('.work-entry')];
-    const stamp = document.querySelector('.stamp-stage');
+    const lab = document.querySelector('#assembly');
+    const baseplate = document.querySelector('.cert-base');
     const gallery = document.querySelector('.cert-gallery');
     const seal = document.querySelector('.contact-seal');
     const bead = seal?.querySelector('.contact-bead');
-    if (!rows.length || !stamp || !gallery || !bead) return () => {};
+    if (!rows.length || !lab || !baseplate || !gallery || !bead) return () => {};
     const layer = document.createElement('div');
     layer.className = 'work-orbit';
     track.after(layer);
     const legs = [];
-    let origin, handoff, atStamp, middle, atSeal;
+    let origin, handoff, gather, resume, atSeal, liftOff, touchDown;
 
     // A leg uses one cubic for both the printed line and the travelling
     // point. Extra contours only fan out where the line crosses the page.
@@ -83,17 +84,13 @@
       const base = track.getBoundingClientRect();
       const margin = heading.getBoundingClientRect().left - base.left;
       const entries = rows.map(row => row.getBoundingClientRect());
-      const target = stamp.getBoundingClientRect();
+      const spindle = baseplate.getBoundingClientRect();
       const cards = gallery.getBoundingClientRect();
       const contact = seal.getBoundingClientRect();
       const closing = document.querySelector('.contact-band').getBoundingClientRect().top - base.top;
       const edge = Math.max(10, margin * .45);
       const w = base.width;
-      const last = entries[entries.length - 1];
-      const seam = document.querySelector('.work-band').getBoundingClientRect().bottom - base.top;
-      const radius = Math.min(target.height, target.width) * .39;
-      const cx = target.left - base.left + target.width / 2;
-      const cy = target.top - base.top + target.height / 2;
+      const seam = lab.getBoundingClientRect().top - base.top;
       origin = [margin, base.height * .88];
       layer.replaceChildren();
       legs.length = 0;
@@ -115,21 +112,17 @@
         x = next;
       }
 
-      // Approach the sculpture from the left, beneath the Profile title,
-      // even when a catalog edit leaves the last illustration on the right.
-      const bottom = last.bottom - base.top;
-      if (entries.length % 2 === 0) {
-        leg(at, bottom, [x, y, x, y + 36, x, bottom - 36, x, bottom]);
-        at = y = seam;
-        leg(bottom, at, [x, bottom, x, at, edge, bottom, edge, y], (seam - bottom) * .22);
-      }
-      const turn = cy - radius * .82;
-      leg(at, turn, [edge, y, edge, y + (turn - y) / 3, edge, turn - (turn - y) / 3, edge, turn]);
-      const dock = cx - radius;
-      const elbow = (edge + dock) / 2;
-      leg(turn, cy, [edge, turn, edge, cy - 18, elbow, cy - 18, dock, cy - 18]);
-      const exit = cy + radius;
-      leg(cy, exit, [dock, cy + 18, elbow, cy + 18, edge, cy + 18, edge, exit]);
+      // The project line winds into the particle field. While the bezel
+      // is the moving object, the original satellite stays off the page.
+      gather = seam;
+      leg(at, gather, [x,y,x,seam-30,w*.5,seam-100,w*.5,seam],32);
+
+      // A gold tick leaves the turntable, clearing the scan buttons on its
+      // way to the closing KL. The two tracks never overlap the Profile.
+      resume = spindle.top - base.top + spindle.height*.5;
+      const lead = spindle.left - base.left + spindle.width*.05;
+      const exit = Math.max(resume+20,cards.bottom-base.top);
+      leg(resume,exit,[lead,resume,lead-60,resume,edge,resume,edge,exit]);
 
       // Stay outside the fanned scans and the controls on the stacked layout.
       // Cross the paper edge below the last credential, then join the actual
@@ -150,17 +143,17 @@
       // Keep the point near the middle of the viewport as each section
       // passes. Reserve the last part of the scroll for the closing orbit.
       const travel = self.end - self.start;
-      atStamp = cy;
-      middle = cy - innerHeight * .32;
-      atSeal = Math.min(travel - 120, handoff - innerHeight * .32);
+      liftOff = gather - innerHeight*.48;
+      atSeal = Math.min(travel-120,handoff-innerHeight*.32);
+      touchDown = Math.min(atSeal-120,resume-innerHeight*.32);
     }
 
     function paint(self) {
       if (!legs.length) return;
       const scroll = self.progress * (self.end - self.start);
-      const position = scroll < middle
-        ? origin[1] + (atStamp - origin[1]) * scroll / middle
-        : atStamp + (handoff - atStamp) * Math.min(1, (scroll - middle) / (atSeal - middle));
+      const position = scroll < liftOff
+        ? origin[1] + (gather-origin[1])*scroll/liftOff
+        : resume + (handoff-resume)*Math.max(0,Math.min(1,(scroll-touchDown)/(atSeal-touchDown)));
       for (const part of legs) {
         const t = Math.max(0, Math.min(1, (position - part.start) / (part.end - part.start)));
         if (part.t === t) continue;
@@ -173,10 +166,10 @@
       const axis = i => s ** 3 * points[i] + 3 * s * s * t * points[i + 2] +
         3 * s * t * t * points[i + 4] + t ** 3 * points[i + 6];
       marker.style.translate = (axis(0) - origin[0]) + 'px ' + (axis(1) - origin[1]) + 'px';
-      const size = Math.min(1, Math.abs(position - atStamp) / 30);
+      const size = Math.min(1,Math.abs(position - gather)/30,Math.abs(position - resume)/30);
       marker.style.clipPath = size < 1 ? 'circle(' + size * 10 + 'px)' : '';
       const landed = scroll >= atSeal;
-      marker.style.visibility = landed ? 'hidden' : '';
+      marker.style.visibility = landed || (scroll>=liftOff && scroll<=touchDown) ? 'hidden' : '';
       bead.style.visibility = landed ? '' : 'hidden';
       if (landed) bead.style.offsetDistance = 50 * (scroll - atSeal) / (self.end - self.start - atSeal) + '%';
     }

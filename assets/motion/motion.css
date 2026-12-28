@@ -230,11 +230,6 @@ html.is-laptop-pending .cover-portal > .cover{opacity:0}
   font:500 .875rem/1.4 var(--body);
   pointer-events:none;
 }
-.laptop-swipe-cue{display:none}
-@media(hover:none) and (pointer:coarse){
-  .laptop-scroll-cue{display:none}
-  .laptop-swipe-cue{display:inline}
-}
 .laptop-skip{
   pointer-events:auto;
   appearance:none;
@@ -380,18 +375,9 @@ html[data-motion="off"] .laptop-hud{display:none!important}
 .cmdk-name{flex:1;font-weight:500;overflow-wrap:anywhere}
 .cmdk-hint{font:600 11px/1 var(--mono);color:#acb5cf}
 .cmdk-empty{padding:20px;text-align:center;color:#acb5cf;font:500 13px var(--mono)}
-.cmdk-foot{
-  display:flex;
-  justify-content:space-between;
-  gap:12px;
-  padding:9px 14px;
-  border-top:1px solid #242b3d;
-  font:500 11px/1 var(--mono);
-  color:#acb5cf;
-}
 
 @media(max-width:560px){
-  .cmdk-badge,.cmdk-group,.cmdk-hint,.cmdk-foot{display:none}
+  .cmdk-badge,.cmdk-group,.cmdk-hint{display:none}
   .cmdk-backdrop{padding-top:5svh}
   .cmdk-dialog .cmdk-item{font-size:1rem}
 }

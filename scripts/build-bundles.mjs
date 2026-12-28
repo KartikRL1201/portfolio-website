@@ -338,6 +338,7 @@ const siteCss = minifyCss([
   readRel('assets/motion/exhibit.css'),
   readRel('assets/motion/assembly.css'),
   readRel('assets/motion/profile.css'),
+  readRel('assets/motion/record.css'),
 ].join('\n'));
 const siteCssSize = writeRel(`assets/site.${V}.min.css`, siteCss);
 
@@ -383,9 +384,12 @@ const coreJsSize = buildJsBundle([
   { rel: 'assets/motion/launch.js', alreadyMin: false },
   { rel: 'assets/motion/exhibit.js', alreadyMin: false },
   { rel: 'assets/motion/profile.js', alreadyMin: false },
+  { rel: 'assets/motion/profile-scroll.js', alreadyMin: false },
+  { rel: 'assets/motion/record.js', alreadyMin: false },
   { rel: 'assets/motion/assembly.js', alreadyMin: false },
   { rel: 'assets/motion/orbit.js', alreadyMin: false },
   { rel: 'assets/motion/scenes.js', alreadyMin: false },
+  { rel: 'assets/motion/archive.js', alreadyMin: false },
   { rel: 'assets/motion/motion.js', alreadyMin: false },
   { rel: 'portfolio.js', alreadyMin: false },
 ], `assets/site-core.${V}.min.js`);

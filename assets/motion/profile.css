@@ -12,11 +12,24 @@
   color:var(--ink);
   background:#102f9a;
 }
+html[data-motion=on] .notebook-band{overflow:clip visible}
+.archive-seam{
+  position:absolute;
+  bottom:-1px;
+  left:0;
+  width:130%;
+  height:clamp(70px,10vw,174px);
+  pointer-events:none;
+  stroke-width:.8;
+}
+.stamp-stage.is-departing{pointer-events:none}
+.stamp-stage.is-departing .stamp-caption{visibility:hidden}
 .notebook-band .section-curve{z-index:1}
+html:not([data-motion=on]) .notebook-band .section-curve{height:clamp(12px,2.5svh,38px)}
 .notebook-pin{
   width:min(calc(100% - 2 * var(--gutter)),var(--page-width));
   margin-inline:auto;
-  padding-block:clamp(22px,4svh,60px) clamp(68px,9svh,126px);
+  padding-block:clamp(22px,4svh,60px) clamp(96px,11vw,188px);
 }
 .profile-heading,.notebook-spread{
   position:relative;
@@ -25,24 +38,24 @@
   gap:var(--profile-gap);
 }
 .profile-heading{z-index:4;align-items:center;margin-bottom:clamp(18px,2svh,36px)}
-.profile-name{grid-column:1/8;display:flex;align-items:center;gap:clamp(24px,4vw,82px)}
+.profile-name{grid-column:1/8;display:flex;align-items:center;gap:clamp(16px,2vw,32px)}
 .notebook-headline-stage{position:relative}
 #notebook-title{
   font:660 clamp(4rem,min(9.8vw,14svh),10rem)/.96 var(--display);
-  letter-spacing:-.047em;
+  letter-spacing:-.033em;
 }
 .stamp-pulse{
   display:none;
   padding:4px;
   align-items:center;
-  gap:9px;
-  font:580 .84rem/1.3 var(--mono);
+  justify-content:center;
+  min-width:44px;
+  min-height:44px;
   border:0;
   background:none;
 }
 html[data-motion=on] .notebook-pin:has([data-stamp-mode=webgl]) .stamp-pulse{display:inline-flex}
 .stamp-pulse svg{color:var(--gold);transition:transform .75s var(--ease);flex:none}
-.stamp-pulse:is(:hover,:focus-visible){color:var(--gold)}
 .stamp-pulse:is(:hover,:focus-visible) svg{transform:rotate(180deg)}
 .stamp-tabs{
   grid-column:8/13;
@@ -101,7 +114,8 @@ html[data-motion=on] .notebook-pin:has([data-stamp-mode=webgl]) .stamp-pulse{dis
   content:"";
   position:absolute;
   inset:-38%;
-  background:radial-gradient(closest-side,#60c2ff 0%,#276dff 31%,#1e50ec 53%,#102f9a00);
+  background:radial-gradient(closest-side,#559afc 0%,#215be8 32%,#133dd5 53%,#102f9a00);
+  mask-image:linear-gradient(transparent,#000 19% 81%,transparent);
 }
 .instrument-dial svg,.instrument-scale,.instrument-vernier{
   position:absolute;
@@ -145,19 +159,6 @@ html[data-motion=on] .notebook-pin:has([data-stamp-mode=webgl]) .stamp-pulse{dis
   font:650 .9rem/1.5 var(--mono);
   color:var(--gold);
 }
-.instrument-guide{
-  display:flex;
-  gap:12px;
-  align-items:center;
-  justify-content:center;
-  margin-top:9px;
-  z-index:3;
-  font:540 .8125rem/1.5 var(--mono);
-  pointer-events:none;
-}
-.instrument-guide svg{color:var(--gold)}
-.notebook-left:has(.stamp-caption:not(:empty)) .instrument-guide,
-html:not([data-motion=on]) .instrument-guide{visibility:hidden}
 .part-leader{
   position:absolute;
   z-index:4;
@@ -170,17 +171,12 @@ html:not([data-motion=on]) .instrument-guide{visibility:hidden}
 .part-leader path{stroke:#fff5b97a;stroke-width:1.5px}
 .part-leader path+path{stroke:var(--gold);stroke-dasharray:.12 .88;stroke-width:2px}
 .stamp-fallback{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
-.stamp-fallback-mark{width:min(70%,calc(var(--size)*.66));aspect-ratio:1;display:grid;place-items:center;position:relative}
-.stamp-fallback-mark svg{width:62%;height:auto;filter:drop-shadow(0 6px 0 #12287c)}
-.stamp-fallback-mark::before,.stamp-fallback-mark::after{
-  content:"";
-  position:absolute;
-  inset:0;
-  border:5px double #b4edff;
-  border-radius:50%;
-  box-shadow:0 0 0 6px #103496,0 0 0 8px white;
-}
-.stamp-fallback-mark::after{transform:rotate(-25deg) scaleY(.64);border-color:var(--gold)}
+.stamp-fallback-mark{width:min(100%,var(--size));aspect-ratio:1}
+.stamp-fallback-mark img{display:none;width:100%;height:auto}
+[data-active-sheet="0"] .stamp-fallback-mark img:nth-child(1),
+[data-active-sheet="1"] .stamp-fallback-mark img:nth-child(2),
+[data-active-sheet="2"] .stamp-fallback-mark img:nth-child(3){display:block}
+html:not([data-motion=on]) .stamp-stage{cursor:default}
 .notebook-band .quiet-link{
   min-height:44px;
   text-decoration-color:var(--notebook-line);
@@ -192,7 +188,7 @@ html:not([data-motion=on]) .instrument-guide{visibility:hidden}
   grid-column:1/-1;
   grid-row:1;
   position:relative;
-  z-index:3;
+  z-index:4;
   display:grid;
   pointer-events:none;
 }
@@ -634,7 +630,7 @@ html:not([data-motion=on]) .instrument-guide{visibility:hidden}
 
 @media(max-width:1020px){
   .notebook-left{--size:clamp(284px,min(90vw,53svh),480px)}
-  .instrument-dial{width:calc(var(--size) * 1.12)}
+  .instrument-dial{width:min(108%,calc(var(--size) * 1.12))}
   .profile-heading{grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:24px}
   .profile-name,.stamp-tabs{grid-column:1}
   .profile-name{justify-content:space-between}
@@ -644,9 +640,8 @@ html:not([data-motion=on]) .instrument-guide{visibility:hidden}
   .part-leader{display:none}
 }
 @media(max-width:500px){
-  .notebook-pin{padding-block:22px 68px}
+  .notebook-pin{padding-block:22px 84px}
   .practice-field-wrap{height:256px}
-  .stamp-pulse{font-size:.75rem;gap:6px}
   .stamp-pulse svg{width:31px;height:31px}
   .study-stat-mini{flex-wrap:wrap;gap:8px}
   .sheet-links{gap:4px 16px}
@@ -668,8 +663,92 @@ html:not([data-motion=on]) .instrument-guide{visibility:hidden}
   .stamp-tabs{grid-column:2}
   .stamp-tab{font-size:.9rem}
   .stamp-tab .tab-num{display:none}
-  .notebook-left{--size:clamp(212px,60svh,296px)}
-  .stamp-pulse span{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+  .notebook-pin{padding-top:12px}
+  .profile-heading{margin-bottom:14px}
+  .notebook-left{--size:clamp(184px,calc(100svh - var(--mast-height) - 130px),300px)}
 }
 html[data-motion=off] .notebook-band *{transition:none}
 html[data-motion=off] .build-skill-theater{mask-image:none}
+
+/* The final page sets the natural release height. The other two leaves are
+   always measurable, including while the record is unfolding. */
+.notebook-track[data-reel]{position:relative;overflow-anchor:none}
+.notebook-track[data-reel]::after{content:"";display:block;height:var(--travel)}
+[data-reel] .notebook-pin{position:sticky;top:var(--profile-top)}
+[data-reel] .notebook-left{align-self:start}
+[data-reel] .notebook-deck{
+  display:block;
+  position:relative;
+  height:auto;
+}
+[data-reel] .notebook-spread[data-deck] .sheet{
+  display:grid;
+  grid-template-rows:auto auto;
+  row-gap:clamp(14px,2vh,22px);
+  width:100%;
+}
+[data-reel] .notebook-spread[data-deck] .sheet-study{grid-template-rows:auto}
+[data-reel] .notebook-spread[data-deck] .sheet:not(.sheet-practice){
+  position:absolute;
+  inset:0 0 auto;
+}
+[data-reel] .notebook-spread[data-deck] .sheet[data-active=false]{visibility:hidden;opacity:0}
+@media(min-width:1021px){
+  [data-reel] .notebook-spread{
+    --size:clamp(402px,min(45vw,64svh),710px);
+    grid-template-rows:auto;
+  }
+  [data-reel] .notebook-left{--size:inherit}
+  [data-reel] .notebook-right{grid-row:1;grid-template-rows:auto}
+  [data-reel] .notebook-spread[data-deck] .sheet{grid-template-rows:minmax(var(--size),auto) auto}
+  [data-reel] .notebook-spread[data-deck] .sheet-study{grid-template-rows:minmax(var(--size),auto)}
+}
+.reel-hand,.reel-graduations{display:none}
+[data-reel] :is(.reel-hand,.reel-graduations){
+  display:block;
+  color:var(--gold);
+}
+.reel-graduations{opacity:.78}
+[data-reel] .stamp-tab{position:relative}
+[data-reel] .stamp-tab::before{
+  content:"";
+  position:absolute;
+  inset:auto 0 -1px;
+  height:2px;
+  background:repeating-linear-gradient(90deg,var(--gold) 0 2px,transparent 2px 6px);
+  opacity:.8;
+  transform:scaleX(var(--wind,0));
+  transform-origin:left;
+}
+
+/* Each desktop chapter fits between the mast and the lower edge of the
+   viewport. Keep the instrument registered across both changes of page. */
+@media(min-width:1021px) and (min-height:620px){
+  [data-reel]{--frame:calc(100svh - var(--profile-top,var(--mast-height)))}
+  [data-reel] .notebook-pin{padding-top:calc(var(--frame)*.026)}
+  [data-reel] #notebook-title{font-size:min(9.8vw,calc(var(--frame)*.126))}
+  [data-reel] .profile-heading{margin-bottom:calc(var(--frame)*.022)}
+  [data-reel] .notebook-spread{--size:calc(var(--frame)*.632)}
+  [data-reel] .notebook-spread[data-deck] .sheet{row-gap:calc(var(--frame)*.035)}
+  [data-reel] :is(.build-skill-theater,.practice-bottom-stage){
+    margin:0;
+    padding-top:calc(var(--frame)*.012);
+    height:calc(var(--frame)*.14);
+    align-self:start;
+  }
+  [data-reel] .practice-field-wrap{height:calc(var(--frame)*.126)}
+  [data-reel] .build-skill-theater{gap:calc(var(--frame)*.012)}
+  [data-reel] .skill-ribbon--major .skill-token{font-size:min(3.05vw,calc(var(--frame)*.055))}
+  [data-reel] .skill-ribbon--minor .skill-token{font-size:min(1.3vw,calc(var(--frame)*.026))}
+  [data-reel] .study-ed-heading h3{font-size:min(3.15vw,calc(var(--frame)*.048))}
+  [data-reel] .study-rotary-seal{width:calc(var(--frame)*.112);height:auto;aspect-ratio:1;margin-top:0}
+  [data-reel] .study-meta{margin-top:6px;font-size:clamp(.82rem,calc(var(--frame)*.019),1.02rem)}
+  [data-reel] :is(.practice-editorial,.build-editorial){gap:calc(var(--frame)*.012)}
+  [data-reel] .study-statement{font-size:min(1.88vw,calc(var(--frame)*.028));line-height:1.29}
+  [data-reel] .practice-statement{font-size:min(1.8vw,calc(var(--frame)*.026))}
+  [data-reel] .domain-row{min-height:clamp(40px,calc(var(--frame)*.06),58px);padding-block:6px}
+  [data-reel] .orbital-cta{width:clamp(58px,calc(var(--frame)*.089),90px);height:auto;aspect-ratio:1}
+  [data-reel] .orbital-label{font-size:clamp(10px,calc(var(--frame)*.014),12px);gap:1px}
+  [data-reel] .orbital-label .icon{width:10px}
+  [data-reel] .study-editorial:not(.build-editorial,.practice-editorial){gap:calc(var(--frame)*.03)}
+}

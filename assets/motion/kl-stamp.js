@@ -4,6 +4,10 @@
   const TAU = 2 * Math.PI;
   const clamp = n => Math.min(1, Math.max(0, n));
   const mix = (a, b, t) => a + (b - a) * t;
+  function smooth(a, b, p) {
+    const x = clamp((p - a)/(b - a));
+    return x*x*(3 - 2*x);
+  }
 
   // Approximate studio reflections directly on the physical material. The
   // softboxes move together in view space and have finite size, so the
@@ -146,24 +150,107 @@
     return { bezel, bead, plate };
   }
 
-  // The tick marks are one indexed annulus with the gaps omitted.
-  function graduations(T, parent, disposables, mat, radius, width, count, z, step = 4) {
-    const g = lathe(T, [[radius-width,z],[radius,z]], count * step);
+  // Cut a single indexed scale into either a flat dial or its outer wall.
+  function graduations(T, parent, disposables, mat, radius, width, count, z, step = 4, wall = false) {
+    const segments = count * step;
+    const start = wall ? [radius,z+width] : [radius-width,z];
+    const g = lathe(T, [start,[radius,z]], segments);
     const indices = [];
     for (let i = 0; i < count; i++) {
-      const a = i * step, b = a + count * step + 1;
+      const a = i * step, b = a + segments + 1;
       indices.push(a,b,a+1,b,b+1,a+1);
-      for (const j of [a,b,a+1,b+1]) g.attributes.normal.setXYZ(j,0,0,1);
+      for (const j of [a,b,a+1,b+1]) {
+        const angle = (j % (segments+1)) * TAU / segments;
+        if (wall) g.attributes.normal.setXYZ(j, Math.cos(angle), Math.sin(angle), 0);
+        else g.attributes.normal.setXYZ(j,0,0,1);
+      }
     }
     g.setIndex(indices);
     disposables.push(g);
     return mesh(T, parent, g, mat);
   }
 
+  // Two elliptical falloffs give the turntable a soft contact shadow on
+  // paper. The stamp texture is cropped for an oblique floor plane and
+  // cannot be projected face-on without showing the edge of that crop.
+  function paperShadow(T) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 128;
+    const pen = c.getContext('2d');
+    function wash(cx,cy,w,h,color) {
+      pen.save();
+      pen.translate(cx,cy);
+      pen.scale(w,h);
+      const shade = pen.createRadialGradient(0,0,0,0,0,1);
+      shade.addColorStop(0,color);
+      shade.addColorStop(.51,color);
+      shade.addColorStop(1,'rgba(11,23,51,0)');
+      pen.fillStyle = shade;
+      pen.fillRect(-1,-1,2,2);
+      pen.restore();
+    }
+    wash(256,68,255,59,'rgba(30,38,67,.12)');
+    wash(256,57,213,38,'rgba(11,23,51,.35)');
+    return new T.CanvasTexture(c);
+  }
+
+  // The scale on the Profile bezel becomes the calibrated edge of the platter.
+  // The rotor, inner record and undercarriage share one local axis. Build the
+  // additional parts lazily, using the same materials and program as Study.
+  function buildTurntable(T, parent, mats, disposables) {
+    const { bezel, plate } = parts(T, disposables);
+    const rotor = new T.Group(), foot = new T.Group();
+    parent.add(rotor, foot);
+
+    // Cobalt lacquer, a brushed runout groove and a single brass spindle.
+    mesh(T, rotor, bezel(1.526,1.526,.117,.022), mats.lapis, 0,0,-.004);
+    mesh(T, rotor, bezel(1.458,.038,.014,.005), mats.silver, 0,0,.054);
+    mesh(T, rotor, bezel(1.402,.024,.01,.004), mats.ink, 0,0,.054);
+    mesh(T, rotor, bezel(1.364,.027,.017,.006), mats.gold, 0,0,.055);
+    graduations(T, rotor, disposables, mats.yellow, 1.295,.082,72,.056,4);
+    mesh(T, rotor, bezel(1.16,.018,.014,.005), mats.steel, 0,0,.054);
+    mesh(T, rotor, bezel(.73,.044,.018,.006), mats.silver, 0,0,.054);
+    mesh(T, rotor, bezel(.659,.659,.03,.012), mats.ink, 0,0,.064);
+    mesh(T, rotor, bezel(.37,.37,.04,.014), mats.gold, 0,0,.092);
+    mesh(T, rotor, bezel(.155,.155,.066,.018), mats.silver, 0,0,.135);
+    for (let i = 0; i < 8; i++) {
+      const a = TAU * i / 8;
+      const index = mesh(T, rotor, plate(.196,.068,.019,.02,.008),
+        i % 2 ? mats.silver : mats.yellow, Math.cos(a)*1.007, Math.sin(a)*1.007, .064);
+      index.rotation.z = a;
+    }
+
+    // The front of the travelling bezel becomes a rotating index. A slim
+    // cobalt band with gold registration marks wraps its outer wall.
+    mesh(T, rotor, bezel(1.656,.018,.068,.009), mats.lapis,0,0,.007);
+    graduations(T, rotor, disposables, mats.gold, 1.66,.052,80,-.019,4,true);
+
+    // Stationary lower rim with a recessed dark break between metal passes.
+    mesh(T, foot, bezel(1.592,1.592,.137,.019), mats.ink,0,0,-.126);
+    mesh(T, foot, bezel(1.665,.109,.08,.017), mats.silver,0,0,-.139);
+    mesh(T, foot, bezel(1.644,.081,.018,.006), mats.gold,0,0,-.188);
+    mesh(T, foot, bezel(1.478,1.478,.044,.011), mats.steel,0,0,-.207);
+
+    return (progress, angle) => {
+      const unfold = smooth(.795,.963,progress);
+      const settle = smooth(.859,1,progress);
+      rotor.visible = unfold > 0;
+      foot.visible = settle > 0;
+      rotor.scale.setScalar(unfold);
+      rotor.rotation.z = (1-unfold) * 2.42;
+      foot.scale.setScalar(settle);
+      foot.position.z = -.31*(1-settle);
+      foot.rotation.z = -angle;
+    };
+  }
+
   function buildBezel(T, mats, disposables) {
     const group = new T.Group();
     const { bezel, bead, plate } = parts(T, disposables);
     const inverse = group.quaternion.clone();
+    let turntable;
+    const pivots = [];
     mesh(T, group, bezel(1.648,.119,.135,.021), mats.silver);
     mesh(T, group, bezel(1.64,.099,.012,.004), mats.ink, 0,0,.069);
     graduations(T, group, disposables, mats.ceramic, 1.627,.041,120,.077);
@@ -174,6 +261,7 @@
       const joint = new T.Group();
       joint.rotation.z = i * Math.PI/2;
       group.add(joint);
+      pivots.push(joint);
       mesh(T, joint, plate(.19,.123,.173,.026,.011), mats.steel, 1.58);
       mesh(T, joint, bezel(.071,.071,.055,.01), mats.silver, 1.58,0,.108);
       mesh(T, joint, bezel(.046,.046,.019,.006), mats.ink, 1.58,0,.142);
@@ -181,18 +269,32 @@
     }
     return {
       group,
-      update(t, state) {
+      prepareTurntable() {
+        if (turntable) return;
+        turntable = buildTurntable(T, group, mats, disposables);
+        turntable(0,0);
+      },
+      update(t, state, progress, turn, free) {
         const build = clamp(1 - Math.abs(state.pos - 1));
         const practice = clamp(state.pos - 1);
         const shift = state.scrollSpin + state.turretSpin;
+        const flight = smooth(.24,.44,progress) - smooth(.44,.62,progress);
+        const land = smooth(.8,.987,progress);
+        const azimuth = t*.083 + shift*.45 + state.winding + state.pos*1.12;
+        const angle = azimuth + free*1.32 + progress*progress*1.67 + land*turn;
         group.rotation.set(
-          .18 + Math.sin(t*.43)*.16 + build*.23 - practice*.84,
-          -.24 + Math.cos(t*.33)*.12 + shift*.43 + practice*.72,
-          t*.083 + shift*.45 + state.winding + state.pos*1.12
+          (.18 + Math.sin(t*.43)*.16 + build*.23 - practice*.84)*(1-free) - land*1.394,
+          (-.24 + Math.cos(t*.33)*.12 + shift*.43 + practice*.72)*(1-free) + 1.528*flight,
+          angle
         );
-        // Keep the scale centered behind the instrument as the turret moves.
+        // Keep the scale centered as the turret moves. At rest, the plinth
+        // spans .84 of the smaller canvas axis including perspective.
         inverse.copy(group.parent.quaternion).invert();
-        group.position.set(0,0,-.12-build*.87).applyQuaternion(inverse);
+        group.position.set(0,land*.15,(-.12-build*.87)*(1-free)).applyQuaternion(inverse);
+        group.scale.setScalar(1 - .065*land);
+        for (const joint of pivots) joint.scale.z = 1 - land*.44;
+        if (!turntable && progress > .58) this.prepareTurntable();
+        turntable?.(progress,angle);
       },
     };
   }
@@ -460,6 +562,7 @@
     let currentIdx = 0;
     let motionEnabled = true;
     let visible = false;
+    let archiveProgress = 0, archiveTurn = 0, archiveAwake = false;
     let dirty = false;
     let raf = 0;
     let settleTween = null;
@@ -471,16 +574,19 @@
     const mouse = matchMedia('(hover: hover) and (pointer: fine)');
 
     let initialized = false;
+    let contextLost = false;
     let software = false;
     let renderer = null;
     let scene = null;
     let camera = null;
     let keyLight = null;
     let turret = null;
+    let instruments = null;
     const models = [null, null, null];
     let mats = null;
     let shadowMesh = null;
     let shadowTex = null;
+    let groundTex = null;
     let disposed = false;
     const disposables = [];
 
@@ -490,7 +596,7 @@
         const built = modelBuilders[idx](T, mats, disposables);
         built.group.visible = idx === currentIdx;
         built.deploy = idx === currentIdx ? 1 : 0;
-        turret.add(built.group);
+        instruments.add(built.group);
         models[idx] = built;
       }
       return models[idx];
@@ -512,17 +618,16 @@
         // scene paint fills the GPU queue. Geometry can still wait its turn.
         if (location.hash !== '#notebook') await nextSlice();
         if (disposed) return;
-        renderer = new T.WebGLRenderer({
-          canvas,
-          alpha: true,
-          antialias: true,
-          preserveDrawingBuffer: false,
-          powerPreference: 'high-performance',
+        const gl = canvas.getContext('webgl2', {
+          alpha: true, antialias: true, powerPreference: 'high-performance',
         });
+        if (!gl) return;
+        renderer = new T.WebGLRenderer({ canvas, context: gl, alpha: true });
+        canvas.addEventListener('webglcontextlost', onContextLost);
+        canvas.addEventListener('webglcontextrestored', onContextRestored);
         renderer.outputColorSpace = T.SRGBColorSpace;
         renderer.toneMapping = 0;
 
-        const gl = renderer.getContext();
         const info = gl.getExtension('WEBGL_debug_renderer_info');
         software = /swiftshader|llvmpipe|softpipe|software/i.test(
           gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)
@@ -543,7 +648,8 @@
         scene.add(hemi, keyLight, rim, fill);
 
         turret = new T.Group();
-        turret.position.set(0, 0.06, 0);
+        instruments = new T.Group();
+        turret.add(instruments);
         scene.add(turret);
 
         mats = buildSharedMaterials(T, lamp);
@@ -577,8 +683,15 @@
         resize();
         renderOnce();
         initialized = true;
-        stage.dataset.stampMode = 'webgl';
+        if (!contextLost) stage.dataset.stampMode = 'webgl';
         requestRender(true);
+        // Manufacture the extra pieces between interactions, before the
+        // first scroll through the ring. Direct links use the synchronous path.
+        window.PortfolioScenes.whenStill(() => {
+          if (disposed) return;
+          chassis.prepareTurntable();
+          groundTex ??= paperShadow(T);
+        });
         models.forEach((model, index) => {
           if (!model) window.PortfolioScenes.whenStill(() => {
             if (!disposed) getModel(index);
@@ -589,6 +702,22 @@
         renderer = null;
         stage.dataset.stampMode = 'fallback';
       }
+    }
+
+    // Use the matching still until Three restores the renderer and we can
+    // draw the selected instrument or the turntable again.
+    function onContextLost() {
+      contextLost = true;
+      stage.dataset.stampMode = 'fallback';
+      pins.forEach(({ el }) => { el.hidden = true; });
+      applyFallbackPose();
+    }
+    function onContextRestored() {
+      contextLost = false;
+      if (!initialized) return;
+      renderOnce();
+      stage.dataset.stampMode = 'webgl';
+      requestRender(true);
     }
 
     function applyFallbackPose() {
@@ -612,7 +741,7 @@
     });
     function projectParts() {
       const model = models[currentIdx];
-      const anchors = model?.group.visible && model.deploy > .85 && model.anchors;
+      const anchors = archiveProgress < .03 && model?.group.visible && model.deploy > .85 && model.anchors;
       pins.forEach((pin, i) => {
         const part = anchors?.[i];
         if (pin.el.hidden === Boolean(part)) pin.el.hidden = !part;
@@ -648,7 +777,7 @@
     }
 
     function renderOnce() {
-      if (!renderer || !scene || !camera || !turret) return;
+      if (contextLost || !renderer || !scene || !camera || !turret) return;
       const t = motionEnabled ? elapsed : 0;
       if (motionEnabled && !dragState.active) {
         state.hoverX += (state.targetHoverX - state.hoverX) * 0.14;
@@ -657,25 +786,43 @@
       const ryTotal = state.ry + state.scrollSpin + state.hoverY + state.turretSpin;
       const rxTotal = state.rx + state.scrollPitch + state.hoverX;
 
-      turret.rotation.set(rxTotal, ryTotal, state.rz);
-      turret.position.y = .008 + state.lift * .032 + Math.sin(t * 1.4) * .025;
+      const free = smooth(0,.28,archiveProgress);
+      const profile = 1 - free;
+      turret.rotation.set(rxTotal*profile, ryTotal*profile, state.rz*profile);
+      turret.position.y = (.008 + state.lift * .032 + Math.sin(t * 1.4) * .025)*profile;
       lamp.value.set(.17*Math.cos(t*.52), .13*Math.sin(t*.74), 0);
-      chassis.update(t, state);
+      chassis.update(t, state, archiveProgress, archiveTurn, free);
 
-      const dragDelta = state.pos - currentIdx;
-      models.forEach((m) => {
-        if (m && m.group.visible) m.update(t, state, dragDelta, m.deploy);
-      });
+      instruments.visible = profile > .001;
+      if (instruments.visible) {
+        const dragDelta = state.pos - currentIdx;
+        instruments.rotation.set(.53*free, -1.42*free, free*.63);
+        models.forEach((m) => {
+          if (m && m.group.visible) m.update(t, state, dragDelta, m.deploy*profile);
+        });
+      }
 
       if (keyLight) {
         keyLight.position.x = 3.2 * Math.cos(ryTotal * 0.65);
         keyLight.position.z = 5.2 + Math.sin(ryTotal) * 0.8;
       }
       if (shadowMesh) {
-        const stretch = 1 + Math.abs(Math.sin(ryTotal)) * 0.16;
-        shadowMesh.scale.set(stretch, 1, 1);
-        shadowMesh.position.x = Math.sin(ryTotal) * 0.12;
-        shadowMesh.material.opacity = 0.88 - state.lift * 0.24;
+        const land = smooth(.86,1,archiveProgress);
+        shadowMesh.visible = profile + land > 0;
+        if (land > 0) {
+          if (!groundTex) groundTex = paperShadow(T);
+          shadowMesh.material.map = groundTex;
+          shadowMesh.material.opacity = land;
+          shadowMesh.rotation.x = 0;
+          shadowMesh.scale.set(1,.56,1);
+          shadowMesh.position.set(0,-.64 + .375*land,-1.25);
+        } else if (profile > 0) {
+          shadowMesh.material.map = shadowTex;
+          shadowMesh.material.opacity = (.88-state.lift*.24)*profile;
+          shadowMesh.rotation.x = -Math.PI/2;
+          shadowMesh.scale.set(1+Math.abs(Math.sin(ryTotal))*.16,1,1);
+          shadowMesh.position.set(Math.sin(ryTotal)*.12,-1.66,0);
+        }
       }
       renderer.render(scene, camera);
       projectParts();
@@ -715,7 +862,8 @@
     function renderFrame(ts = performance.now()) {
       raf = 0;
       if (!renderer || !scene || !camera || !turret) return;
-      if (document.hidden || !visible) return;
+      if (contextLost || document.hidden || !(visible || archiveAwake) ||
+          document.documentElement.classList.contains('cert-lb-open')) return;
       if (!software || dirty || dragState.active || ts - lastFrameTs >= 32) {
         if (lastFrameTs && motionEnabled) elapsed += Math.min(64, ts - lastFrameTs) * .001;
         dirty = false;
@@ -728,12 +876,12 @@
     }
 
     function requestRender(force = false) {
-      if (!initialized || !renderer) {
+      if (!initialized || !renderer || contextLost) {
         applyFallbackPose();
         return;
       }
       if (force) dirty = true;
-      if (visible && !document.hidden && !raf) {
+      if ((visible || archiveAwake) && !document.hidden && !raf) {
         raf = requestAnimationFrame(renderFrame);
       }
     }
@@ -851,25 +999,27 @@
       part: -1,
     };
 
-    stage.addEventListener('pointerdown', (e) => {
-      if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    function lockDrag(e) {
       settleTween?.kill();
       settleTween = null;
+      dragState.startPos = state.pos;
+      dragState.locked = true;
+      stage.setPointerCapture(e.pointerId);
+      stage.classList.add('is-dragging');
+      state.lift = motionEnabled ? 0.65 : 0;
+      requestRender(true);
+    }
+
+    stage.addEventListener('pointerdown', (e) => {
+      if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
       dragState.active = true;
       dragState.pointerId = e.pointerId;
-      dragState.locked = e.pointerType === 'mouse';
       dragState.startX = dragState.lastX = e.clientX;
       dragState.startY = e.clientY;
-      dragState.startPos = state.pos;
       dragState.part = nearestPart(e.clientX, e.clientY);
       dragState.lastT = performance.now();
       dragState.vx = 0;
-      if (dragState.locked) {
-        stage.setPointerCapture(e.pointerId);
-        stage.classList.add('is-dragging');
-        state.lift = motionEnabled ? 0.65 : 0;
-        requestRender(true);
-      }
+      if (e.pointerType === 'mouse') lockDrag(e);
     });
 
     const hoverScope = stage.closest('.notebook-pin') || stage;
@@ -906,10 +1056,7 @@
           dragState.pointerId = -1;
           return;
         }
-        dragState.locked = true;
-        stage.setPointerCapture(e.pointerId);
-        stage.classList.add('is-dragging');
-        state.lift = motionEnabled ? 0.65 : 0;
+        lockDrag(e);
       }
       const now = performance.now();
       const dt = Math.max(now - dragState.lastT, 8);
@@ -935,6 +1082,10 @@
         return;
       }
       if (!wasLocked) return;
+      if (e.type !== 'pointerup') {
+        setPosition(currentIdx, { animate: motionEnabled });
+        return;
+      }
 
       if (performance.now() - dragState.lastT > 110) dragState.vx = 0;
       let target = Math.round(state.pos);
@@ -949,20 +1100,13 @@
 
     stage.addEventListener('pointerup', endDrag);
     stage.addEventListener('pointercancel', endDrag);
-    stage.addEventListener('lostpointercapture', () => {
-      if (dragState.active) {
-        dragState.active = false;
-        dragState.locked = false;
-        stage.classList.remove('is-dragging');
-        setPosition(Math.max(0, Math.min(2, Math.round(state.pos))), { animate: motionEnabled, notify: true });
-      }
-    });
+    stage.addEventListener('lostpointercapture', endDrag);
 
     prepare();
 
     const visObserver = new IntersectionObserver(([entry]) => {
       visible = Boolean(entry?.isIntersecting);
-      if (visible && initialized) {
+      if ((visible || archiveAwake) && initialized) {
         resize();
         requestRender(true);
       } else if (raf) {
@@ -985,7 +1129,7 @@
       if (document.hidden && raf) {
         cancelAnimationFrame(raf);
         raf = 0;
-      } else if (!document.hidden && visible && initialized) {
+      } else if (!document.hidden && (visible || archiveAwake) && initialized) {
         requestRender(true);
       }
     }
@@ -993,6 +1137,13 @@
 
     return {
       pulse,
+      archive(progress, turn = 0, awake = false) {
+        if (disposed || !motionEnabled) return;
+        archiveProgress = clamp(progress);
+        archiveTurn = turn;
+        archiveAwake = awake;
+        if (initialized) requestRender(true);
+      },
       select(idx, animate = true) {
         setPosition(idx, { animate: animate && motionEnabled, notify: false });
       },
@@ -1024,6 +1175,8 @@
           state.scrollSpin = 0;
           state.scrollPitch = 0;
           state.turretSpin = 0;
+          archiveProgress = archiveTurn = 0;
+          archiveAwake = false;
           windTween?.kill();
           state.winding = 0;
           state.impulse = 0;
@@ -1041,12 +1194,15 @@
         windTween?.kill();
         visObserver.disconnect();
         resizeObserver.disconnect();
+        canvas?.removeEventListener('webglcontextlost', onContextLost);
+        canvas?.removeEventListener('webglcontextrestored', onContextRestored);
         document.removeEventListener('visibilitychange', onVisChange);
         hoverScope.removeEventListener('pointerenter', refreshHoverBox);
         hoverScope.removeEventListener('pointermove', onWideHover);
         hoverScope.removeEventListener('pointerleave', onWideLeave);
         disposables.forEach((d) => d?.dispose?.());
         shadowTex?.dispose();
+        groundTex?.dispose();
         renderer?.dispose();
       },
     };

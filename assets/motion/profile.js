@@ -36,15 +36,17 @@
     p.xy += delta*.54*exp(-dot(delta,delta)*5.);
     p.xy *= 1.+morph*.34;
     vec2 ext = abs(p.xy);
-    float edge = (1.-smoothstep(1.08,1.6,ext.x))*(1.-smoothstep(.84,1.22,ext.y));
+    float edge = (1.-smoothstep(1.16,1.62,ext.x))*(1.-smoothstep(.87,1.31,ext.y));
     ink.rgb = mix(vec3(.07,.37,.88),vec3(.58,.96,1.),.18+front*.31+crest*.36+fleck*.15);
     if(fleck>0. && seed.x>.62) ink.rgb = gold;
-    size = 1.12+.38*front+crest*.65+fleck*1.35;
-    alpha = edge*(.16+.18*front+bright*.18+crest*.21+fleck*.48)*(.87+scatter*.45);
+    size = 1.27+.5*front+crest*.85+fleck*1.54;
+    alpha = edge*(.28+.27*front+bright*.22+crest*.28+fleck*.48)*(.94+scatter*.45);
   `;
 
   const stamp = document.querySelector('.stamp-stage');
   const spread = document.querySelector('.notebook-spread');
+  // Collapse the inactive pages before ScrollTrigger measures the gallery.
+  spread.dataset.deck = 'active';
   const button = document.querySelector('.stamp-pulse');
   const scale = document.querySelector('.instrument-scale');
   const vernier = document.querySelector('.instrument-vernier');
@@ -89,7 +91,7 @@
     state.impulse = impulse;
     if (!pin || !endpoint) return;
     const x = Math.round(pin.x + origin.x);
-    const y = Math.round(pin.y + origin.y);
+    const y = Math.round(pin.y + origin.y + window.PortfolioReel.balance);
     const endX = endpoint.x;
     const endY = endpoint.y;
     const bend = Math.min(56, Math.max(0,(endX-x)/3));
@@ -99,7 +101,7 @@
     spark.setAttribute('d', d);
   }
   function select(index) {
-    button.querySelector('span').textContent = ['Spin rings','Lift layers','Send pulse'][index];
+    button.setAttribute('aria-label', ['Spin rings','Lift layers','Send pulse'][index]);
     setPart(null);
     topicTween?.kill();
     if (document.documentElement.dataset.motion !== 'on') state.topic = index;
@@ -121,7 +123,8 @@
       window.PortfolioStamp?.scrub(progress);
     }
     ScrollTrigger.create({
-      trigger: stamp, start: 'top bottom', end: 'bottom top',
+      start: () => window.PortfolioReel.stageY()-innerHeight,
+      end: () => window.PortfolioReel.stageY(true)+stamp.offsetHeight,
       onRefresh(self) { measure(); follow(self); }, onUpdate: follow,
     });
     return () => {

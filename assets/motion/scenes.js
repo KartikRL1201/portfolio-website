@@ -46,6 +46,7 @@
       mounted = true;
       clearTimeout(warmup);
       observer.disconnect();
+      preference.disconnect();
       mount();
     };
     const warmup = setTimeout(() => whenStill(activate), 900);
@@ -54,9 +55,17 @@
       // the initial layout settles. Leave the GPU to the intro in that case.
       if (entry.isIntersecting && (scrollY || entry.boundingClientRect.top < innerHeight)) activate();
     }, { rootMargin: Math.max(1800, innerHeight * 2.5) + 'px 0px' });
+    // A system preference change can enable motion after both the initial
+    // idle period and the observer's first notification have passed.
+    const preference = new MutationObserver(changes => {
+      if (!changes.some(c => c.oldValue === 'off') || document.documentElement.dataset.motion !== 'on') return;
+      const box = stage.getBoundingClientRect();
+      if (box.top < innerHeight * 3 && box.bottom > -innerHeight * 3) activate();
+      else whenStill(activate);
+    });
+    preference.observe(document.documentElement, { attributeOldValue:true, attributeFilter:['data-motion'] });
     observer.observe(stage);
-    if (location.hash === '#notebook') activate();
-    return activate;
+    if (location.hash === '#notebook' || location.hash === '#certificates') activate();
   }
 
   window.PortfolioScenes = { whenNear, whenStill, noteScroll, moving };

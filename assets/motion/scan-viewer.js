@@ -32,6 +32,10 @@ window.createScanViewer = function createScanViewer(dialog, step) {
 
   zoom.addEventListener('click', () => setZoom(!enlarged));
   new ResizeObserver(fit).observe(stage);
+  // A drag or the synthetic mousedown after a touch open can blur the dialog control.
+  stage.addEventListener('mousedown', e => {
+    if (e.button === 0) e.preventDefault();
+  });
   stage.addEventListener('pointerdown', e => {
     if (!e.isPrimary || e.button !== 0) {
       gesture = null;

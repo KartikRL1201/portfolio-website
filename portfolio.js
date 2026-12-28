@@ -256,7 +256,6 @@ if (notebookSpread && stampTabs.length && notebookSheets.length) {
   let activeNotebook = 0;
   let stampInstance = null;
 
-  notebookSpread.dataset.deck = 'active';
   notebookSheets.forEach((sheet, i) => {
     sheet.setAttribute('role', 'tabpanel');
     sheet.setAttribute('aria-labelledby', stampTabs[i].id);
@@ -265,6 +264,8 @@ if (notebookSpread && stampTabs.length && notebookSheets.length) {
   function selectNotebook(idx, { syncStamp = true, force = false } = {}) {
     if (!force && idx === activeNotebook) return;
     const prev = activeNotebook;
+    const keepFocus = stampTabs.includes(document.activeElement) ||
+      notebookSheets[prev].contains(document.activeElement);
     activeNotebook = idx;
     notebookSpread.dataset.activeSheet = String(idx);
     window.PortfolioInstrument.select(idx);
@@ -279,6 +280,7 @@ if (notebookSpread && stampTabs.length && notebookSheets.length) {
       sheet.setAttribute('aria-hidden', String(!isCurrent));
     });
     window.PortfolioMotion?.moveStampTab?.(stampTabs[idx]);
+    if (keepFocus) stampTabs[idx].focus({preventScroll:true});
     if (syncStamp) stampInstance?.select(idx, !force);
     window.PortfolioNotebookFX?.onSelect?.(idx);
     if (!force && prev !== idx) {
@@ -286,9 +288,13 @@ if (notebookSpread && stampTabs.length && notebookSheets.length) {
     }
   }
 
+  function goToSheet(idx, syncStamp = true) {
+    if (!window.PortfolioReel.go(idx)) selectNotebook(idx, {syncStamp});
+  }
+
   stampTabs.forEach((tab, i) => {
     tab.addEventListener('click', () => {
-      if (i !== activeNotebook) selectNotebook(i, { syncStamp: true });
+      goToSheet(i);
     });
     tab.addEventListener('keydown', (e) => {
       const n = stampTabs.length;
@@ -300,8 +306,8 @@ if (notebookSpread && stampTabs.length && notebookSheets.length) {
       }[e.key];
       if (dest === undefined) return;
       e.preventDefault();
-      stampTabs[dest].focus();
-      if (dest !== activeNotebook) selectNotebook(dest, { syncStamp: true });
+      stampTabs[dest].focus({preventScroll:true});
+      goToSheet(dest);
     });
   });
 
@@ -309,7 +315,7 @@ if (notebookSpread && stampTabs.length && notebookSheets.length) {
     if (stampInstance || !window.createKLStamp) return stampInstance;
     stampInstance = window.createKLStamp(stampStage, {
       onSelect(idx) {
-        selectNotebook(idx, { syncStamp: false });
+        goToSheet(idx, false);
       },
       onPart(idx, part) {
         const attr = idx === 1 ? 'data-tier' : 'data-cluster';
@@ -325,15 +331,13 @@ if (notebookSpread && stampTabs.length && notebookSheets.length) {
     if (motionAttr) stampInstance?.enableMotion?.(motionAttr !== 'off');
     stampInstance?.select?.(activeNotebook, false);
     stampInstance?.scrub?.(window.PortfolioInstrument.state.progress);
+    window.PortfolioArchive.syncStamp();
     const selected = notebookSheets[activeNotebook].querySelector('.domain-row.is-active');
     if (selected) stampInstance?.setFocusTier(selected.dataset.tier ?? selected.dataset.cluster);
     return stampInstance;
   }
 
-  const prepareStamp = window.PortfolioScenes?.whenNear(stampStage, mountStamp);
-  document.querySelector('.motion-switch')?.addEventListener('click', () => {
-    if (!stampInstance) prepareStamp?.();
-  });
+  window.PortfolioScenes.whenNear(stampStage, mountStamp);
   let spreadHeight;
   new ResizeObserver(([entry]) => {
     window.PortfolioMotion?.moveStampTab?.(stampTabs[activeNotebook]);
@@ -342,6 +346,7 @@ if (notebookSpread && stampTabs.length && notebookSheets.length) {
     spreadHeight = height;
   }).observe(notebookSpread);
   selectNotebook(0, { syncStamp: true, force: true });
+  window.PortfolioReel.bind(selectNotebook);
 }
 
 // Selected work 3D parallax exhibition index & return-arrival sync.
@@ -504,9 +509,21 @@ sealBtn?.addEventListener('click', () => {
     s.onload = () => window.PortfolioMotion?.syncBelowFold?.();
     document.head.append(s);
   }
-  // Populate controls ahead of use without doing work in the first scroll event.
+  // A continuous scroll can skip all idle periods between the intro and
+  // the gallery. Fetch controls by the time Profile approaches in that case.
   if (location.hash === '#certificates') loadBelowFold();
-  else window.PortfolioScenes.whenStill(loadBelowFold);
+  else {
+    const nearby = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      nearby.disconnect();
+      loadBelowFold();
+    }, { rootMargin:'800px 0px' });
+    nearby.observe(stampStage);
+    window.PortfolioScenes.whenStill(() => {
+      nearby.disconnect();
+      loadBelowFold();
+    });
+  }
 })();
 
 // Bind before the first tap, even on a slow connection.

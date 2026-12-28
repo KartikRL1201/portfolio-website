@@ -75,7 +75,7 @@
     };
   }
 
-  // --- KPR / Lusion crisp 3D edge-turn sheet swap ---
+  // Roll the facing pages over a horizontal axle as the instrument turns.
   function peelTransition(outgoing, incoming) {
     activeTurn?.revert();
     activeTurn = null;
@@ -86,7 +86,7 @@
     }
 
     const dir = Number(incoming.dataset.sheet || 0) >= Number(outgoing.dataset.sheet || 0) ? 1 : -1;
-    const sels = ['.study-editorial', '.study-stats', '.build-skill-theater', '.practice-bottom-stage'];
+    const sels = ['.study-editorial', '.build-skill-theater', '.practice-bottom-stage'];
     const outTargets = sels.map((s) => $(s, outgoing)).filter(Boolean);
     const inTargets = sels.map((s) => $(s, incoming)).filter(Boolean);
 
@@ -107,19 +107,20 @@
     if (outTargets.length) {
       tl.to(outTargets, {
         opacity: 0,
-        rotationY: dir * -12,
-        x: dir * -18,
-        transformPerspective: 1100,
-        duration: 0.24,
+        rotationX: dir * 46,
+        y: dir * -48,
+        z: -90,
+        transformPerspective: 1250,
+        duration: 0.28,
         ease: 'power2.in',
       }, 0);
     }
     if (inTargets.length) {
       tl.fromTo(
         inTargets,
-        { opacity: 0, rotationY: dir * 14, x: dir * 24, transformPerspective: 1100 },
-        { opacity: 1, rotationY: 0, x: 0, duration: 0.44, ease: 'power3.out', stagger: 0.06 },
-        0.1
+        { opacity: 0, rotationX: dir * -50, y: dir * 80, z: -130, transformPerspective: 1250 },
+        { opacity: 1, rotationX: 0, y: 0, z: 0, duration: 0.55, ease: 'power3.out', stagger: 0.065 },
+        0.15
       );
     }
 
@@ -444,7 +445,7 @@
       const speed = 11 + sealState.boost;
       sealState.angle = (sealState.angle + speed * dt) % 360;
       const rot = `rotate(${sealState.angle.toFixed(2)}deg)`;
-      rings.forEach((ring) => { ring.style.transform = rot; });
+      if (rings[currentSheetIdx]) rings[currentSheetIdx].style.transform = rot;
       sealState.raf = requestAnimationFrame(tick);
     }
 
@@ -489,7 +490,7 @@
     window.PortfolioStamp?.setFocusTier(selected?.dataset.tier ?? selected?.dataset.cluster ?? null);
   }
 
-  function setupBuildSkillTheater(band) {
+  function setupBuildSkillTheater(band, pinnedDomain = null) {
     const buildSheet = $('#build-panel', band);
     const domainWrap = $('.build-domains:not(.practice-domains)', buildSheet || band);
     const domainRows = $$('.domain-row', domainWrap || band);
@@ -510,7 +511,6 @@
     let pointerX = -9999;
     let pointerY = -9999;
     let pointerInside = false;
-    let pinnedDomain = null;
     let wMajor = 0;
     let wMinor = 0;
     let theaterLeft = 0;
@@ -684,10 +684,6 @@
         }
         if (!motionOn || !desktopQuery.matches) clearClones();
       }
-      if (currentSheetIdx !== 1) {
-        pinnedDomain = null;
-        applyFilter(null);
-      }
     }
 
     const onScroll = () => {
@@ -737,7 +733,11 @@
     theater.addEventListener('pointerleave', onLeave);
 
     return {
-      sync: syncRun,
+      get pinnedDomain() { return pinnedDomain; },
+      sync() {
+        if (currentSheetIdx === 1) applyFilter(pinnedDomain);
+        syncRun();
+      },
       dispose() {
         if (raf) cancelAnimationFrame(raf);
         raf = 0;
@@ -766,7 +766,7 @@
     ];
   }
 
-  function setupPracticeConstellation(band) {
+  function setupPracticeConstellation(band, pinnedNode = -1) {
     const sheet = $('#practice-panel', band);
     const rows = $$('.practice-domains .domain-row', sheet || band);
     const domainWrap = $('.practice-domains', sheet || band);
@@ -798,8 +798,8 @@
     const tau = Math.PI * 2;
     let w = 0, h = 0, tall = false;
     let raf = 0, inView = false;
-    let focusCluster = null, pinnedCluster = null;
-    let hovered = -1, active = 2, pinnedNode = -1;
+    let focusCluster = null, pinnedCluster = nodes[pinnedNode]?.cluster ?? null;
+    let hovered = -1, active = 2;
     let pulseStart = performance.now();
 
     function syncStatementKeywords(cluster) {
@@ -962,19 +962,11 @@
       if (currentSheetIdx === 2 && !document.hidden) {
         resize();
         draw();
-      } else if (currentSheetIdx !== 2) {
-        focusCluster = pinnedCluster = null;
-        hovered = pinnedNode = -1;
-        syncStatementKeywords(null);
-        domainWrap?.classList.remove('has-active');
-        rows.forEach(r => {
-          r.classList.remove('is-active');
-          r.setAttribute('aria-pressed', 'false');
-        });
       }
     }
 
     function applyCluster(cl, hover = -1) {
+      if (currentSheetIdx !== 2) return;
       hovered = hover;
       focusCluster = hovered < 0 ? cl : null;
       syncStatementKeywords(cl);
@@ -1064,7 +1056,11 @@
     wrap.addEventListener('click', onTap);
 
     return {
-      sync: syncRun,
+      get pinnedNode() { return pinnedNode; },
+      sync() {
+        if (currentSheetIdx === 2) applyCluster(pinnedCluster);
+        syncRun();
+      },
       dispose() {
         if (raf) cancelAnimationFrame(raf);
         raf = 0;
@@ -1082,7 +1078,7 @@
 
   let practiceRevealTl = null;
   function playPracticeTypographyReveal(band) {
-    practiceRevealTl?.kill();
+    practiceRevealTl?.revert();
     practiceRevealTl = null;
     const sheet = $('#practice-panel', band);
     if (!sheet || !motionOn || !window.gsap) return;
@@ -1108,6 +1104,10 @@
   }
 
   function mount(enabled) {
+    // Layout and motion changes remount the effects. Keep the explicit choice,
+    // including which node of a multi-node Practice category was tapped.
+    const domain = buildTheater?.pinnedDomain;
+    const node = practiceLab?.pinnedNode;
     unmount();
     motionOn = Boolean(enabled);
     currentSheetIdx = Number($('.stamp-tab[aria-selected="true"]')?.dataset.pos || 0);
@@ -1128,12 +1128,12 @@
 
       // 2. Rotary typographic seals + Build Skill Theater + Practice Topology Constellation
       disposers.push(startSealRotation(band));
-      buildTheater = setupBuildSkillTheater(band);
+      buildTheater = setupBuildSkillTheater(band, domain);
       if (buildTheater) {
         disposers.push(() => buildTheater.dispose());
         buildTheater.sync();
       }
-      practiceLab = setupPracticeConstellation(band);
+      practiceLab = setupPracticeConstellation(band, node);
       if (practiceLab) {
         disposers.push(() => practiceLab.dispose());
         practiceLab.sync();
@@ -1181,7 +1181,9 @@
       nearby = entry.isIntersecting;
       if (nearby) window.PortfolioScenes.whenStill(prepare);
     }, { rootMargin: '140px 0px' });
-    bandIo.observe(band);
+    // Reapply the selected row before scroll anchoring measures its height.
+    if (domain || node >= 0) initBand();
+    else bandIo.observe(band);
     disposers.push(() => {
       delete band._ensureMounted;
       bandIo.disconnect();
@@ -1191,7 +1193,7 @@
   function unmount() {
     activeTurn?.revert();
     activeTurn = null;
-    practiceRevealTl?.kill();
+    practiceRevealTl?.revert();
     practiceRevealTl = null;
     disposers.splice(0).forEach((fn) => fn());
     buildTheater = null;
@@ -1209,8 +1211,6 @@
       if (!band) return;
       band._ensureMounted?.();
 
-      const sealNum = $('.seal-center-num', band);
-      if (sealNum) sealNum.textContent = `0${currentSheetIdx + 1}`;
       $('.stamp-caption').textContent = '';
       window.PortfolioStamp?.setFocusTier?.(null);
       buildTheater?.sync?.();

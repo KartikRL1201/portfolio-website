@@ -111,7 +111,7 @@ function renderCertCards(certs) {
     .map((c, idx) => {
       const isPortrait = c.height > c.width;
       const cls = isPortrait ? 'cert-img cert-img-portrait' : 'cert-img';
-      return `              <figure class="cert-card" data-cert="${idx}" data-slug="${escapeHtml(c.id)}" data-active="${idx === 0}">
+      return `              <figure class="cert-card" data-cert="${idx}" data-slug="${escapeHtml(c.id)}" data-format="${isPortrait ? 'portrait' : 'landscape'}" data-active="${idx === 0}">
                 <div class="cert-mat">
                   <div class="cert-tilt">
                     <img
@@ -125,6 +125,10 @@ function renderCertCards(certs) {
                     >
                   </div>
                   <span class="cert-sheen" aria-hidden="true"></span>
+                  <span class="cert-folio" aria-hidden="true">${pad2(idx + 1)}</span>
+                </div>
+                <div class="cert-reverse" aria-hidden="true">
+                  <svg viewBox="-160 -120 320 240"><use href="#foil-crest"/></svg>
                 </div>
               </figure>`;
     })

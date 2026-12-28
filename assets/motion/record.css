@@ -1,0 +1,122 @@
+/* A folded marksheet in the instrument's ivory and enamel. */
+.academic-record{position:relative;border-bottom:0}
+.academic-record summary{position:relative;gap:12px;touch-action:manipulation}
+.academic-record summary::before{
+  content:"";
+  order:1;
+  flex:1;
+  height:6px;
+  background:repeating-linear-gradient(90deg,var(--notebook-line) 0 1px,transparent 1px 7px);
+  mask-image:linear-gradient(90deg,transparent,#000);
+}
+.academic-record summary::after{
+  order:2;
+  width:28px;
+  height:28px;
+  border:1px solid var(--notebook-line);
+  border-radius:50%;
+  background-size:14px 2px,2px 14px;
+  color:var(--gold);
+  transition:transform .56s var(--ease),background-size .32s,border-color .24s;
+}
+.academic-record[open]:not([data-folding]) summary::after{
+  transform:rotate(180deg);
+  border-color:currentColor;
+  background-size:14px 2px,2px 0;
+}
+.academic-record[data-folding] summary::after{background-size:14px 2px,2px 14px}
+.academic-record:not([open]) summary{box-shadow:0 1px var(--notebook-line)}
+.record-fold{
+  display:grid;
+  grid-auto-rows:1fr;
+  perspective:1100px;
+  perspective-origin:50% 0;
+  color:#132e70;
+  --ink:#102f9a;
+  --muted:#354468;
+  --gold:#102f9a;
+  --notebook-line:#17348135;
+  --margin:clamp(14px,1.6vw,28px);
+}
+.record-leaf{
+  position:relative;
+  min-width:0;
+  padding:14px var(--margin);
+  background-color:#fffbef;
+  overflow:clip;
+}
+.record-leaf::before{
+  content:"";
+  position:absolute;
+  inset:auto 0 0;
+  height:6px;
+  background:
+    radial-gradient(circle at 0 100%,#102f9a 5px,transparent 5.7px),
+    radial-gradient(circle at 100% 100%,#102f9a 5px,transparent 5.7px),
+    repeating-linear-gradient(90deg,transparent 0 24px,#cda54f 24px 25px,transparent 25px 29px,#cda54f 29px 30px,transparent 30px 54px);
+}
+.record-course::before{inset:0 0 auto;transform:scaleY(-1)}
+.record-leaf::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  opacity:var(--shade,0);
+  background:linear-gradient(#17255840,#142148cc);
+}
+.record-fold .study-stats{
+  grid-row:auto;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px 16px;
+  align-content:center;
+  transform-origin:center top;
+  border-top:3px solid #ffda4a;
+  background-image:
+    linear-gradient(transparent 92%,#193c8912),
+    repeating-radial-gradient(ellipse 90% 112% at 14% -88%,transparent 0 4px,#3059ac10 4px 5px);
+}
+.record-fold .study-stat{
+  justify-items:center;
+  align-content:start;
+  gap:2px;
+  text-align:center;
+}
+.record-fold .stat-label{font-size:.75rem;line-height:1.35;text-wrap:balance;letter-spacing:0}
+.record-fold .study-stat-stack{border-top:1px solid var(--notebook-line)}
+.record-fold .study-stat-mini{padding-block:4px;gap:4px 8px;flex-wrap:wrap}
+.record-fold .mini-val{font-size:1.15rem}
+.record-gauge{
+  width:88px;
+  height:76px;
+  fill:none;
+  stroke:currentColor;
+  color:var(--ink);
+}
+.record-gauge,.record-fold .study-stat .stat-figure-stage{grid-area:1/1}
+.record-fold .study-stat .stat-figure-stage{align-self:center;margin-top:10px}
+.record-arc{transform-origin:50px 50px;transform:scale(.84)}
+.record-hand{fill:#d28810;stroke:none;transform-origin:50px 50px}
+.record-course{
+  display:grid;
+  align-content:center;
+  gap:10px;
+  border-top:1px dashed #726a464f;
+  border-bottom:3px solid #cf9529;
+  transform-origin:center bottom;
+  background-image:
+    linear-gradient(#c8861715,transparent 12%),
+    repeating-radial-gradient(ellipse 80% 82% at 100% 178%,transparent 0 3px,#a5711414 3px 4px);
+}
+.academic-record .record-course p{margin:0;font-size:1rem;line-height:1.45}
+.academic-record .record-course p:first-child{
+  color:var(--ink);
+  font-weight:680;
+  font-size:1.1rem;
+  line-height:1.32;
+  letter-spacing:-.02em;
+}
+.record-course::after{background:linear-gradient(#fff8d294,#e0ad441a)}
+@media(max-width:500px){
+  .record-fold .study-stats{column-gap:10px}
+  .record-fold .mini-label{white-space:normal}
+}
