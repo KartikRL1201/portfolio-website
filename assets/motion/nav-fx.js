@@ -1,467 +1,310 @@
-// Fullscreen Kinetic Navigation Canvas Engine (`nav-fx.js`):
-// Hardware-composited dual shutter wipe + 120fps single-pass Canvas combining Lusion fluid flow-ribbons
-// with a real-time 3D-projected morphing parametric sculpture (zero DOM photos, zero heavy filters).
+// The route keeps its starting point while the contour and marker follow
+// the focused chapter.
 (() => {
-  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-  const TAU = Math.PI * 2;
+  const panel = document.getElementById('site-index');
+  if (!panel) return;
+  const controls = panel.querySelectorAll('.index-nav,.index-bar,.index-foot');
+  const canvas = panel.querySelector('.nav-fx-canvas');
+  const map = panel.querySelector('.index-map');
+  const caption = map.querySelector('.index-caption');
+  const ctx = canvas.getContext('2d');
+  const dests = [...panel.querySelectorAll('.index-dest')];
+  const tau = Math.PI * 2;
+  const view = { chapter: 0 };
+  let enabled = false, open = false, origin = 0, target = 0;
+  let turn, travel, size, radius;
+  const indexOf = chapter => Math.max(0,dests.findIndex(link=>link.dataset.dest===chapter));
+  const mix = (a,b,t) => a+(b-a)*t;
 
-  window.PortfolioNavFX = (() => {
-    const panel = document.getElementById('site-index');
-    if (!panel) return null;
+  function syncCaption() {
+    caption.textContent = dests[target].getAttribute('aria-label');
+  }
 
-    const canvas = panel.querySelector('.nav-fx-canvas');
-    const ctx = canvas?.getContext?.('2d') || null;
-    const blades = [...panel.querySelectorAll('.index-shutter-blade')];
-    const bar = panel.querySelector('.index-bar');
-    const seal = panel.querySelector('.index-orbit-seal');
-    const dests = [...panel.querySelectorAll('.index-dest')];
-    const foot = panel.querySelector('.index-foot');
+  const angle = i => Math.PI*(-.91+i*.205);
+  function point(i) {
+    const a = angle(i);
+    return [size/2+Math.cos(a)*radius*.82,size/2+Math.sin(a)*radius*.82];
+  }
 
-    let motionOn = false;
-    let isOpen = false;
-    let activeDest = 'portrait';
-    let tl = null;
-    let sealTween = null;
-    let raf = 0;
-    let time = 0;
-    let vw = 0;
-    let vh = 0;
-    let dpr = 1;
-
-    // Fluid pointer, ribbon focal height, and 3D sculpture camera state
-    const ptr = {
-      nx: 0.68, ny: 0.48, tx: 0.68, ty: 0.48,
-      bellyY: 0.45, targetBellyY: 0.45,
-      yaw: 0.2, pitch: 0.15, spinBoost: 0,
-    };
-
-    const dust = Array.from({ length: 56 }, (_, i) => ({
-      x: ((i * 73) % 100) / 100,
-      y: ((i * 41) % 100) / 100,
-      r: 0.9 + (i % 3) * 0.45,
-      sp: 0.00045 + (i % 4) * 0.0002,
-      gold: i % 6 === 0,
-    }));
-
-    // Pre-allocated 6 loops x 32 3D vertices = 192 vertices for lag-free liquid morphing (<0.3ms/frame)
-    const LOOPS = 6;
-    const PTS = 32;
-    const COLORS = ['#4f77ff', '#f8fafc', '#facc15', '#3b6bff', '#e2e8f0', '#facc15'];
-    const WIDTHS = [2.2, 1.5, 2.2, 1.3, 1.1, 1.6];
-
-    function genShape(name) {
-      const loops = [];
-      for (let l = 0; l < LOOPS; l++) {
-        const arr = [];
-        for (let i = 0; i < PTS; i++) {
-          const a = (i / PTS) * TAU;
-          let x = 0, y = 0, z = 0;
-
-          if (name === 'portrait') {
-            if (l === 0) {
-              x = Math.cos(a) * 0.92; y = Math.sin(a) * 0.34; z = Math.sin(a) * 0.56;
-            } else if (l === 1) {
-              x = Math.cos(a) * 0.45; y = Math.sin(a) * 0.88; z = Math.cos(a) * 0.62;
-            } else if (l === 2) {
-              x = Math.cos(a) * 0.34; y = Math.sin(a) * 0.34; z = Math.sin(a * 2) * 0.06;
-            } else if (l === 3) {
-              x = Math.cos(a) * 0.82; y = -Math.sin(a) * 0.48; z = Math.cos(a) * 0.52;
-            } else if (l === 4) {
-              x = Math.cos(a) * 0.64; y = Math.sin(a) * 0.64; z = 0;
-            } else {
-              x = Math.cos(a) * 0.52; y = Math.sin(a) * 0.16; z = Math.sin(a) * 0.44;
-            }
-          } else if (name === 'notebook') {
-            // Smooth stacked superellipse / squircle isometric architectural plates + central wave loop
-            if (l < 4) {
-              const cx = Math.cos(a), sx = Math.sin(a);
-              const rx = Math.sign(cx) * Math.pow(Math.abs(cx), 0.45);
-              const rz = Math.sign(sx) * Math.pow(Math.abs(sx), 0.45);
-              const scale = l === 1 ? 0.62 : 0.66;
-              x = rx * scale;
-              z = rz * scale;
-              y = (l - 1.5) * 0.34;
-            } else {
-              const rx = Math.cos(a) * 0.32;
-              const rz = Math.sin(a) * 0.32;
-              x = rx;
-              z = rz;
-              y = Math.sin(a * 2 + l) * 0.54;
-            }
-          } else if (name === 'work') {
-            // Harmonic 3D closed Lissajous saddle ribbons
-            const k = (l - 2.5) * 0.24;
-            const r = 0.72 + (l % 2) * 0.16;
-            x = Math.cos(a) * r;
-            z = Math.sin(a) * 0.54 + k;
-            y = Math.sin(a * 2 + l * 0.45) * 0.34 + Math.cos(a * 3) * 0.10;
-          } else if (name === 'certificates') {
-            // Smooth architectural 8-lobe radial rosette + inner golden orbital rings
-            const rBase = l < 3 ? 0.68 - l * 0.14 : 0.34 + (l - 3) * 0.08;
-            const petal = l < 3 ? Math.cos(a * 8) * 0.09 : Math.cos(a * 4) * 0.05;
-            const rad = rBase + petal;
-            x = Math.cos(a) * rad;
-            y = Math.sin(a) * rad;
-            z = Math.sin(a * 2 + l * 0.6) * (l < 3 ? 0.16 : 0.28);
-          } else {
-            // Contact: tilted harmonic radar beacon torus
-            const ringR = 0.28 + (l % 3) * 0.24;
-            const tilt = l < 3 ? 0.55 : -0.65;
-            const gx = Math.cos(a) * ringR;
-            const gy = Math.sin(a) * ringR;
-            x = gx;
-            y = gy * Math.cos(tilt);
-            z = gy * Math.sin(tilt);
-          }
-
-          arr.push([x, y, z]);
-        }
-        loops.push(arr);
-      }
-      return loops;
+  function resizeCanvas() {
+    if (!open) return;
+    const width = map.clientWidth;
+    const pixels = Math.round(width*Math.min(2,devicePixelRatio));
+    if (!width) return;
+    if (width!==size || canvas.width!==pixels || canvas.height!==pixels) {
+      size = width;
+      radius = size*.48;
+      if (canvas.width!==pixels) canvas.width = pixels;
+      if (canvas.height!==pixels) canvas.height = pixels;
+      ctx?.setTransform(pixels/size,0,0,pixels/size,0,0);
     }
+    draw();
+  }
+  const resize = new ResizeObserver(resizeCanvas);
 
-    const shapes = {
-      portrait: genShape('portrait'),
-      notebook: genShape('notebook'),
-      work: genShape('work'),
-      certificates: genShape('certificates'),
-      contact: genShape('contact'),
-    };
-    const currVerts = shapes.portrait.map((loop) => loop.map((v) => [...v]));
-
-    const origNums = new Map();
-    const numTimers = new WeakMap();
-    dests.forEach((d) => {
-      const n = d.querySelector('.index-num');
-      if (n) origNums.set(d, n.textContent.trim());
+  // A surface and two thin rails share a cross-section. Each pose is a
+  // different folded ribbon with the same mesh, so a focus change can
+  // reshape the piece in place. Lighting follows the projected surface.
+  const samples = 120;
+  const cuts = [-.74,-.69,-.5,-.27,0,.27,.5,.69,.74];
+  const rows = cuts.length;
+  const ribbon = (a, x, y, z, rx, ry, rz, twist, width) => {
+    const ca=Math.cos(a), sa=Math.sin(a);
+    return cuts.map((cut) => {
+      const d=cut*width, bevel=Math.cos(Math.PI*cut)*width*.23;
+      const u=x+rx*(d*Math.cos(twist)+bevel*Math.sin(twist));
+      const v=y+ry*(d*Math.cos(twist)+bevel*Math.sin(twist));
+      const w=z+rz+d*Math.sin(twist)-bevel*Math.cos(twist);
+      return [u*ca-v*sa,u*sa+v*ca,w];
     });
+  };
+  const forms = [
+    // A split oval with a rolled edge.
+    a => ribbon(-.55,.77*Math.cos(a),.50*Math.sin(a),.34*Math.sin(2*a+.4),
+      Math.cos(a),Math.sin(a),0,.9+.68*Math.sin(a-.3),.61),
+    // Layered rectangular folds.
+    a => {
+      const c=Math.cos(a),s=Math.sin(a), edge=v=>Math.sign(v)*Math.abs(v)**.34;
+      return ribbon(.38,.65*edge(c),.56*edge(s),.33*Math.sin(2*a-.5)+.15*Math.cos(a),
+        c,s,0,a+.37,.62);
+    },
+    // Three broad arms wrap around an open central pocket.
+    a => {
+      const r=.60+.19*Math.sin(3*a);
+      return ribbon(.37,r*Math.cos(a),r*Math.sin(a),.40*Math.cos(3*a),
+        Math.cos(a),Math.sin(a),0,.85+1.30*Math.sin(3*a-.28),.54);
+    },
+    // A compact spiral rises through two stacked turns.
+    a => {
+      const r=.64+.22*Math.cos(a);
+      return ribbon(-.64,r*Math.cos(2*a),r*.60*Math.sin(2*a),.44*Math.sin(a),
+        Math.cos(2*a),Math.sin(2*a),0,.40+.9*Math.sin(a+.5),.57);
+    },
+    // The last chapter folds into a figure eight with a wide crossing.
+    a => ribbon(-.84,.9*Math.sin(a),.47*Math.sin(2*a),.42*Math.cos(a),
+      Math.sin(a)*.48,Math.cos(a),0,.73+1.25*Math.cos(a-.58),.65),
+  ].map(form => Float32Array.from(Array.from({length:samples},(_,i) => form(i/samples*tau)).flat(2)));
 
-    function scrambleNum(dest) {
-      const el = dest.querySelector('.index-num');
-      const target = origNums.get(dest);
-      if (!el || !target) return;
-      clearInterval(numTimers.get(dest));
-      if (!motionOn) { el.textContent = target; return; }
-      const glyphs = '0123456789XY';
-      let step = 0;
-      const id = setInterval(() => {
-        step += 1;
-        if (step >= 4) {
-          clearInterval(id);
-          el.textContent = target;
-          return;
-        }
-        el.textContent = target[0] + glyphs[(Math.random() * glyphs.length) | 0];
-      }, 26);
-      numTimers.set(dest, id);
+  const mesh = new Float32Array(forms[0].length);
+  const from = new Float32Array(mesh.length);
+  const screen = new Float32Array(mesh.length);
+  const facets = [];
+  for (let i=0;i<samples;i++) {
+    for (let j=0;j<rows-1;j++) {
+      if (j===1 || j===6) continue; // Leave a gap beside each rail.
+      const a=(i*rows+j)*3, b=(((i+1)%samples)*rows+j)*3;
+      facets.push({a,b,c:b+3,d:a+3,z:0,rail:j===0||j===rows-2,edge:j===2||j===5});
     }
-
-    function animateDestHot(dest, hot) {
-      const nameEl = dest.querySelector('.index-name');
-      const trail = dest.querySelector('.index-trail');
-      const gsap = window.gsap;
-      if (!gsap || !nameEl) return;
-
-      if (hot) {
-        scrambleNum(dest);
-        const r = dest.getBoundingClientRect();
-        if (r.height > 0 && vh > 0) {
-          ptr.targetBellyY = clamp((r.top + r.height * 0.5) / vh, 0.16, 0.84);
-        }
-      }
-      if (!motionOn) return;
-      gsap.to(nameEl, { x: hot ? 22 : 0, duration: 0.28, ease: 'power3.out', overwrite: 'auto' });
-      if (trail) {
-        gsap.to(trail, { scaleX: hot ? 1 : 0, opacity: hot ? 1 : 0, duration: 0.3, ease: 'power3.out', overwrite: 'auto' });
-      }
-    }
-
-    function resizeCanvas() {
-      if (!canvas || !ctx) return false;
-      const nextW = window.innerWidth;
-      const nextH = window.innerHeight;
-      if (nextW < 10 || nextH < 10) return false;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const bw = Math.round(nextW * dpr);
-      const bh = Math.round(nextH * dpr);
-      if (canvas.width !== bw || canvas.height !== bh) {
-        canvas.width = bw;
-        canvas.height = bh;
-      }
-      vw = nextW;
-      vh = nextH;
-      return true;
-    }
-
-    let lastStamp = 0;
-    function drawFrame(dt = 0.016) {
-      if (!ctx || !resizeCanvas()) return;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, vw, vh);
-
-      const flowLerp = 1 - Math.exp(-dt * 7.5);
-      const morphRate = motionOn ? (1 - Math.exp(-dt * 12)) : 1;
-      ptr.nx += (ptr.tx - ptr.nx) * flowLerp;
-      ptr.ny += (ptr.ty - ptr.ny) * flowLerp;
-      ptr.bellyY += (ptr.targetBellyY - ptr.bellyY) * flowLerp;
-      ptr.spinBoost *= Math.exp(-dt * 5.2);
-
-      const by = vh * ptr.bellyY;
-      const py = vh * ptr.ny;
-      const px = vw * ptr.nx;
-      const targetShape = shapes[activeDest] || shapes.portrait;
-
-      // 1. Lusion dual continuous fluid waves linking typography to sculpture
-      const drawWave = (amp, freq, phase, lw, stroke, alpha) => {
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.lineWidth = lw;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.strokeStyle = stroke;
-        ctx.beginPath();
-        const steps = 28;
-        for (let i = 0; i <= steps; i++) {
-          const u = i / steps;
-          const x = -vw * 0.04 + u * vw * 1.08;
-          const pull = Math.exp(-Math.pow((u - ptr.nx) * 2.2, 2));
-          const focusBend = (by - vh * 0.5) * Math.sin(u * Math.PI);
-          const wave = Math.sin(u * Math.PI * freq + time * 1.4 + phase) * amp
-            + Math.cos(u * Math.PI * (freq * 0.55) - time * 0.9) * (amp * 0.42);
-          const y = vh * 0.5 + focusBend * 0.72 + wave + (py - vh * 0.5) * 0.2 * pull;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-        ctx.restore();
-      };
-
-      const desktop = vw >= 900;
-      drawWave(desktop ? 60 : 38, 2.2, 0, desktop ? 44 : 26, '#244fe4', 0.16);
-      drawWave(desktop ? 48 : 30, 2.2, 0.3, desktop ? 11 : 7, '#3b6bff', 0.38);
-      drawWave(desktop ? 36 : 22, 2.7, 1.3, 1.8, '#facc15', 0.42);
-
-      // 2. Ambient Stardust Particles
-      dust.forEach((d) => {
-        if (motionOn) {
-          d.y -= d.sp;
-          if (d.y < -0.02) d.y = 1.02;
-        }
-        const dx = d.x * vw;
-        const dy = d.y * vh;
-        const dist = Math.hypot(dx - px, dy - py);
-        const push = dist > 1 && dist < 120 ? (1 - dist / 120) * 16 : 0;
-        const sx = dx + (push ? ((dx - px) / dist) * push : 0);
-        const sy = dy + (push ? ((dy - py) / dist) * push : 0);
-        ctx.fillStyle = d.gold ? 'rgba(250, 204, 21, 0.72)' : 'rgba(248, 250, 252, 0.28)';
-        ctx.beginPath();
-        ctx.arc(sx, sy, d.r, 0, TAU);
-        ctx.fill();
-      });
-
-      // 3. Generative 3D Wireframe Morph Sculpture (Desktop Right Stage)
-      if (!desktop) return;
-
-      const scx = vw * 0.73;
-      const scy = vh * 0.5;
-      const scale = Math.min(vw * 0.175, vh * 0.29, 250);
-      const yaw = (motionOn ? time * 0.34 : 0.32) + ptr.spinBoost + (ptr.nx - 0.5) * 0.65;
-      const pitch = 0.32 + (ptr.ny - 0.5) * 0.55 + Math.sin(time * 0.5) * (motionOn ? 0.1 : 0);
-      const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
-      const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
-
-      for (let l = 0; l < LOOPS; l++) {
-        const tgt = targetShape[l];
-        const cur = currVerts[l];
-
-        ctx.save();
-        ctx.strokeStyle = COLORS[l];
-        ctx.lineWidth = WIDTHS[l];
-        ctx.globalAlpha = l === 2 ? 0.94 : l < 2 ? 0.8 : 0.48;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.beginPath();
-
-        for (let i = 0; i < PTS; i++) {
-          cur[i][0] += (tgt[i][0] - cur[i][0]) * morphRate;
-          cur[i][1] += (tgt[i][1] - cur[i][1]) * morphRate;
-          cur[i][2] += (tgt[i][2] - cur[i][2]) * morphRate;
-
-          let x = cur[i][0];
-          let y = cur[i][1];
-          let z = cur[i][2];
-
-          if (motionOn && activeDest === 'work') {
-            y += Math.sin(x * 3.5 + time * 2.2 + l * 0.7) * 0.05;
-          } else if (motionOn && activeDest === 'contact') {
-            const p = 1 + Math.sin(time * 2.4 - (l % 3) * 0.9) * 0.08;
-            x *= p; y *= p; z *= p;
-          }
-
-          // Rotate Y -> X
-          const x1 = x * cosY - z * sinY;
-          const z1 = x * sinY + z * cosY;
-          const y2 = y * cosP - z1 * sinP;
-          const z2 = y * sinP + z1 * cosP;
-
-          const persp = 2.6 / (2.6 - z2 * 0.75);
-          const px3 = scx + x1 * scale * persp;
-          const py3 = scy + y2 * scale * persp;
-
-          if (i === 0) ctx.moveTo(px3, py3);
-          else ctx.lineTo(px3, py3);
-        }
-        ctx.closePath();
-        ctx.stroke();
-
-        // Highlight node orb on key loops
-        if (l === 2) {
-          const idx = (Math.floor(time * 12) % PTS + PTS) % PTS;
-          const vx = cur[idx][0], vy = cur[idx][1], vz = cur[idx][2];
-          const x1 = vx * cosY - vz * sinY;
-          const z1 = vx * sinY + vz * cosY;
-          const y2 = vy * cosP - z1 * sinP;
-          const z2 = vy * sinP + z1 * cosP;
-          const persp = 2.6 / (2.6 - z2 * 0.75);
-          ctx.fillStyle = '#facc15';
-          ctx.globalAlpha = 1;
-          ctx.beginPath();
-          ctx.arc(scx + x1 * scale * persp, scy + y2 * scale * persp, 4.2, 0, TAU);
-          ctx.fill();
-        }
-        ctx.restore();
-      }
-    }
-
-    function tickCanvas(now) {
-      raf = 0;
-      if (!isOpen || !motionOn) return;
-      const dt = lastStamp ? clamp((now - lastStamp) * 0.001, 0.004, 0.06) : 0.016;
-      lastStamp = now;
-      time += dt;
-      drawFrame(dt);
-      raf = requestAnimationFrame(tickCanvas);
-    }
-
-    panel.addEventListener('pointermove', (e) => {
-      if (!isOpen || e.pointerType !== 'mouse') return;
-      ptr.tx = clamp(e.clientX / (vw || window.innerWidth || 1), 0, 1);
-      ptr.ty = clamp(e.clientY / (vh || window.innerHeight || 1), 0, 1);
-    }, { passive: true });
-
-    function setChapter(destName) {
-      const next = shapes[destName] ? destName : 'portrait';
-      if (activeDest !== next) {
-        activeDest = next;
-        ptr.spinBoost = motionOn ? 0.55 : 0;
-      }
-      panel.dataset.preview = next;
-      const match = dests.find((d) => d.dataset.dest === next);
-      if (match && vh > 0) {
-        const r = match.getBoundingClientRect();
-        if (r.height > 0) ptr.targetBellyY = clamp((r.top + r.height * 0.5) / vh, 0.16, 0.84);
-      }
-      if (!motionOn && isOpen) drawFrame();
-    }
-
+  }
+  const palette = Array.from({length:64},(_,i)=>{
+    const f=i/63, sheen=f**3;
+    const c=(r,g,b)=>'rgb('+Math.round(r)+','+Math.round(g)+','+Math.round(b)+')';
     return {
-      syncMotion(enabled) {
-        motionOn = Boolean(enabled);
-        if (motionOn) {
-          if (isOpen && !raf) raf = requestAnimationFrame(tickCanvas);
-          if (isOpen && seal && window.gsap && !sealTween) {
-            sealTween = window.gsap.to(seal, { rotation: '+=360', duration: 18, repeat: -1, ease: 'none' });
-          }
-        } else {
-          if (raf) cancelAnimationFrame(raf);
-          raf = 0;
-          sealTween?.kill();
-          sealTween = null;
-          dests.forEach((d) => {
-            const nameEl = d.querySelector('.index-name');
-            const trail = d.querySelector('.index-trail');
-            if (nameEl && window.gsap) window.gsap.set(nameEl, { clearProps: 'x' });
-            if (trail && window.gsap) window.gsap.set(trail, { clearProps: 'scaleX,opacity' });
-          });
-          if (isOpen) drawFrame();
-        }
-      },
-      setHot(destEl, isHot) {
-        if (!destEl) return;
-        animateDestHot(destEl, isHot);
-        if (isHot && destEl.dataset.dest) setChapter(destEl.dataset.dest);
-      },
-      setChapter,
-      open(chapterName, onReady) {
-        const gsap = window.gsap;
-        tl?.kill();
-        sealTween?.kill();
-        sealTween = null;
-        isOpen = true;
-        lastStamp = 0;
-        resizeCanvas();
-        setChapter(chapterName);
-
-        const currentIdx = Math.max(0, dests.findIndex((d) => d.dataset.dest === chapterName));
-        ptr.bellyY = ptr.targetBellyY = 0.24 + currentIdx * 0.13;
-
-        if (!gsap || !motionOn) {
-          blades.forEach((b) => gsap?.set(b, { clearProps: 'all' }));
-          if (bar) bar.style.opacity = '1';
-          if (foot) foot.style.opacity = '1';
-          drawFrame();
-          onReady?.();
-          return;
-        }
-
-        const chrome = [bar, foot].filter(Boolean);
-        gsap.set(panel, { opacity: 1 });
-        gsap.set(blades, { yPercent: 104 });
-        gsap.set(canvas, { opacity: 0 });
-        gsap.set(chrome, { opacity: 0, y: 12 });
-        gsap.set(dests, { opacity: 0, y: 26 });
-
-        if (!raf) raf = requestAnimationFrame(tickCanvas);
-        if (seal) sealTween = gsap.to(seal, { rotation: '+=360', duration: 18, repeat: -1, ease: 'none' });
-
-        tl = gsap.timeline({
-          defaults: { ease: 'power3.out' },
-          onComplete: () => {
-            gsap.set([...blades, ...chrome, ...dests, canvas].filter(Boolean), { clearProps: 'y,x,yPercent,opacity' });
-            onReady?.();
-          },
-        })
-          .to(blades, { yPercent: 0, duration: 0.38, stagger: 0.045, ease: 'power4.inOut' }, 0)
-          .to(canvas, { opacity: 1, duration: 0.32, ease: 'power2.out' }, 0.14)
-          .to(chrome, { opacity: 1, y: 0, duration: 0.26, stagger: 0.04 }, 0.18)
-          .to(dests, { opacity: (i, el) => (el.dataset.current === 'true' ? 1 : 0.78), y: 0, duration: 0.36, stagger: 0.036 }, 0.2);
-      },
-      close(done) {
-        const gsap = window.gsap;
-        tl?.kill();
-        sealTween?.kill();
-        sealTween = null;
-        isOpen = false;
-        if (raf) cancelAnimationFrame(raf);
-        raf = 0;
-
-        if (!gsap || !motionOn || document.hidden) {
-          blades.forEach((b) => gsap?.set(b, { clearProps: 'all' }));
-          done?.();
-          return;
-        }
-
-        const exitItems = [bar, foot, ...dests, canvas].filter(Boolean);
-        tl = gsap.timeline({
-          onComplete: () => {
-            gsap.set([...blades, ...exitItems, panel], { clearProps: 'all' });
-            done?.();
-          },
-        })
-          .to(exitItems, { opacity: 0, y: -12, duration: 0.14, ease: 'power2.in' }, 0)
-          .to(blades, { yPercent: -104, duration: 0.30, stagger: { each: 0.035, from: 'end' }, ease: 'power3.inOut' }, 0.04);
-      },
+      blue:c(13+79*f+104*sheen,25+109*f+101*sheen,66+159*f+29*sheen),
+      gold:c(86+158*f,57+142*f,38+96*f),
+      silver:c(38+156*f,60+159*f,115+123*f),
     };
-  })();
+  });
+
+  function drawRibbon(center) {
+    // Screen coordinates include perspective. Use the original normals
+    // for the satin highlight and paint distant quads before near ones.
+    const scale=radius*.66;
+    for (let i=0;i<mesh.length;i+=3) {
+      const perspective=3.5/(3.5-mesh[i+2]);
+      screen[i]=center+mesh[i]*scale*perspective;
+      screen[i+1]=center+mesh[i+1]*scale*perspective;
+      screen[i+2]=mesh[i+2];
+    }
+    for (const f of facets) f.z=(screen[f.a+2]+screen[f.c+2])*.5;
+    facets.sort((a,b)=>a.z-b.z);
+    ctx.lineWidth=.7;
+    ctx.lineJoin='round';
+    for (const {a,b,c,d,z,rail,edge} of facets) {
+      const ux=mesh[b]-mesh[a],uy=mesh[b+1]-mesh[a+1],uz=mesh[b+2]-mesh[a+2];
+      const vx=mesh[d]-mesh[a],vy=mesh[d+1]-mesh[a+1],vz=mesh[d+2]-mesh[a+2];
+      const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+      const length=Math.hypot(nx,ny,nz)||1;
+      const diffuse=Math.abs((nx*-.41+ny*-.53+nz*.74)/length);
+      const light=Math.max(0,Math.min(1,.20+diffuse*.67+z*.18));
+      const ink=palette[Math.round(light*63)];
+      ctx.fillStyle=ctx.strokeStyle=rail ? ink.gold : edge ? ink.silver : ink.blue;
+      ctx.beginPath();
+      ctx.moveTo(screen[a],screen[a+1]);
+      ctx.lineTo(screen[b],screen[b+1]);
+      ctx.lineTo(screen[c],screen[c+1]);
+      ctx.lineTo(screen[d],screen[d+1]);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  function blend(chapter, duration) {
+    travel?.kill();
+    from.set(mesh);
+    const to=forms[chapter];
+    const shift={chapter:view.chapter, mix:0};
+    return gsap.to(shift, {chapter,mix:1,duration,ease:'power3.inOut',onUpdate() {
+      view.chapter=shift.chapter;
+      for (let i=0;i<mesh.length;i++) mesh[i]=mix(from[i],to[i],shift.mix);
+      draw();
+    }});
+  }
+
+  function draw() {
+    if (!ctx || !size) return;
+    ctx.clearRect(0,0,size,size);
+    const x = size/2, y = x;
+    const compact = size < 330;
+
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#293b6e';
+    ctx.beginPath();
+    ctx.arc(x,y,radius*1.03,0,tau);
+    ctx.stroke();
+
+    for (let j=0;j<2;j++) {
+      ctx.strokeStyle = j ? '#6d8ce1' : '#324273';
+      ctx.beginPath();
+      for (let i=0;i<108;i++) {
+        if ((i%9===0)!==Boolean(j)) continue;
+        const a = i/108*tau;
+        const u = Math.cos(a), v = Math.sin(a);
+        ctx.moveTo(x+u*radius*.989,y+v*radius*.989);
+        ctx.lineTo(x+u*radius*(j ? .918 : .963),y+v*radius*(j ? .918 : .963));
+      }
+      ctx.stroke();
+    }
+
+    drawRibbon(x);
+
+    const start = angle(origin), end = angle(view.chapter);
+    ctx.strokeStyle = '#4965a7';
+    ctx.beginPath();
+    ctx.arc(x,y,radius*.82,angle(0),angle(dests.length-1));
+    ctx.stroke();
+    ctx.strokeStyle = '#ffd564';
+    ctx.lineWidth = 1.75;
+    ctx.beginPath();
+    ctx.arc(x,y,radius*.82,start,end,end<start);
+    ctx.stroke();
+
+    for (const [i] of dests.entries()) {
+      const [px,py] = point(i);
+      ctx.fillStyle = '#0a0e19';
+      ctx.strokeStyle = i===origin ? '#ffd564' : '#7486b3';
+      ctx.lineWidth = i===origin ? 1.8 : 1;
+      ctx.beginPath();
+      ctx.arc(px,py,i===origin ? (compact ? 5 : 7) : (compact ? 2.4 : 3.4),0,tau);
+      ctx.fill();
+      ctx.stroke();
+      if (!compact) {
+        ctx.fillStyle = i===origin ? '#ffd564' : '#a7b9df';
+        ctx.font = '500 12px "JetBrains Mono", monospace';
+        ctx.textAlign = i<3 ? 'right' : 'left';
+        ctx.fillText(String(i+1).padStart(2,'0'),px+(i<3 ? -14 : 14),py-10);
+      }
+    }
+    const [px,py] = point(view.chapter);
+    ctx.fillStyle = '#ffd564';
+    ctx.beginPath();
+    ctx.arc(px,py,compact ? 2.8 : 4,0,tau);
+    ctx.fill();
+  }
+
+  function setChapter(chapter) {
+    const next = indexOf(chapter);
+    if (!open || next===target) return;
+    target = next;
+    syncCaption();
+    travel?.kill();
+    if (!enabled || !window.gsap) {
+      view.chapter = target;
+      mesh.set(forms[target]);
+      draw();
+      return;
+    }
+    travel = blend(target,.48);
+  }
+
+  function clear() {
+    for (const el of [panel,map,...controls]) {
+      el.style.removeProperty('transform');
+      el.style.removeProperty('transform-origin');
+      el.style.removeProperty('opacity');
+      el.style.removeProperty('clip-path');
+    }
+  }
+
+  function flight(el,chapter) {
+    const rect = map.getBoundingClientRect();
+    const [x,y] = point(chapter);
+    const r = el?.getBoundingClientRect();
+    const visible = r && r.width && r.bottom > 0 && r.top < innerHeight;
+    const cx = visible ? Math.max(28,Math.min(innerWidth-28,r.left+r.width*.5)) : x+rect.left;
+    const cy = visible ? Math.max(38,Math.min(innerHeight-38,r.top+r.height*.42)) : y+rect.top;
+    return {cx,cy,dx:cx-x-rect.left,dy:cy-y-rect.top};
+  }
+
+  window.PortfolioNavFX = {
+    setChapter,
+    syncMotion(next) {
+      enabled = Boolean(next);
+      if (enabled) return;
+      turn?.progress(1);
+      travel?.kill();
+      clear();
+      view.chapter = target;
+      mesh.set(forms[target]);
+      if (open) draw();
+    },
+    open(chapter,onReady,source) {
+      turn?.kill();
+      travel?.kill();
+      clear();
+      open = true;
+      origin = target = view.chapter = indexOf(chapter);
+      mesh.set(forms[origin]);
+      syncCaption();
+      resize.observe(map);
+      resizeCanvas();
+      if (!enabled || !window.gsap) { onReady?.(); return; }
+
+      const {cx,cy,dx,dy} = flight(source,origin);
+      turn = gsap.timeline({onComplete:() => { clear(); onReady?.(); }});
+      turn.fromTo(panel,{clipPath:`ellipse(1% 1% at ${cx}px ${cy}px)`},
+        {clipPath:`ellipse(155% 155% at ${cx}px ${cy}px)`,duration:.52,ease:'power3.inOut'},0);
+      turn.fromTo(map,{x:dx*.66,y:dy*.66,scale:1.48,rotate:(origin-2)*7,opacity:.52},
+        {x:0,y:0,scale:1,rotate:0,opacity:1,duration:.54,ease:'power3.out'},.045);
+      turn.fromTo(controls,{x:dx*.09,y:dy*.12,opacity:0},
+        {x:0,y:0,opacity:1,duration:.35,ease:'power2.out'},.13);
+    },
+    close(done,destination,section) {
+      turn?.kill();
+      travel?.kill();
+      resize.disconnect();
+      open = false;
+      const release = () => {
+        clear();
+        done?.();
+      };
+      if (!enabled || !window.gsap || document.hidden) { release(); return; }
+
+      const dest = destination ? indexOf(destination) : origin;
+      target = dest;
+      syncCaption();
+      const {cx,cy,dx,dy} = flight(section,dest);
+      const direction = Math.sign(dest-origin);
+      const fromClip = getComputedStyle(panel).clipPath;
+      // The chosen chapter is already laid out underneath the map.
+      turn = gsap.timeline({onComplete:release});
+      turn.add(blend(dest,.32),0)
+        .to(controls,{x:direction*-28,y:direction*-12,opacity:0,duration:.19},0)
+        .to(map,{x:dx*.66,y:dy*.66,scale:1.38,rotate:direction*-13,duration:.44,ease:'power2.inOut'},0)
+        .fromTo(panel,{clipPath:fromClip==='none'
+          ? `ellipse(155% 155% at ${cx}px ${cy}px)` : fromClip},
+        {clipPath:`ellipse(0% 0% at ${cx}px ${cy}px)`,duration:.45,ease:'power3.inOut'},0);
+    },
+  };
 })();

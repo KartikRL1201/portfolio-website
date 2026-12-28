@@ -5,24 +5,43 @@
   let terrain = window.createTerrain?.() || null;
   if (!window.gsap || !window.ScrollTrigger) return;
   gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.config({ ignoreMobileResize: true });
   const system = matchMedia('(prefers-reduced-motion: reduce)');
   const mouse = matchMedia('(hover: hover) and (pointer: fine)');
-  const desktopPinQuery = matchMedia('(min-width: 1021px)');
   const desktopWorkQuery = matchMedia('(min-width: 921px)');
   const svgNS = 'http://www.w3.org/2000/svg';
   const clamp = gsap.utils.clamp;
 
+  let sealOrbit;
+  let scrollLocked = false;
   let choice, stop, scroller, smoothHandle, active = false, introduced = false, surveyed = false;
-  let tabTween, conduitTl, notebookTrigger, portalTrigger, kickOrbitFn;
-  // Keep the current shot when a rotation changes the pin distance (including
-  // tablet rotations that rebuild the desktop-only Notebook choreography).
+  let tabTween, portalTrigger, coverLinks, pauseLaptop;
   let shotWidth = window.innerWidth, shotProgress = 0;
   try { choice = localStorage.getItem('portfolio-motion'); } catch { /* Storage is optional. */ }
 
+  // A chosen destination bypasses the pinned camera distance. Wheel, swipe
+  // and scrollbar input still drive the actual camera in either direction.
+  function scrollToSection(el, immediate = false, portrait = false) {
+    if (!el) return;
+    const top = el.id === 'top';
+    if (immediate) {
+      coverLinks?.cancel();
+      const y = top ? (portrait ? portalTrigger?.end || 0 : 0) : el.getBoundingClientRect().top + scrollY - $('.mast').offsetHeight;
+      window.PortfolioMotion.scrollToY(Math.round(y));
+      return;
+    }
+    if (top && coverLinks && smoothHandle) return coverLinks.home(smoothHandle.scrollTo);
+    if (!top) coverLinks?.open();
+    const y = top ? 0 : Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY - $('.mast').offsetHeight));
+    if (smoothHandle) smoothHandle.scrollTo(y, { duration: .82 });
+    else window.scrollTo({ top: y, behavior: active ? 'smooth' : 'instant' });
+  }
+
   // Unified adaptive smooth wheel/trackpad scroll over native document scrollbar.
   function smoothScroll() {
-    smoothHandle = window.PortfolioTransition?.createSmoothScroll?.({ handleAnchors: true }) || null;
+    smoothHandle = window.PortfolioTransition?.createSmoothScroll?.({ handleAnchors: true, onAnchor: scrollToSection }) || null;
     scroller = smoothHandle?.instance || null;
+    if (scrollLocked || !$('#site-index').hidden) scroller?.stop();
     return () => {
       smoothHandle?.destroy?.();
       smoothHandle = null;
@@ -207,7 +226,7 @@
     disposers.push(() => { cursor.classList.remove('is-hot'); gsap.set(cursor, { clearProps: 'all', autoAlpha: 0 }); });
   }
 
-  // `split-entrances.md` headline masks + `print-effects.md` registration slip.
+  // Reveal headings once, preserving their accessible name.
   function attachEditorialTypography(disposers) {
     $$('[data-split-reveal]').forEach((heading) => {
       const original = heading.innerHTML;
@@ -262,81 +281,6 @@
       });
     });
 
-    // `scrubStatement` (`scroll-effects.md`) word luminance sweep on Notebook statement.
-    $$('[data-scrub-statement]').forEach((el) => {
-      const original = el.textContent;
-      const words = original.trim().split(/\s+/);
-      el.setAttribute('aria-label', original.trim());
-      el.replaceChildren(...words.flatMap((w, i) => {
-        const span = document.createElement('span');
-        span.className = 'scrub-word';
-        span.setAttribute('aria-hidden', 'true');
-        span.textContent = w;
-        return i < words.length - 1 ? [span, ' '] : [span];
-      }));
-      const pieces = $$('.scrub-word', el);
-      gsap.fromTo(pieces, { opacity: .58 }, {
-        opacity: 1,
-        ease: 'none',
-        stagger: .08,
-        scrollTrigger: { trigger: el, start: 'clamp(top 92%)', end: 'clamp(top 42%)', scrub: .35 },
-      });
-      disposers.push(() => {
-        el.removeAttribute('aria-label');
-        el.textContent = original;
-      });
-    });
-
-    // `registrationSlip` (`print-effects.md`) on closing Contact heading.
-    const regTarget = $('[data-reg-slip]');
-    if (regTarget) {
-      let slipCopy = null;
-      const trigger = ScrollTrigger.create({
-        trigger: regTarget,
-        start: 'clamp(top 88%)',
-        once: true,
-        onEnter() {
-          const parent = regTarget.parentElement;
-          if (!parent) return;
-          slipCopy = regTarget.cloneNode(true);
-          slipCopy.removeAttribute('id');
-          slipCopy.setAttribute('aria-hidden', 'true');
-          const rb = regTarget.getBoundingClientRect();
-          const pb = parent.getBoundingClientRect();
-          Object.assign(slipCopy.style, {
-            position: 'absolute',
-            left: `${rb.left - pb.left}px`,
-            top: `${rb.top - pb.top}px`,
-            width: `${rb.width}px`,
-            margin: '0',
-            color: '#facc15',
-            opacity: '.55',
-            pointerEvents: 'none',
-            zIndex: '0',
-          });
-          if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
-          regTarget.style.position = 'relative';
-          regTarget.style.zIndex = '1';
-          parent.append(slipCopy);
-          gsap.timeline({
-            onComplete: () => {
-              slipCopy?.remove();
-              slipCopy = null;
-              regTarget.style.removeProperty('position');
-              regTarget.style.removeProperty('zIndex');
-            },
-          })
-            .fromTo(slipCopy, { x: 14, y: 5 }, { x: -2, y: -1, duration: .34, ease: 'power2.out' })
-            .to(slipCopy, { x: 0, y: 0, opacity: 0, duration: .26, ease: 'back.out(2.2)' });
-        },
-      });
-      disposers.push(() => {
-        trigger.kill();
-        slipCopy?.remove();
-        regTarget.style.removeProperty('position');
-        regTarget.style.removeProperty('zIndex');
-      });
-    }
   }
 
   // Inline vector artwork layers for IntelliType and Admissions.
@@ -346,7 +290,10 @@
     const task = (async () => {
       const img = $('img', art), res = await fetch(img.src);
       if (!res.ok) throw Error('Plate unavailable');
-      const svg = new DOMParser().parseFromString(await res.text(), 'image/svg+xml').documentElement;
+      const markup = await res.text();
+      // A second jump may have started while the illustration was in flight.
+      if (window.PortfolioScenes.moving()) await new Promise(window.PortfolioScenes.whenStill);
+      const svg = new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement;
       if (svg.localName !== 'svg') throw Error('Invalid plate');
       svg.classList.add('layer-art');
       svg.style.pointerEvents = 'auto';
@@ -372,7 +319,7 @@
       const layers = groups.map((el) => wrap([el]));
       art.append(svg);
       art.classList.add('has-layers');
-      return { layers, keys, sheet, route, probe };
+      return { layers, keys, sheet, probe, routeAt: route && window.PortfolioContinuity.samplePath(route) };
     })();
     artCache.set(art, task);
     return task;
@@ -381,18 +328,18 @@
   function illustrate(art, parts, signal, disposers) {
     const entry = art.closest('.work-entry');
     const link = $('.project-link', entry);
-    const { keys, layers, sheet, route, probe } = parts;
+    const { keys, layers, sheet, routeAt, probe } = parts;
     const tl = gsap.timeline({ paused: true });
     if (keys) {
       layers.forEach((key, i) => tl.to(key, { y: 15, duration: .11, ease: 'power2.in' }, i * .095).to(key, { y: 0, duration: .31, ease: 'back.out(1.55)' }, i * .095 + .11));
-      if (route) {
-        const state = { p: 0 }, len = route.getTotalLength();
+      if (routeAt) {
+        const state = { p: 0 };
         tl.to(state, {
           p: 1,
           duration: .59,
           ease: 'power1.inOut',
           onUpdate() {
-            const pt = route.getPointAtLength(state.p * len);
+            const pt = routeAt(state.p);
             probe.setAttribute('cx', pt.x);
             probe.setAttribute('cy', pt.y);
             probe.setAttribute('opacity', Math.min(1, state.p * 12, (1 - state.p) * 12));
@@ -413,24 +360,14 @@
       svg?.append(halo);
 
       const centers = [[207, 229], [324, 170], [445, 177], [562, 114]];
-      const rawEl = $('.kl-raw', entry);
-      const ctxEl = $('.kl-ctx', entry);
-      const decodePairs = [
-        { raw: 'hel<em>k</em>o', ctx: 'hel<strong>l</strong>o' },
-        { raw: 'ty<em>o</em>e', ctx: 'ty<strong>p</strong>e' },
-        { raw: 'b<em>r</em>am', ctx: 'b<strong>e</strong>am' },
-        { raw: 'w<em>l</em>rd', ctx: 'w<strong>o</strong>rd' },
-      ];
       let activeKeyIdx = -1;
       const haloX = gsap.quickTo(halo, 'attr:cx', { duration: .2, ease: 'power2.out' });
       const haloY = gsap.quickTo(halo, 'attr:cy', { duration: .2, ease: 'power2.out' });
-      const routeLen = route?.getTotalLength?.() || 0;
 
       const updateDecodePair = (idx) => {
-        if (idx === activeKeyIdx || !rawEl || !ctxEl || !decodePairs[idx]) return;
+        if (idx === activeKeyIdx) return;
         activeKeyIdx = idx;
-        rawEl.innerHTML = decodePairs[idx].raw;
-        ctxEl.innerHTML = decodePairs[idx].ctx;
+        art.dispatchEvent(new CustomEvent('key:preview', { detail: idx }));
       };
 
       art.style.cursor = 'crosshair';
@@ -455,8 +392,8 @@
         });
         updateDecodePair(bestIdx);
 
-        if (route && probe && routeLen) {
-          const pt = route.getPointAtLength(clamp(0, 1, (sx - 110) / 560) * routeLen);
+        if (routeAt) {
+          const pt = routeAt((sx - 110) / 560);
           probe.setAttribute('cx', pt.x);
           probe.setAttribute('cy', pt.y);
           probe.setAttribute('opacity', '1');
@@ -470,16 +407,25 @@
         gsap.to(layers, { y: 0, duration: .32, ease: 'back.out(1.6)', overwrite: 'auto' });
       }, { signal });
 
+      function press(i) {
+        const key = layers[i];
+        if (!key) return;
+        activeKeyIdx = i;
+        gsap.fromTo(key, { y: 0 }, { y: 15, duration: .09, yoyo: true, repeat: 1, ease: 'power2.inOut', overwrite: 'auto' });
+      }
       layers.forEach((key, i) => {
+        key.dataset.keyIndex = i;
         key.style.cursor = 'pointer';
         key.addEventListener('click', () => {
           updateDecodePair(i);
-          gsap.fromTo(key, { y: 0 }, { y: 15, duration: .09, yoyo: true, repeat: 1, ease: 'power2.inOut', overwrite: 'auto' });
+          press(i);
         }, { signal });
       });
-
-      disposers.push(() => halo.remove());
-      entry.addEventListener('intellitype:pulse', () => tl.restart(), { signal });
+      art.addEventListener('key:press', e => press(e.detail), { signal });
+      disposers.push(() => {
+        halo.remove();
+        layers.forEach(key => { delete key.dataset.keyIndex; });
+      });
     } else {
       tl.to(sheet, { y: -23, x: 3, rotation: -2, svgOrigin: '230 180', duration: .28, ease: 'power3.out' }, 0)
         .to(layers[1], { y: -9, x: 7, rotation: 2, svgOrigin: '500 230', duration: .31 }, .035)
@@ -487,9 +433,6 @@
         .to(layers[1], { y: 0, x: 0, rotation: 0, duration: .38, ease: 'power3.out' }, .42);
 
       // Continuous pointer-driven concurrency allocation + enrollment chart wave
-      const seatsEl = $('.seat-counter', entry);
-      const assignedSlip = $('.admit-slip[data-outcome="assigned"]', entry);
-      const blockedSlip = $('.admit-slip[data-outcome="blocked"]', entry);
       const chartBars = layers[1] ? $$('g[fill="#3b60b5"] path', layers[1]) : [];
 
       const applyAdmissionState = (px) => {
@@ -499,10 +442,6 @@
           const wave = .58 + .48 * Math.max(0, 1 - Math.abs(px * 3 - i));
           gsap.set(bar, { scaleY: clamp(.42, 1.15, wave), transformOrigin: '50% 100%' });
         });
-        const locked = px >= .48;
-        if (seatsEl) seatsEl.textContent = locked ? '0 seats' : '1 seat';
-        if (blockedSlip) blockedSlip.textContent = locked ? 'Req B · Blocked' : 'Req B · Queued';
-        if (assignedSlip) assignedSlip.textContent = locked ? 'Req A · Assigned' : 'Req A · Lock Ready';
       };
 
       art.style.cursor = 'ew-resize';
@@ -517,15 +456,9 @@
         if (e.pointerType !== 'mouse') return;
         gsap.to([sheet, layers[1]], { y: 0, rotation: 0, duration: .38, ease: 'power2.out', overwrite: 'auto' });
         if (chartBars.length) gsap.to(chartBars, { scaleY: 1, duration: .32, ease: 'power2.out', clearProps: 'transform' });
-        if (seatsEl) seatsEl.textContent = '0 seats';
-        if (blockedSlip) blockedSlip.textContent = 'Req B · Blocked';
-        if (assignedSlip) assignedSlip.textContent = 'Req A · Assigned';
       }, { signal });
 
-      art.addEventListener('click', () => {
-        tl.restart();
-        if (seatsEl) seatsEl.textContent = seatsEl.textContent === '0 seats' ? '1 → 0 lock' : '0 seats';
-      }, { signal });
+      art.addEventListener('seats:run', () => tl.restart(), { signal });
     }
     function play() { if (!tl.isActive()) tl.restart(); }
     link.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') play(); }, { signal });
@@ -535,14 +468,19 @@
     }, { threshold: 0.25 });
     vis.observe(art);
     entry._playSvgVisual = play;
-    disposers.push(() => { vis.disconnect(); tl.revert(); probe?.setAttribute('opacity', '0'); });
+    disposers.push(() => {
+      vis.disconnect();
+      delete entry._playSvgVisual;
+      tl.revert();
+      probe?.setAttribute('opacity', '0');
+    });
   }
 
-  const bead = $('.satellite'), arc = $('.orbit-arc'), circumference = arc.getTotalLength();
+  const bead = $('.satellite'), arc = $('.orbit-arc');
+  const orbitAt = window.PortfolioContinuity.sampleEllipse(arc);
   function placeOrbit(phase) {
-    const p = ((phase % 1) + 1) % 1, pt = arc.getPointAtLength(p * circumference);
-    bead.setAttribute('transform', `translate(${pt.x} ${pt.y}) rotate(31)`);
-    arc.style.strokeDashoffset = String(16 - p * 100);
+    const pt = orbitAt(((phase % 1) + 1) % 1);
+    bead.setAttribute('transform', `translate(${pt.x} ${pt.y})`);
   }
   placeOrbit(.94);
 
@@ -566,6 +504,122 @@
     });
   }
 
+  function setupLaptop(signal, deepLink) {
+    const portal = $('.cover-portal');
+    const gate = $('.laptop-gate');
+    const hud = $('.laptop-hud');
+    const skipBtn = $('[data-skip-laptop]');
+    const root = document.documentElement;
+    const clearPending = () => root.classList.remove('is-laptop-pending');
+    const unpinned = history.state?.noLaptop && performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
+    if (!portal || !gate || !cover || system.matches || !window.createLaptopIntro || unpinned) {
+      clearPending();
+      return () => {};
+    }
+
+    let launch;
+    let laptop = window.__bootLaptopIntro;
+    window.__bootLaptopIntro = null;
+    if (laptop) introduced = true;
+    // Reserve the pin before anchor restoration. Returning to a project should
+    // not create a GPU context, compile shaders or build an offscreen chassis.
+    let restoring = deepLink && !laptop;
+    let disposed = false;
+    let lastProgress = -1;
+    let paused = $('#site-index')?.hidden === false;
+    portal.classList.add('has-laptop');
+
+    function dispose() {
+      if (disposed) return;
+      disposed = true;
+      coverLinks?.cancel();
+      coverLinks = pauseLaptop = null;
+      portalTrigger?.kill();
+      portalTrigger = null;
+      launch?.dispose();
+      laptop?.dispose();
+      portal.classList.remove('has-laptop', 'is-projecting');
+      gate.style.removeProperty('visibility');
+      hud?.style.removeProperty('opacity');
+      hud?.style.removeProperty('visibility');
+      clearPending();
+    }
+
+    function fallback() {
+      if (disposed) return;
+      const y = scrollY;
+      const travel = clamp(0, portalTrigger.end - portalTrigger.start, y - portalTrigger.start);
+      dispose();
+      window.scrollTo(0, y - travel);
+      ScrollTrigger.refresh();
+    }
+
+    function syncLaptop({ progress: p }) {
+      if (disposed || restoring || p === lastProgress) return;
+      if (innerWidth === shotWidth) shotProgress = p;
+      const done = p >= .988;
+      const wasOpen = lastProgress >= .988;
+      lastProgress = p;
+      if (!done) {
+        coverLinks?.cancel();
+        if (!laptop) {
+          laptop = window.createLaptopIntro(gate, cover);
+          if (!laptop) {
+            requestAnimationFrame(fallback);
+            return;
+          }
+        }
+        launch ||= window.mountLaunch(gate);
+      }
+      launch?.update(p);
+      laptop?.setProgress(p);
+      laptop?.setActive(!done && !paused);
+      gate.style.visibility = done ? 'hidden' : 'visible';
+      portal.classList.toggle('is-projecting', !done);
+      if (!wasOpen && done) window.dispatchEvent(new Event('portfolio:opened'));
+      if (hud) {
+        const opacity = clamp(0, 1, 1 - (p - .72) / .16);
+        hud.style.opacity = opacity;
+        hud.style.visibility = opacity <= .01 ? 'hidden' : 'visible';
+      }
+    }
+
+    portalTrigger = ScrollTrigger.create({
+      trigger: portal, start: 'top top',
+      end: () => '+=' + Math.round(gate.clientHeight * 1.35),
+      pin: true, scrub: true, anticipatePin: 1, invalidateOnRefresh: true,
+      onUpdate: syncLaptop,
+      onRefresh(self) {
+        if (shotWidth !== innerWidth) {
+          shotWidth = innerWidth;
+          if (shotProgress > 0 && shotProgress < .988) {
+            self.scroll(Math.round(self.start + shotProgress * (self.end - self.start)));
+            self.update();
+          }
+        }
+        syncLaptop(self);
+      },
+    });
+    if (restoring) {
+      const resume = () => {
+        if (disposed) return;
+        restoring = false;
+        syncLaptop(portalTrigger);
+      };
+      // Let the browser apply a fragment and the case return code restore its
+      // entry before deciding whether the camera is actually visible.
+      requestAnimationFrame(resume);
+    }
+    pauseLaptop = value => {
+      paused = value;
+      laptop?.setActive(!paused && lastProgress < .988);
+    };
+    coverLinks = window.PortfolioContinuity.coverLinks(cover, gate, portalTrigger);
+    skipBtn?.addEventListener('click', coverLinks.open, { signal });
+    gate.querySelector('.laptop-canvas').addEventListener('webglcontextlost', fallback, { signal, once: true });
+    return dispose;
+  }
+
   function start() {
     const controller = new AbortController(), signal = controller.signal, disposers = [];
     const immediateFull = window.scrollY > 40 || (location.hash && location.hash !== '#top');
@@ -574,94 +628,20 @@
     const runInCtx = (fn) => (ctx ? ctx.add(fn) : fn());
 
     ctx = gsap.context(() => {
-      const portal = $('.cover-portal');
-      const gate = $('.laptop-gate');
-      const hud = $('.laptop-hud', portal || document);
-      const skipBtn = $('[data-skip-laptop]', portal || document);
-      portalTrigger?.kill();
-      portalTrigger = null;
-
-      if (portal && gate && cover && !system.matches) {
-        portal.classList.add('has-laptop');
-        const laptopIntro = window.__bootLaptopIntro || window.createLaptopIntro?.(gate, cover);
-        const hadBoot = Boolean(window.__bootLaptopIntro);
-        window.__bootLaptopIntro = null;
-        if (!laptopIntro) {
-          portal.classList.remove('has-laptop');
-          document.documentElement.classList.remove('is-laptop-pending');
-        } else {
-          const syncLaptop = ({ progress: p }) => {
-            if (window.innerWidth === shotWidth) shotProgress = p;
-            const done = p >= 0.988;
-            laptopIntro.setProgress(p);
-            laptopIntro.setActive(!done);
-            gate.style.visibility = done ? 'hidden' : 'visible';
-            if (hud) {
-              const opacity = clamp(0, 1, 1 - (p - 0.72) / 0.16);
-              hud.style.opacity = opacity;
-              hud.style.visibility = opacity <= 0.01 ? 'hidden' : 'visible';
-            }
-          };
-          portalTrigger = ScrollTrigger.create({
-            trigger: portal,
-            start: 'top top',
-            end: () => `+=${Math.round(gate.clientHeight * 1.35)}`,
-            pin: true,
-            scrub: true,
-            anticipatePin: 1,
-            invalidateOnRefresh: true,
-            onUpdate: syncLaptop,
-            onRefresh(self) {
-              if (shotWidth !== window.innerWidth) {
-                shotWidth = window.innerWidth;
-                if (shotProgress > 0 && shotProgress < 0.988) {
-                  self.scroll(Math.round(self.start + shotProgress * (self.end - self.start)));
-                  self.update();
-                }
-              }
-              syncLaptop(self);
-            },
-          });
-          if (skipBtn) {
-            const onSkip = () => {
-              const destY = (portalTrigger?.end ?? window.innerHeight) + 2;
-              if (smoothHandle?.scrollTo) smoothHandle.scrollTo(destY, { duration: .72 });
-              else window.scrollTo({ top: destY, behavior: 'smooth' });
-            };
-            skipBtn.addEventListener('click', onSkip, { signal });
-          }
-          let disposed = false;
-          const disposeLaptop = () => {
-            if (disposed) return;
-            disposed = true;
-            portalTrigger?.kill();
-            portalTrigger = null;
-            laptopIntro.dispose();
-            portal.classList.remove('has-laptop');
-            gate.style.removeProperty('visibility');
-            if (hud) {
-              hud.style.removeProperty('opacity');
-              hud.style.removeProperty('visibility');
-            }
-          };
-          gate.querySelector('canvas').addEventListener('webglcontextlost', () => {
-            const y = window.scrollY;
-            const travel = clamp(0, portalTrigger.end - portalTrigger.start, y - portalTrigger.start);
-            disposeLaptop();
-            window.scrollTo(0, y - travel);
-            ScrollTrigger.refresh();
-          }, { signal, once: true });
-          disposers.push(disposeLaptop);
-        }
-        if (hadBoot) introduced = true;
-      } else {
-        document.documentElement.classList.remove('is-laptop-pending');
-      }
+      disposers.push(setupLaptop(signal, immediateFull));
 
       const orbit = { arrival: 0, travel: 0, hand: 0, note: .94 };
-      const register = $('.portrait-register');
+
       function plotOrbit() { placeOrbit(orbit.note + orbit.arrival + orbit.travel + orbit.hand); }
-      kickOrbitFn = () => {
+      const ribbons = $$('.portrait .orbit-field');
+      const pulse = gsap.timeline({ paused: true })
+        .to(ribbons, {
+          xPercent: i => (i - 1) * 4, yPercent: i => (1 - i) * 5,
+          skewY: i => 8 - i * 9, duration: .4, stagger: .065, ease: 'power2.out',
+        })
+        .to(ribbons, { xPercent: 0, yPercent: 0, skewY: 0, stagger: .055, duration: .68, ease: 'power3.out' });
+      const kickOrbit = () => {
+        pulse.restart();
         gsap.to(orbit, {
           hand: orbit.hand + 1,
           duration: 1.15,
@@ -670,19 +650,23 @@
           onUpdate: plotOrbit,
         });
       };
-      disposers.push(() => { kickOrbitFn = null; });
-      gsap.set(register, { svgOrigin: '305 298', rotation: 0 });
+      const spin = $('.orbit-control');
+      spin.hidden = false;
+      spin.addEventListener('click', kickOrbit, { signal });
+      disposers.push(() => {
+        spin.hidden = true;
+        gsap.killTweensOf(orbit);
+      });
 
-      // Cover intro + SVG architectural stroke drawIn + vertical scroll cue loop.
       if (!introduced && (!location.hash || location.hash === '#top') && scrollY < cover.offsetHeight) {
         const intro = gsap.timeline({ defaults: { ease: 'power3.out' } });
         intro.from('.name-ink', { yPercent: 105, rotation: 2, transformOrigin: 'left bottom', duration: .68, stagger: .08 }, 0)
           .from('.cover-intro', { y: 14, duration: .52 }, .12)
           .from('.cover-actions', { y: 12, duration: .48 }, .18)
-          .from(register, { rotation: -45, opacity: .35, duration: .88 }, .04)
-          .from('.orbit-lean', { scale: .88, rotation: -6, duration: .85 }, 0)
+          .from('.orbit-lean', { scale: .68, rotation: -24, duration: 1.12 }, 0)
+          .from(ribbons, { rotationX: 65, rotationY: i => -42 + 32 * i, stagger: .075, duration: 1.05 }, 0)
+          .from('.orbit-arc', { strokeDashoffset: 85, duration: 1.25 }, 0)
           .from('.photo-lean', { y: 20, scale: .97, duration: .72 }, .04)
-          .from('.location', { rotation: -11, y: 10, duration: .48 }, .32)
           .fromTo(orbit, { arrival: -.82 }, { arrival: 0, duration: 1.25, ease: 'power2.out', onUpdate: plotOrbit }, 0);
       } else {
         plotOrbit();
@@ -701,7 +685,7 @@
               const moves = bindings.map(([el, x, y]) => [gsap.quickTo(el, 'x', { duration: .45, ease: 'power3.out' }), gsap.quickTo(el, 'y', { duration: .45, ease: 'power3.out' }), x, y]);
               function set(x, y) { moves.forEach(([mx, my, sx, sy]) => { mx(x * sx); my(y * sy); }); }
               hit.addEventListener('pointermove', (e) => {
-                if (e.pointerType !== 'mouse') return;
+                if (e.pointerType !== 'mouse' || hit.closest('.is-projecting')) return;
                 const r = hit.getBoundingClientRect();
                 set(clamp(-1, 1, 2 * (e.clientX - r.left) / r.width - 1), clamp(-1, 1, 2 * (e.clientY - r.top) / r.height - 1));
               }, { signal });
@@ -709,69 +693,14 @@
             }
             lean(cover, [[$('.orbit-lean'), -18, -10], [$('.photo-lean'), 8, 5]]);
           }
-          if (mouse.matches && cover) {
-            const setMx = gsap.quickTo(cover, '--mx', { duration: .35, ease: 'power3.out', unit: '%' });
-            const setMy = gsap.quickTo(cover, '--my', { duration: .35, ease: 'power3.out', unit: '%' });
-            cover.addEventListener('pointermove', (e) => {
-              if (e.pointerType !== 'mouse') return;
-              const r = cover.getBoundingClientRect();
-              setMx(clamp(0, 100, ((e.clientX - r.left) / r.width) * 100));
-              setMy(clamp(0, 100, ((e.clientY - r.top) / r.height) * 100));
-            }, { signal });
-          }
         });
       };
 
       const setupScrollScenes = () => {
         if (signal.aborted) return;
         runInCtx(() => {
-          const cueLine = $('.cover-cue-line');
-          const dialTick = $('.portrait-register circle:first-child');
-          const dialArcs = $('.portrait-register circle + circle');
-          const nbAnchor = $('.notebook-band');
-          const cueLoop = cueLine
-            ? gsap.fromTo(cueLine, { yPercent: -100 }, { yPercent: 200, duration: 1.6, ease: 'power2.inOut', repeat: -1, paused: true })
-            : null;
-          const dialLoop = dialTick
-            ? gsap.to(dialTick, { rotation: 360, svgOrigin: '305 298', duration: 24, ease: 'none', repeat: -1, paused: true })
-            : null;
-          const arcLoop = dialArcs
-            ? gsap.to(dialArcs, { rotation: -360, svgOrigin: '305 298', duration: 38, ease: 'none', repeat: -1, paused: true })
-            : null;
-          if (cueLoop || dialLoop || arcLoop) {
-            const heroEndY = () => {
-              if (portalTrigger) return portalTrigger.end + (cover?.offsetHeight || window.innerHeight);
-              return nbAnchor ? nbAnchor.getBoundingClientRect().top + window.scrollY : (cover?.offsetHeight || window.innerHeight);
-            };
-            const syncHeroLoops = (on) => {
-              if (on) { cueLoop?.play(); dialLoop?.play(); arcLoop?.play(); }
-              else { cueLoop?.pause(); dialLoop?.pause(); arcLoop?.pause(); }
-            };
-            const heroLoopSt = ScrollTrigger.create({
-              start: -1,
-              end: heroEndY,
-              invalidateOnRefresh: true,
-              onToggle: (self) => syncHeroLoops(self.isActive),
-              onRefresh: (self) => syncHeroLoops(self.isActive || window.scrollY <= heroEndY()),
-            });
-            syncHeroLoops(heroLoopSt.isActive || window.scrollY <= heroEndY());
-          }
-
-          const nbSec = $('.notebook-band');
-          const heroScroll = gsap.timeline({
-            defaults: { ease: 'none' },
-            scrollTrigger: {
-              trigger: nbSec || cover,
-              start: nbSec ? 'top bottom' : 'top top',
-              end: nbSec ? 'top top' : 'bottom top',
-              scrub: true,
-            },
-          });
-          heroScroll
-            .to('.cover-copy', { yPercent: -10, opacity: .68 }, 0)
-            .to('.orbit-depth', { yPercent: 20, rotation: 6 }, 0)
-            .to('.photo-depth', { yPercent: 9 }, 0)
-            .to(orbit, { travel: .26, onUpdate: plotOrbit }, 0);
+          const { traceWork } = window.PortfolioContinuity;
+          disposers.push(traceWork(arc, bead, orbit, plotOrbit, orbitAt(.99)));
 
           const rule = $('.scroll-progress');
           if (rule) {
@@ -782,31 +711,12 @@
             });
           }
 
-          const mast = $('.mast');
-          notebookTrigger?.kill();
-          notebookTrigger = null;
-          const nbTrack = $('.notebook-track');
-          if (nbTrack && desktopPinQuery.matches) {
-            notebookTrigger = ScrollTrigger.create({
-              trigger: nbTrack,
-              start: 'top top',
-              end: 'bottom bottom',
-              scrub: true,
-              onUpdate: (self) => {
-                window.PortfolioStamp?.scrub?.(self.progress);
-                const milestone = self.progress < .34 ? 0 : self.progress < .68 ? 1 : 2;
-                window.PortfolioNotebookSelect?.(milestone);
-              },
-            });
-          }
-
           const curtain = $('.work-curtain');
           const workEntries = $$('.work-entry');
           if (curtain && workEntries.length) {
             workEntries.forEach((entry, idx) => {
               const plate = $('.plate', entry);
               const body = $('.work-entry-body', entry);
-              const bgNum = $('.work-bg-num', entry);
               const arts = $$('[data-parallax-art]', entry);
 
               ScrollTrigger.create({
@@ -818,10 +728,7 @@
                 },
               });
 
-              if (!desktopWorkQuery.matches) return;
-
-              const startRotY = idx % 2 === 1 ? -10 : 10;
-              const endRotY = idx % 2 === 1 ? 8 : -8;
+              const tilt = (desktopWorkQuery.matches ? 7 : 4) * (idx % 2 ? -1 : 1);
               const scrubTl = gsap.timeline({
                 defaults: { ease: 'none' },
                 scrollTrigger: {
@@ -835,68 +742,34 @@
               if (plate) {
                 gsap.set(plate, { transformPerspective: 1300 });
                 scrubTl
-                  .fromTo(plate, { rotationY: startRotY, rotationX: 6, y: 26, scale: 0.92 }, { rotationY: 0, rotationX: 0, y: 0, scale: 1, duration: 0.5 }, 0)
-                  .to(plate, { rotationY: endRotY, rotationX: -5, y: -24, scale: 0.94, duration: 0.5 }, 0.5);
+                  .fromTo(plate, { rotationY: tilt, rotationX: 6, y: 26, scale: 0.92 }, { rotationY: 0, rotationX: 0, y: 0, scale: 1, duration: 0.5 }, 0)
+                  .to(plate, { rotationY: -tilt, rotationX: -5, y: -24, scale: 0.94, duration: 0.5 }, 0.5);
               }
-              if (body) scrubTl.fromTo(body, { y: -22 }, { y: 22, duration: 1 }, 0);
-              if (bgNum) scrubTl.fromTo(bgNum, { y: 58 }, { y: -58, duration: 1 }, 0);
+              if (body) scrubTl.fromTo(body, { y: -10 }, { y: 10, duration: 1 }, 0);
               if (arts.length) scrubTl.fromTo(arts, { yPercent: -5, scale: 1.07 }, { yPercent: 5, scale: 1.07, duration: 1 }, 0);
             });
 
             disposers.push(() => {
-              $$('.work-entry .plate, .work-entry .work-entry-body, .work-entry .work-bg-num, .work-entry [data-parallax-art]').forEach((el) => {
+              $$('.work-entry .plate, .work-entry .work-entry-body, .work-entry [data-parallax-art]').forEach((el) => {
                 gsap.set(el, { clearProps: 'transform,transformPerspective,rotationY,rotationX,y,yPercent,scale,opacity' });
               });
             });
           }
 
-          if (mast) {
-            const line = () => mast.offsetHeight + 18;
-            $$('[data-nav-theme]').forEach((sec) => {
-              if (sec === mast || sec.classList.contains('site-footer')) return;
-              if (sec.classList.contains('cover-portal')) {
-                ScrollTrigger.create({
-                  start: 0,
-                  end: () => Math.max(200, (portalTrigger?.end ?? 0) + (cover?.offsetHeight || window.innerHeight) - line()),
-                  invalidateOnRefresh: true,
-                  onToggle: (self) => {
-                    if (self.isActive) mast.setAttribute('data-nav-theme', sec.dataset.navTheme);
-                  },
-                });
-                return;
-              }
-              const isContact = sec.classList.contains('contact-band');
-              ScrollTrigger.create({
-                trigger: sec,
-                start: () => `top ${line()}`,
-                end: () => (isContact ? 'max' : `bottom ${line()}`),
-                onToggle: (self) => {
-                  if (self.isActive) mast.setAttribute('data-nav-theme', sec.dataset.navTheme);
-                },
-              });
-            });
-            disposers.push(() => mast.setAttribute('data-nav-theme', 'cover'));
-          }
-
-          if (terrain && !surveyed) {
+          if ($('.terrain-plate') && !surveyed) {
             ScrollTrigger.create({
               trigger: '.terrain-plate',
               start: 'top 85%',
               once: true,
-              onEnter: () => { surveyed = true; terrain.enter(); },
+              onEnter: () => { surveyed = true; terrain?.enter(); },
             });
           }
 
           const contactBand = $('.contact-band');
-          if (contactBand) {
-            gsap.from(contactBand, {
-              y: 22,
-              duration: .48,
-              ease: 'power3.out',
-              scrollTrigger: { trigger: contactBand, start: 'top 92%', once: true },
-              clearProps: 'transform,y',
-            });
-          }
+          gsap.from('.contact-seal .orbit-field', {
+            rotation: -34, scale: .72, ease: 'none',
+            scrollTrigger: { trigger: contactBand, start: 'top bottom', end: 'bottom bottom', scrub: true },
+          });
 
           const seal = $('.contact-trace');
           if (seal) {
@@ -929,11 +802,15 @@
             const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
               if (!entry.isIntersecting) return;
               observer.unobserve(entry.target);
-              hydrateArt(entry.target);
+              window.PortfolioScenes.whenStill(() => hydrateArt(entry.target));
             }), { rootMargin: '650px 0px' });
             arts.forEach((el) => observer.observe(el));
             disposers.push(() => observer.disconnect());
           }
+          disposers.push(window.mountExhibit(), window.PortfolioReel.mount());
+          const assembly = window.mountAssembly();
+          disposers.push(assembly.dispose, window.PortfolioInstrument.mount(),
+            window.PortfolioArchive.mount(), window.mountRoom(assembly));
           ScrollTrigger.sort();
           ScrollTrigger.refresh();
         });
@@ -962,17 +839,35 @@
 
   function apply() {
     const enabled = choice === 'on' || (choice !== 'off' && !system.matches);
+    // Changing motion adds or removes the pin distance above every section.
+    // Save the reading position relative to the actual cover, not the pin.
+    const switching = document.documentElement.dataset.motion && active !== enabled;
+    const readingBelow = portalTrigger && scrollY >= portalTrigger.end;
+    const readingY = scrollY - (portalTrigger?.end || 0);
+    // The turns and the sticky Profile change the distance to later chapters.
+    const notebook = $('.notebook-band');
+    const notebookTop = notebook.getBoundingClientRect().top;
+    const header = $('.mast').offsetHeight;
+    const atNotebook = notebookTop <= header + 24;
+    const contact = $('#contact');
+    const gallery = contact.getBoundingClientRect().top <= header+24 ? contact : $('#certificates');
+    const galleryTop = gallery.getBoundingClientRect().top;
+    const sheet = Number($('.notebook-spread').dataset.activeSheet);
+    const pageOffset = window.PortfolioReel.stop(sheet);
+    const inAssembly = active && $('#assembly').getBoundingClientRect().top <= header + 24;
     stop?.();
     stop = null;
-    conduitTl?.kill();
-    conduitTl = null;
     active = enabled;
     document.documentElement.dataset.motion = enabled ? 'on' : 'off';
     if (toggle) {
       toggle.hidden = false;
       toggle.setAttribute('aria-pressed', String(enabled));
-      toggle.title = enabled ? 'Turn motion off' : 'Turn motion on';
       $('span', toggle).textContent = enabled ? 'Motion: On' : 'Motion: Off';
+    }
+    $('.contact-seal').disabled = !enabled;
+    if (!enabled) {
+      sealOrbit?.cancel();
+      window.PortfolioFun?.clearPile?.();
     }
     window.PortfolioNavFX?.syncMotion?.(enabled);
     terrain?.enable(enabled);
@@ -983,44 +878,34 @@
     if (enabled) {
       stop = start();
     }
+    if ((switching && (!enabled || readingY > 0)) || (readingBelow && enabled)) {
+      // Lenis initially measures the page before the Profile track mounts.
+      // Refresh its limit before restoring a position near the footer.
+      scroller?.resize();
+      let y = Math.max(0, readingY) + (portalTrigger?.end || 0);
+      if (switching && (atNotebook || inAssembly)) {
+        y = galleryTop <= header+24
+          ? scrollY + gallery.getBoundingClientRect().top - galleryTop
+          : scrollY + notebook.getBoundingClientRect().top - (atNotebook ? notebookTop : header)
+            + window.PortfolioReel.stop(sheet) - pageOffset;
+      }
+      window.PortfolioMotion.scrollToY(y);
+    }
   }
 
   function placeTabIndicator(tab, animate = true) {
     const bar = $('.stamp-indicator');
     const tablist = $('.stamp-tabs');
     if (!bar || !tablist || !tab) return;
-    const tRect = tab.getBoundingClientRect();
-    const lRect = tablist.getBoundingClientRect();
-    if (!lRect.width) return;
-    const x = tRect.left - lRect.left;
-    const scaleX = tRect.width / (bar.offsetWidth || (lRect.width / 3));
+    // Projected screen coordinates change during the approach to Profile.
+    if (!tablist.offsetWidth) return;
+    const x = tab.offsetLeft;
+    const scaleX = tab.offsetWidth / (bar.offsetWidth || (tablist.offsetWidth / 3));
     tabTween?.kill();
     if (!animate || !active || !window.gsap) {
       gsap.set(bar, { x, scaleX });
     } else {
       tabTween = gsap.to(bar, { x, scaleX, duration: .34, ease: 'power3.out' });
-    }
-  }
-
-  function playSheetDiagram(sheet) {
-    if (!active || !sheet || !window.gsap) return;
-    conduitTl?.kill();
-    const trace = $('.conduit-trace', sheet);
-    const pulse = $('.conduit-pulse', sheet);
-    if (trace && pulse) {
-      const len = trace.getTotalLength?.() || 450;
-      conduitTl = gsap.timeline()
-        .fromTo(trace, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: .62, ease: 'power2.out' }, 0)
-        .fromTo(pulse, { attr: { cx: 12 } }, { attr: { cx: 462 }, duration: 1.5, ease: 'power2.inOut', repeat: -1, repeatDelay: .45 }, .2);
-      return;
-    }
-    const edges = $$('.constellation-edges path', sheet);
-    if (edges.length) {
-      conduitTl = gsap.timeline();
-      edges.forEach((p, idx) => {
-        const len = p.getTotalLength?.() || 240;
-        conduitTl.fromTo(p, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: .46, ease: 'power2.out' }, idx * .08);
-      });
     }
   }
 
@@ -1035,7 +920,6 @@
     apply();
   });
   mouse.addEventListener('change', apply);
-  desktopPinQuery.addEventListener('change', apply);
   desktopWorkQuery.addEventListener('change', apply);
 
   window.PortfolioMotion = {
@@ -1044,11 +928,7 @@
       if (!target) return;
       const y = Math.max(0, Math.round(target.getBoundingClientRect().top + window.scrollY - 112));
       if (!animate) {
-        scroller?.stop?.();
-        window.scrollTo(0, y);
-        scroller?.start?.();
-        smoothHandle?.scrollTo?.(y, { immediate: true, force: true });
-        ScrollTrigger.update();
+        window.PortfolioMotion.scrollToY(y);
       } else if (active && smoothHandle?.scrollTo) {
         smoothHandle.scrollTo(y, { duration: .78 });
       } else {
@@ -1057,14 +937,6 @@
     },
 
     moveStampTab(tab) { placeTabIndicator(tab, true); },
-
-    scrollToNotebook(idx) {
-      if (!active || !notebookTrigger || !desktopPinQuery.matches) return;
-      const stops = [0.06, 0.50, 0.90];
-      const y = Math.round(notebookTrigger.start + (notebookTrigger.end - notebookTrigger.start) * (stops[idx] ?? 0));
-      if (smoothHandle?.scrollTo) smoothHandle.scrollTo(y, { duration: .72 });
-      else window.scrollTo({ top: y, behavior: 'smooth' });
-    },
 
     swapNotebookSheet(outgoing, incoming) {
       if (!active || !incoming) return;
@@ -1076,73 +948,132 @@
     ping(target) { firePing(target); },
     pulseSeal(btn) {
       if (!active || !btn) return;
-      firePing(btn);
+      sealOrbit?.cancel();
+      const bead = $('.contact-bead', btn);
+      const start = parseFloat(bead.style.offsetDistance || '50');
+      sealOrbit = bead.animate(
+        [{ offsetDistance: start + '%', visibility: 'visible' },
+          { offsetDistance: (start + 100) + '%', visibility: 'visible' }],
+        { duration: 1150, easing: 'cubic-bezier(.22,.68,.35,1)' }
+      );
       const trace = $('.contact-trace', btn);
       if (trace) {
         gsap.fromTo(trace, { scale: .92, rotation: -12 }, { scale: 1, rotation: -7, duration: .62, ease: 'elastic.out(1, 0.45)' });
       }
     },
 
-    setIndexChapter(name) {
-      window.PortfolioNavFX?.setChapter?.(name);
-    },
-
-    openIndex(panel, _trigger, _backdrop, _isMobile, onReady) {
+    openIndex(chapter, onReady, source) {
       scroller?.stop();
+      pauseLaptop?.(true);
       if (window.PortfolioNavFX?.open) {
-        window.PortfolioNavFX.open(panel.dataset.preview || 'portrait', onReady);
+        window.PortfolioNavFX.open(chapter, onReady, source);
       } else {
         onReady?.();
       }
     },
-    closeIndex(_panel, _trigger, _backdrop, _isMobile, done) {
+    closeIndex(done, destination, anchor) {
       if (window.PortfolioNavFX?.close) {
-        window.PortfolioNavFX.close(done);
+        window.PortfolioNavFX.close(done, destination, anchor);
       } else {
         done?.();
       }
     },
-    indexClosed() { scroller?.start(); },
-    lockScroll() { scroller?.stop(); },
-    unlockScroll() { scroller?.start(); },
-    kickOrbit() { kickOrbitFn?.(); },
-    scrollToElement(el) {
-      if (!el) return;
-      const y = el.id === 'top' ? 0 : Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY - 24));
-      if (active && smoothHandle?.scrollTo) smoothHandle.scrollTo(y, { duration: .72 });
-      else window.scrollTo({ top: y, behavior: active ? 'smooth' : 'auto' });
+    indexClosed() {
+      scroller?.start();
+      if ($('#site-index').hidden) pauseLaptop?.(false);
     },
-    scrollToY(y) {
-      scroller?.stop?.();
-      window.scrollTo(0, y);
-      scroller?.start?.();
-      smoothHandle?.scrollTo?.(y, { immediate: true, force: true });
+    lockScroll() { scrollLocked = true; scroller?.stop(); },
+    unlockScroll() { scrollLocked = false; scroller?.start(); },
+    scrollToElement: scrollToSection,
+    scrollToY(y, duration = 0) {
+      if (smoothHandle) smoothHandle.scrollTo(y, duration ? {duration} : { immediate:true, force:true });
+      else window.scrollTo({top:y,behavior:duration ? 'smooth' : 'instant'});
       ScrollTrigger?.update?.();
+    },
+    syncInteractive() {
+      window.PortfolioNavFX?.syncMotion?.(active);
+      window.PortfolioNotebookFX?.mount?.(active);
     },
     syncBelowFold() {
       if (!terrain && window.createTerrain) {
         terrain = window.createTerrain();
       }
       terrain?.enable?.(active);
-      window.PortfolioNavFX?.syncMotion?.(active);
-      window.PortfolioNotebookFX?.mount?.(active);
-      if (active) ScrollTrigger?.refresh?.();
+      if (active && surveyed) terrain?.enter();
     },
   };
 
-  let resizeRaf = 0;
+  // The two-column layout and the stacked one have different distances
+  // above each chapter. Cache the old landmarks before a width change.
+  const chapters = [$('#notebook'),$('#certificates'),$('#contact')];
+  let layout, resizeRaf = 0;
+  const chapterTop = el => scrollY + el.getBoundingClientRect().top - $('.mast').offsetHeight;
+  function rememberChapters() {
+    if (layout && layout.width !== innerWidth) return;
+    layout = { width:innerWidth, y:scrollY, tops:chapters.map(chapterTop),
+      sheet:Number($('.notebook-spread').dataset.activeSheet) };
+  }
+  ScrollTrigger.addEventListener('refresh', rememberChapters);
+  new ResizeObserver(rememberChapters).observe($('main'));
+  window.addEventListener('scroll', () => {
+    if (layout?.width === innerWidth) layout.y = scrollY;
+    if (layout?.width === innerWidth) layout.sheet = Number($('.notebook-spread').dataset.activeSheet);
+  }, { passive:true });
   window.addEventListener('resize', () => {
     if (resizeRaf) return;
     resizeRaf = requestAnimationFrame(() => {
       resizeRaf = 0;
+      if (layout && layout.width !== innerWidth) {
+        const index = layout.tops.findLastIndex(top => layout.y >= top - 24);
+        // The pin's travel also changes when a device rotates. Measure it
+        // now, before restoring the chapter within the new viewport.
+        if (active && index !== -1) ScrollTrigger.refresh();
+        if (document.documentElement.classList.contains('cert-lb-open')) {
+          window.PortfolioMotion.scrollToY(chapterTop($('#certificates')));
+        } else if (index === 0 && active) {
+          window.PortfolioReel.go(layout.sheet);
+        } else if (index !== -1) {
+          const offset = layout.y - layout.tops[index];
+          window.PortfolioMotion.scrollToY(chapterTop(chapters[index]) + offset);
+        }
+        layout = null;
+        rememberChapters();
+      }
       const activeTab = $('.stamp-tab[aria-selected="true"]');
       if (activeTab) placeTabIndicator(activeTab, false);
     });
   });
-  if (window.scrollY > 40 || (location.hash && location.hash !== '#top') || sessionStorage.getItem?.('kl-route-transition')) {
+  if (window.scrollY > 40 || (location.hash && location.hash !== '#top') || document.documentElement.classList.contains('is-curtain-entering')) {
     apply();
   } else {
     setTimeout(apply, 0);
   }
-  document.fonts.ready.then(() => { if (active) ScrollTrigger.refresh(); });
+  // Some browsers resolve the incoming fragment before either the laptop
+  // pin or Assembly has its final height. Only correct a fresh navigation.
+  // Back/forward restoration, case returns and new gestures own their scroll.
+  const initialHash = location.hash;
+  const destination = document.getElementById(initialHash.slice(1));
+  const navigation = performance.getEntriesByType('navigation')[0];
+  const direct = destination?.matches('#projects,#assembly,#notebook,#certificates,#contact') &&
+    (!navigation || navigation.type === 'navigate');
+  const pending = direct && new AbortController();
+  function alignFragment() {
+    if (!pending || pending.signal.aborted || location.hash !== initialHash) return;
+    const target = destination.id === 'assembly' && !active ? $('#notebook') : destination;
+    const delta = target.getBoundingClientRect().top - $('.mast').offsetHeight;
+    if (Math.abs(delta) > 1) window.PortfolioMotion.scrollToY(Math.round(scrollY + delta));
+  }
+  if (direct) {
+    for (const type of ['wheel','pointerdown','keydown','touchstart']) {
+      window.addEventListener(type, () => pending.abort(), { passive:true, signal:pending.signal });
+    }
+    alignFragment();
+  }
+  document.fonts.ready.then(() => {
+    if (active) ScrollTrigger.refresh();
+    if (direct) {
+      alignFragment();
+      pending.abort();
+    }
+  });
 })();

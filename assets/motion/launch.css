@@ -1,0 +1,13 @@
+/* A tunnel behind the real camera. Keep the chassis and HUD above both depths. */
+.laptop-gate:has(.launch){background:radial-gradient(ellipse at 49% 54%,#163a9c 0%,#0b1e51 39%,#060e25 66%,#050811)}
+.laptop-gate>.laptop-canvas{position:relative;z-index:1}
+.launch,.launch-plane,.launch canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.launch{overflow:clip;mask-image:linear-gradient(#000 80%,#0003 98%)}
+.launch-plane{transition:translate .38s ease-out}
+.launch canvas{animation:launch-breathe 12s ease-in-out infinite alternate}
+.launch-plane:nth-child(2) canvas{animation-direction:alternate-reverse;animation-duration:9s}
+.launch.is-asleep canvas{animation-play-state:paused}
+@keyframes launch-breathe{
+  from{transform:scale(1.08) rotate(-2deg)}
+  to{transform:scale(1.13) rotate(2deg)}
+}

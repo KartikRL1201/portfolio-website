@@ -9,16 +9,35 @@
   <meta property="og:type" content="article">
   <meta property="og:title" content="TerraSentinel — Kartik Latthe">
   <meta property="og:description" content="How Kartik Latthe modeled landslide risk from satellite rainfall and terrain data for Smart India Hackathon 2026.">
-  <meta name="twitter:card" content="summary">
+  <!-- SHARE:START -->
+  <link rel="canonical" href="https://kartiklatthe.vercel.app/projects/terrasentinel.html">
+  <meta property="og:url" content="https://kartiklatthe.vercel.app/projects/terrasentinel.html">
+  <meta property="og:image" content="https://kartiklatthe.vercel.app/assets/share/terrasentinel.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="TerraSentinel — Illustrated relief model of a mountain ridge">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- SHARE:END -->
   <title>TerraSentinel — Kartik Latthe</title>
   <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="case-study.v19.min.css">
-  <script>try{if(sessionStorage.getItem('kl-route-transition'))document.documentElement.classList.add('is-curtain-entering');}catch{}</script>
-  <script src="case-study.v19.min.js" defer></script>
+  <link rel="stylesheet" href="case-study.v26.min.css">
+  <script data-arrival>
+    try {
+      const token = JSON.parse(sessionStorage.getItem('kl-route-transition'));
+      if (token?.path === location.pathname && Date.now() - token.ts < 6000) {
+        const root = document.documentElement;
+        if (token.art && new URL(token.art).origin === location.origin) {
+          root.style.setProperty('--arrival-art', 'url("' + token.art + '")');
+        }
+        if (!token.instant) root.classList.add('is-curtain-entering');
+      }
+    } catch {}
+  </script>
+  <script src="case-study.v26.min.js" defer></script>
 </head>
-<body class="cs-body" data-case="terrasentinel">
+<body class="cs-body" data-case="terrasentinel" data-art="../assets/terrasentinel.webp">
   <div class="scroll-progress" aria-hidden="true"></div>
   <div class="cursor" aria-hidden="true"></div>
   <a class="skip" href="#project">Skip to project</a>
@@ -61,26 +80,24 @@
             <h1 class="cs-title">TerraSentinel</h1>
             <p class="cs-dateline">Geospatial Machine Learning · Aug–Sep 2026</p>
           </div>
-          <p class="cs-thesis">Predicting how landslide probability across northeastern India shifts under heavier rainfall — pairing 11,716 historical landslide records with terrain geometry and live TreeSHAP explanations.</p>
+          <p class="cs-thesis">How does a heavier monsoon change landslide risk in northeastern India? I trained models on 11,716 historical records and used TreeSHAP to show which factors shaped each prediction.</p>
         </div>
-
-        <dl class="cs-meta-row">
-          <div class="cs-meta-item"><dt>Pipeline</dt><dd>GEE → XGBoost &amp; LightGBM → FastAPI REST API</dd></div>
-          <div class="cs-meta-item"><dt>Dataset</dt><dd>11,716 GSI landslide records · DEM + GPM IMERG</dd></div>
-          <div class="cs-meta-item"><dt>Context</dt><dd>Smart India Hackathon 2026</dd></div>
-        </dl>
 
         <figure class="cs-stage terrain-plate">
           <div class="cs-stage-visual plate-art">
-            <img src="../assets/terrasentinel.svg" width="780" height="370" alt="Illustrated elevation model of a mountain ridge">
+            <img src="../assets/terrasentinel.webp" width="1898" height="882" alt="Illustrated elevation model of a mountain ridge">
             <canvas class="relief" aria-hidden="true" hidden></canvas>
           </div>
           <figcaption class="cs-stage-caption">
-            <span>Rainfall + terrain → <strong data-rain-risk>Elevated (0.58)</strong></span>
-            <label class="cs-stage-control">
-              <span>Rain <strong data-rain-val>145 mm/hr</strong></span>
-              <input class="cs-rain-range" type="range" min="40" max="260" step="5" value="145" aria-label="Simulate monsoon rainfall intensity in millimeters per hour">
-            </label>
+            <button type="button" class="plate-action" data-next-slice hidden>Next slice · <samp data-slice-label>S31</samp></button>
+            <div class="cs-stage-pills" role="group" aria-label="Simulated rainfall in millimeters per hour">
+              <span>Rain (mm/hr)</span>
+              <button class="cs-stage-btn" type="button" data-rain="60" aria-pressed="false">60</button>
+              <button class="cs-stage-btn" type="button" data-rain="145" aria-pressed="true">145</button>
+              <button class="cs-stage-btn" type="button" data-rain="220" aria-pressed="false">220</button>
+            </div>
+            <span aria-live="polite">Illustrative risk · <strong data-rain-risk>Elevated (0.58)</strong></span>
+            <span class="cs-demo-note">This rainfall simulation uses illustrative scores and weights. The published v2 model uses terrain and soil features.</span>
           </figcaption>
           <div class="cs-shap-strip" aria-label="Illustrative SHAP feature emphasis under precipitation scenario">
             <div class="cs-shap-item">
@@ -101,6 +118,12 @@
             </div>
           </div>
         </figure>
+
+        <dl class="cs-meta-row">
+          <div class="cs-meta-item"><dt>Pipeline</dt><dd>GEE → XGBoost &amp; LightGBM → FastAPI REST API</dd></div>
+          <div class="cs-meta-item"><dt>Dataset</dt><dd>11,716 GSI landslide records · DEM + GPM IMERG</dd></div>
+          <div class="cs-meta-item"><dt>Context</dt><dd>Smart India Hackathon 2026</dd></div>
+        </dl>
       </div>
     </section>
 
@@ -108,7 +131,7 @@
       <div class="wrap">
         <section class="cs-section" aria-labelledby="s-problem">
           <h2 id="s-problem" class="cs-section-label">Problem</h2>
-          <p class="cs-prose" data-scrub-statement>Disaster management teams need risk estimates and feature explanations across shifting rainfall scenarios rather than a single static score when monsoon intensity spikes across northeastern India.</p>
+          <p class="cs-prose">A risk score for one rainfall level tells a response team little about what might happen if the rain intensifies. The team needs to compare scenarios for the same slope.</p>
         </section>
 
         <section class="cs-section" aria-labelledby="s-contrib">
@@ -128,8 +151,9 @@
         <section class="cs-section" aria-labelledby="s-decision">
           <h2 id="s-decision" class="cs-section-label">Key decision</h2>
           <div class="cs-decision-quote">
-            <p class="cs-decision-headline">Isolate negative terrain samples in Google Earth Engine and bias thresholds toward high recall.</p>
-            <p class="cs-prose">Separating negative comparison pixels spatially prevents nearby slopes from leaking across train/validation splits, while tuning the classifier into “paranoid mode” reflects that missing an active slope failure costs far more than a false alarm.</p>
+            <p class="cs-decision-headline">Test the model on a different part of the map.</p>
+            <p class="cs-prose">The team trained the v2 model on locations at or west of 93° E and tested it farther east. It detected 96.24% of the recorded landslides in that test. We prioritized catching landslides even if that meant more false alarms.</p>
+            <a class="cs-source" href="https://github.com/KartikRL1201/TerraSentinel/blob/main/MODEL_CARD.md">Read the model card <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
           </div>
         </section>
 
@@ -152,19 +176,21 @@
 
   <footer class="cs-next-band">
     <div class="wrap">
-      <a class="cs-next-link" href="intellitype.html" data-transition="case" data-target-case="intellitype">
+      <!-- NEXT:START -->
+      <a class="cs-next-link" href="intellitype.html" data-transition="case" data-target-case="intellitype" data-num="02" data-theme-bg="#26111c" data-theme-accent="#f9a8d4" data-theme-sub="Probabilistic decoding">
         <div>
-          <span class="cs-next-kicker">Next case study · 02</span>
+          <span class="cs-next-kicker">Next case study · 02 / 03</span>
           <div class="cs-next-title">
             <span>IntelliType</span>
             <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
           </div>
-          <p class="cs-next-meta">2D Gaussian tap likelihood and 50,000-word beam search trie in Python.</p>
+          <p class="cs-next-meta">I built a decoder that weighs where you tapped against 50,000 possible words to figure out what you meant to type.</p>
         </div>
         <div class="cs-next-thumb">
-          <img src="../assets/intellitype.svg" alt="" width="300" height="150">
+          <img src="../assets/intellitype.svg" alt="" width="300" height="150" loading="lazy">
         </div>
       </a>
+      <!-- NEXT:END -->
     </div>
   </footer>
 </body>

@@ -1,34 +1,54 @@
 <!doctype html>
-<html lang="en" data-interactive-src="assets/site-interactive.v19.min.js" data-below-src="assets/site-below.v19.min.js">
+<html lang="en" data-interactive-src="assets/site-interactive.v28.min.js" data-below-src="assets/site-below.v28.min.js">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#244fe4">
+  <meta name="theme-color" content="#0b0e16">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="description" content="Kartik Latthe — Computer Science student in Bengaluru focused on software development, backend engineering with FastAPI, and machine learning.">
+  <meta name="description" content="Kartik Latthe — Computer science student in Bengaluru building APIs, data pipelines and machine learning tools.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Kartik Latthe — Portfolio">
-  <meta property="og:description" content="Computer Science student in Bengaluru focused on software development, backend engineering with FastAPI, and machine learning.">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:description" content="Computer science student in Bengaluru building APIs, data pipelines and machine learning tools.">
+  <!-- SHARE:START -->
+  <link rel="canonical" href="https://kartiklatthe.vercel.app/">
+  <meta property="og:url" content="https://kartiklatthe.vercel.app/">
+  <meta property="og:image" content="https://kartiklatthe.vercel.app/assets/share/portfolio.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Kartik Latthe, computer science student in Bengaluru">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- SHARE:END -->
   <title>Kartik Latthe</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/kartik-cutout.webp" as="image" type="image/webp" fetchpriority="high">
-  <link rel="stylesheet" href="assets/site.v19.min.css">
+  <link rel="stylesheet" href="assets/site.v28.min.css">
+  <script data-arrival>
+    try {
+      const token = JSON.parse(sessionStorage.getItem('kl-route-transition'));
+      if (token?.path === location.pathname && Date.now() - token.ts < 6000) {
+        const root = document.documentElement;
+        if (token.art && new URL(token.art).origin === location.origin) {
+          root.style.setProperty('--arrival-art', 'url("' + token.art + '")');
+        }
+        if (!token.instant) root.classList.add('is-curtain-entering');
+      }
+    } catch {}
+  </script>
   <script>
     try {
       const root = document.documentElement;
-      if (sessionStorage.getItem('kl-route-transition')) root.classList.add('is-curtain-entering');
       if ((!location.hash || location.hash === '#top') && scrollY < 80 &&
+          !root.classList.contains('is-curtain-entering') &&
           !matchMedia('(prefers-reduced-motion: reduce)').matches && localStorage.getItem('portfolio-motion') !== 'off') {
         root.classList.add('is-laptop-pending');
         document.addEventListener('DOMContentLoaded', () => root.classList.remove('is-laptop-pending'), { once: true });
       }
-    } catch { /* The unenhanced cover is always available. */ }
+    } catch {}
   </script>
-  <script src="assets/site-boot.v19.min.js" defer></script>
-  <script src="assets/site-core.v19.min.js" defer></script>
+  <script src="assets/site-boot.v28.min.js" defer></script>
+  <script src="assets/site-core.v28.min.js" defer></script>
 </head>
 <body id="top">
   <div class="scroll-progress" aria-hidden="true"></div>
@@ -57,8 +77,9 @@
         </a>
         <nav class="mast-nav" aria-label="Main navigation">
           <a class="mast-link" href="#projects" data-hover="underline">Work</a>
+          <a class="mast-link mast-contact" href="#contact" data-hover="underline">Contact</a>
           <a class="mast-link mast-cv" href="Kartik_CV.pdf" download="Kartik_Latthe_CV.pdf" data-hover="underline">CV <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
-          <noscript><a class="mast-link" href="#notebook">Profile</a><a class="mast-link" href="#certificates">Credentials</a><a class="mast-link" href="#contact">Contact</a></noscript>
+          <noscript><a class="mast-link" href="#notebook">Profile</a><a class="mast-link" href="#certificates">Credentials</a></noscript>
           <button class="index-trigger" type="button" hidden aria-expanded="false" aria-controls="site-index" aria-haspopup="dialog" data-magnetic data-hover="roll">
             <span class="index-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
             <span data-roll-label>Index</span>
@@ -68,16 +89,10 @@
     </div>
   </header>
 
-  <div id="site-index" class="index-panel" role="dialog" aria-modal="true" aria-label="Portfolio navigation" data-preview="portrait" tabindex="-1" hidden>
-    <div class="index-shutter" aria-hidden="true">
-      <div class="index-shutter-blade is-cobalt"></div>
-      <div class="index-shutter-blade is-void"></div>
-    </div>
-    <canvas class="nav-fx-canvas" aria-hidden="true"></canvas>
-
+  <div id="site-index" class="index-panel" role="dialog" aria-modal="true" aria-label="Portfolio navigation" tabindex="-1" hidden>
     <div class="index-panel-inner wrap">
       <div class="index-bar">
-        <a class="index-brand" href="#top">
+        <a class="index-brand" href="#top" aria-label="Kartik Latthe, home">
           <img src="assets/mark.svg" width="28" height="28" alt="">
           <span>Kartik Latthe</span>
         </a>
@@ -97,43 +112,46 @@
         <nav class="index-nav" aria-label="Sections">
           <ul class="index-list">
             <li>
-              <a class="index-dest" href="#top" data-dest="portrait" data-current="true" aria-label="01 Portrait">
+              <a class="index-dest" href="#top" data-dest="portrait" aria-current="location" aria-label="01 Portrait">
                 <span class="index-num" aria-hidden="true">01</span>
                 <span class="index-name">Portrait</span>
-                <span class="index-trail" aria-hidden="true"></span>
+                <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
               </a>
             </li>
             <li>
-              <a class="index-dest" href="#notebook" data-dest="notebook" aria-label="02 Profile">
+              <a class="index-dest" href="#projects" data-dest="work" aria-label="02 Work">
                 <span class="index-num" aria-hidden="true">02</span>
-                <span class="index-name">Profile</span>
-                <span class="index-trail" aria-hidden="true"></span>
+                <span class="index-name">Work</span>
+                <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
               </a>
             </li>
             <li>
-              <a class="index-dest" href="#projects" data-dest="work" aria-label="03 Work">
+              <a class="index-dest" href="#notebook" data-dest="notebook" aria-label="03 Profile">
                 <span class="index-num" aria-hidden="true">03</span>
-                <span class="index-name">Work</span>
-                <span class="index-trail" aria-hidden="true"></span>
+                <span class="index-name">Profile</span>
+                <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
               </a>
             </li>
             <li>
               <a class="index-dest" href="#certificates" data-dest="certificates" aria-label="04 Credentials">
                 <span class="index-num" aria-hidden="true">04</span>
                 <span class="index-name">Credentials</span>
-                <span class="index-trail" aria-hidden="true"></span>
+                <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
               </a>
             </li>
             <li>
               <a class="index-dest" href="#contact" data-dest="contact" aria-label="05 Contact">
                 <span class="index-num" aria-hidden="true">05</span>
                 <span class="index-name">Contact</span>
-                <span class="index-trail" aria-hidden="true"></span>
+                <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
               </a>
             </li>
           </ul>
         </nav>
-        <div class="nav-sculpture-slot" aria-hidden="true"></div>
+        <div class="index-map" aria-hidden="true">
+          <canvas class="nav-fx-canvas"></canvas>
+          <span class="index-caption"></span>
+        </div>
       </div>
 
       <div class="index-foot">
@@ -142,7 +160,7 @@
             <svg viewBox="0 0 24 18" aria-hidden="true"><path d="M1 9h3l3-6 5 12 5-12 3 6h3"/></svg>
             <span>Motion: On</span>
           </button>
-          <button class="cmdk-trigger" type="button" aria-label="Open command palette" title="Quick jump (Ctrl+K or /)">⌘K</button>
+          <button class="cmdk-trigger" type="button" aria-label="Open command palette" aria-keyshortcuts="Control+k Meta+k /">⌘K</button>
         </div>
         <div class="index-foot-links">
           <a href="Kartik_CV.pdf" download="Kartik_Latthe_CV.pdf" data-hover="underline">CV</a>
@@ -162,103 +180,273 @@
       <section class="cover" aria-labelledby="name">
         <div class="wrap cover-grid">
           <div class="cover-copy">
-            <div class="dot-stage dot-stage--hero" data-dot-stage data-dot-theme="cover" data-dot-pad-x="36" data-dot-pad-y="28" data-dot-radius="96">
+            <div class="dot-stage dot-stage--hero" data-dot-stage data-dot-theme="cover" data-dot-pad-x="36" data-dot-pad-y="28" data-dot-span="96">
               <h1 id="name" class="dot-text" aria-label="Kartik Latthe"><span class="name-window" aria-hidden="true"><span class="name-ink">Kartik</span></span><span class="name-window" aria-hidden="true"><span class="name-ink">Latthe<span class="name-stop">.</span></span></span></h1>
               <canvas class="dot-particles" aria-hidden="true"></canvas>
             </div>
-            <p class="cover-intro">I’m a computer science student in Bengaluru focused on software development, backend engineering, and machine learning — turning models and APIs into complete apps.</p>
+            <p class="cover-intro">I’m a computer science student in Bengaluru. I build APIs, data pipelines and machine learning tools.</p>
             <div class="cover-actions">
-              <a class="button paper" href="#notebook" data-hover="roll" data-magnetic><span data-roll-label>Explore profile</span> <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
-              <a class="cv" href="Kartik_CV.pdf" download="Kartik_Latthe_CV.pdf" data-hover="underline">Download CV <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+              <a class="work-jump" href="#projects" data-hover="roll">
+                <span class="jump-arrow" data-magnetic><svg class="icon" aria-hidden="true"><use href="#down"/></svg></span>
+                <span data-roll-label>Selected work</span>
+              </a>
+              <a class="profile-jump" href="#notebook" data-hover="underline">Profile</a>
             </div>
           </div>
           <div class="portrait">
-            <div class="orbit-depth"><div class="orbit-lean"><img class="plot" src="assets/portrait-plot.svg" alt="" width="600" height="540"><svg class="orbit-signal" viewBox="0 0 600 540" width="600" height="540" aria-hidden="true"><g class="portrait-register"><circle cx="305" cy="298" r="198" pathLength="100" stroke-dasharray=".18 1.82"/><circle cx="305" cy="298" r="208" pathLength="100" stroke-dasharray="17 32 8 43"/></g><g transform="rotate(-31 305 298)"><ellipse class="orbit-arc" cx="305" cy="298" rx="257" ry="96" pathLength="100"/><g class="satellite" transform="translate(562 298) rotate(31)"><circle r="17"/><circle r="12"/><text text-anchor="middle" y="4">01</text></g></g></svg></div></div>
-            <div class="photo-depth"><div class="photo-lean"><img class="cutout" src="assets/kartik-cutout.webp" width="422" height="571" alt="Kartik Latthe wearing a blue suit and red tie" fetchpriority="high" decoding="sync"></div></div>
-            <span class="location"><svg class="icon" aria-hidden="true"><use href="#pin"/></svg><span>Bengaluru, India</span></span>
+            <div class="orbit-depth"><div class="orbit-lean">
+              <img class="plot" src="assets/portrait-plot.svg" alt="" width="600" height="540">
+              <canvas class="orbit-field" aria-hidden="true"></canvas>
+            </div></div>
+            <div class="photo-depth"><div class="photo-lean">
+              <img class="cutout" src="assets/kartik-cutout.webp" width="422" height="571" alt="Kartik Latthe" fetchpriority="high" decoding="sync">
+            </div></div>
+            <svg class="orbit-signal" viewBox="0 0 600 540" aria-hidden="true">
+              <g transform="rotate(-22 305 298)">
+                <ellipse class="orbit-arc" cx="305" cy="298" rx="312" ry="105" pathLength="100"/>
+                <g class="satellite" transform="translate(617 298)">
+                  <circle r="6"/>
+                  <circle r="11"/>
+                </g>
+              </g>
+            </svg>
+            <button class="orbit-control" type="button" aria-label="Spin the portrait orbit" hidden></button>
           </div>
         </div>
-        <span class="edition">2026</span>
-        <div class="cover-cue" aria-hidden="true"><span class="cover-cue-line"></span></div>
+        <div class="wrap cover-foot">
+          <button class="location" type="button" disabled>
+            <svg class="icon" aria-hidden="true"><use href="#pin"/></svg><span>Bengaluru, India</span>
+          </button>
+        </div>
       </section>
-
       <div class="laptop-hud">
-        <span class="laptop-prompt" aria-hidden="true"><span class="laptop-scroll-cue">Scroll to open</span><span class="laptop-swipe-cue">Swipe up to open</span></span>
+        <span class="laptop-prompt" aria-hidden="true">Scroll to open</span>
         <button class="laptop-skip" type="button" data-skip-laptop>Skip intro</button>
       </div>
     </div>
 
-    <section class="notebook-band" id="notebook" aria-labelledby="notebook-title" data-nav-theme="light">
-      <div class="notebook-track">
-        <div class="notebook-pin">
-          <!-- Lusion-adapted full-bleed crosshair registration header rail -->
-          <div class="notebook-reg-rail" aria-hidden="true">
-            <svg class="reg-cross" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10"/></svg>
-            <span class="reg-rule"></span>
-            <svg class="reg-cross" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10"/></svg>
-            <span class="reg-index" data-notebook-counter>01 / 03</span>
-            <span class="reg-rule"></span>
-            <svg class="reg-cross" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10"/></svg>
+    <section class="work-band" id="projects" aria-labelledby="work-title" data-nav-theme="dark">
+      <div class="work-curtain">
+        <div class="work-trace" aria-hidden="true">
+          <svg class="orbit-path" viewBox="0 0 1200 150" preserveAspectRatio="none">
+            <path d="M 1210 4 C 810 18, 536 142, 72 132" pathLength="1"/>
+          </svg>
+          <span class="work-satellite"></span>
+        </div>
+        <div class="wrap work-curtain-inner">
+          <div class="section-head work-head">
+            <div class="dot-stage dot-stage--section" data-dot-stage data-dot-theme="dark" data-dot-pad-x="28" data-dot-pad-y="22" data-dot-span="78">
+              <h2 id="work-title" class="dot-text" data-split-reveal>Selected work</h2>
+              <canvas class="dot-particles" aria-hidden="true"></canvas>
+            </div>
+            <a class="quiet-link dark-link" href="https://github.com/KartikRL1201" aria-label="Kartik’s GitHub profile" data-hover="underline">
+              <span>GitHub<span class="profile-word"> profile</span></span>
+              <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
+            </a>
           </div>
 
-          <div class="notebook-spread" data-active-sheet="0">
-            <!-- Lusion-adapted sweeping Cobalt conduit curving across the bare paper stage -->
-            <svg class="notebook-conduit-bridge" viewBox="0 0 1600 840" preserveAspectRatio="none" aria-hidden="true">
-              <path class="conduit-ghost" d="M -30 620 C 310 660, 490 140, 860 190 C 1180 232, 1340 540, 1630 430"/>
-              <path class="conduit-sweep" d="M -30 620 C 310 660, 490 140, 860 190 C 1180 232, 1340 540, 1630 430"/>
-              <circle class="conduit-beacon" cx="310" cy="492" r="7"/>
-            </svg>
+          <div class="work-stage" data-selected="0">
+            <!-- PROJECTS:START -->
+            <article class="work-entry project project-terra" data-entry="0" data-slug="terrasentinel" data-active="true" data-theme-bg="#102f2b" data-theme-accent="#ffdb55" data-theme-sub="Geospatial ML">
+              <figure class="plate terrain-plate">
+                <div class="plate-art">
+                  <img src="assets/terrasentinel.webp" data-parallax-art alt="Illustrated relief model of a mountain ridge" width="1898" height="882" loading="lazy" decoding="async">
+                  <canvas class="relief" data-parallax-art aria-hidden="true" hidden></canvas>
+                  <span class="plate-sheen" aria-hidden="true"></span>
+                </div>
+                <a class="plate-link" data-project href="projects/terrasentinel.html" aria-label="Open TerraSentinel case study">Case study <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
+                <figcaption class="plate-bar terrain-bar">
+                  <span class="terrain-flow">Ridge cross section <samp data-slice-label>S31</samp></span>
+                  <button type="button" class="plate-action" data-next-slice hidden>Next slice <svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
+                </figcaption>
+              </figure>
 
-            <!-- Center-left Monumental 3D CNC Sculpture + Pioneer Overlapping Particle Display Title -->
-            <div class="notebook-left">
-              <div class="notebook-headline-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="44" data-dot-pad-y="32" data-dot-radius="92">
-                <h2 id="notebook-title" class="dot-text">Profile</h2>
-                <canvas class="notebook-title-particles dot-particles" aria-hidden="true"></canvas>
-              </div>
-
-              <div class="stamp-stage" data-stamp-mode="fallback" role="region" aria-label="Interactive 3D Profile sculpture">
-                <canvas class="stamp-canvas" aria-hidden="true"></canvas>
-                <div class="stamp-fallback" aria-hidden="true">
-                  <div class="stamp-fallback-mark">
-                    <svg viewBox="3 8 44 32" width="192" height="140">
-                      <g stroke="#244fe4" stroke-width="2" stroke-linejoin="round" fill="#facc15">
-                        <path d="M9 12h6v10l8-10h8L20.3 25 28 36h-8l-5-8v8H9z"/>
-                        <path d="M30 12h6v18h6v6H30z"/>
-                      </g>
-                    </svg>
+              <div class="work-entry-body">
+                <a class="project-link work-entry-trigger" href="projects/terrasentinel.html" data-project aria-labelledby="terra-title">
+                  <div class="work-entry-top">
+                    <span class="work-number">01</span>
+                    <span class="work-domain">Geospatial ML · SIH 2026</span>
                   </div>
+                  <div class="project-line">
+                    <h3 id="terra-title">TerraSentinel</h3>
+                    <span class="round-arrow" aria-hidden="true" data-magnetic><svg class="icon"><use href="#ne"/></svg></span>
+                  </div>
+                  <p>For our hackathon team, I trained landslide models on 11,716 Geological Survey of India records and connected them to a prediction API.</p>
+                </a>
+                <div class="work-entry-foot">
+                  <span class="work-tools">Python · XGBoost · FastAPI · PostGIS</span>
+                  <a class="repo-link" href="https://github.com/KartikRL1201/TerraSentinel" aria-label="GitHub repository for TerraSentinel" data-hover="underline">GitHub <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
+                </div>
+              </div>
+            </article>
+
+            <article class="work-entry project project-type" data-entry="1" data-slug="intellitype" data-active="false" data-theme-bg="#26111c" data-theme-accent="#f9a8d4" data-theme-sub="Probabilistic decoding">
+              <div class="work-entry-body">
+                <a class="project-link work-entry-trigger" href="projects/intellitype.html" data-project aria-labelledby="type-title">
+                  <div class="work-entry-top">
+                    <span class="work-number">02</span>
+                    <span class="work-domain">Probabilistic decoding · 2026</span>
+                  </div>
+                  <div class="project-line">
+                    <h3 id="type-title">IntelliType</h3>
+                    <span class="round-arrow" aria-hidden="true" data-magnetic><svg class="icon"><use href="#ne"/></svg></span>
+                  </div>
+                  <p>I built a decoder that weighs where you tapped against 50,000 possible words to figure out what you meant to type.</p>
+                </a>
+                <div class="work-entry-foot">
+                  <span class="work-tools">Python · NumPy · Beam Search · Trie</span>
+                  <a class="repo-link" href="https://github.com/KartikRL1201/IntelliType" aria-label="GitHub repository for IntelliType" data-hover="underline">GitHub <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
                 </div>
               </div>
 
-              <div class="stamp-tabs" role="tablist" aria-label="Profile topics">
-                <span class="stamp-indicator" aria-hidden="true"></span>
-                <button id="study-tab" class="stamp-tab" type="button" role="tab" aria-selected="true" aria-controls="study-panel" data-pos="0">
-                  <span class="tab-num">01</span>
-                  <span>Study</span>
-                </button>
-                <button id="build-tab" class="stamp-tab" type="button" role="tab" aria-selected="false" aria-controls="build-panel" tabindex="-1" data-pos="1">
-                  <span class="tab-num">02</span>
-                  <span>Build</span>
-                </button>
-                <button id="practice-tab" class="stamp-tab" type="button" role="tab" aria-selected="false" aria-controls="practice-panel" tabindex="-1" data-pos="2">
-                  <span class="tab-num">03</span>
-                  <span>Practice</span>
-                </button>
+              <figure class="plate type-plate">
+                <div class="plate-art">
+                  <img src="assets/intellitype.svg" data-parallax-art alt="Four raised keycaps spelling TYPE" width="780" height="370" loading="lazy" decoding="async">
+                  <span class="plate-sheen" aria-hidden="true"></span>
+                </div>
+                <a class="plate-link" data-project href="projects/intellitype.html" aria-label="Open IntelliType case study">Case study <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
+                <figcaption class="plate-bar type-bar">
+                  <span class="type-pair" aria-live="polite" aria-atomic="true">
+                    <samp class="kl-raw">hel<em>k</em>o</samp>
+                    <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
+                    <samp class="kl-ctx">hel<strong>l</strong>o</samp>
+                  </span>
+                  <button class="plate-action" data-experiment="keys" type="button" hidden>Next typo <svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
+                </figcaption>
+              </figure>
+            </article>
+
+            <article class="work-entry project project-admissions" data-entry="2" data-slug="admissions" data-active="false" data-theme-bg="#181408" data-theme-accent="#facc15" data-theme-sub="Admissions portal">
+              <figure class="plate admit-plate">
+                <div class="plate-art">
+                  <img src="assets/admissions.svg" data-parallax-art alt="An admissions folder with an application record and enrollment chart" width="780" height="370" loading="lazy" decoding="async">
+                  <span class="plate-sheen" aria-hidden="true"></span>
+                </div>
+                <a class="plate-link" data-project href="projects/admissions.html" aria-label="Open College Admission System case study">Case study <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
+                <figcaption class="plate-bar admit-bar">
+                  <div class="admit-slips" aria-live="polite" aria-atomic="true">
+                    <span class="admit-slip" data-outcome="assigned">Req A · Assigned</span>
+                    <span class="admit-slip" data-outcome="blocked">Req B · Blocked</span>
+                  </div>
+                  <strong class="seat-counter">0 seats</strong>
+                  <button class="plate-action" data-experiment="seats" type="button" hidden>Run again <svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
+                </figcaption>
+              </figure>
+
+              <div class="work-entry-body">
+                <a class="project-link work-entry-trigger" href="projects/admissions.html" data-project aria-labelledby="admit-title">
+                  <div class="work-entry-top">
+                    <span class="work-number">03</span>
+                    <span class="work-domain">Full-stack portal · 2026</span>
+                  </div>
+                  <div class="project-line">
+                    <h3 id="admit-title">College Admission System</h3>
+                    <span class="round-arrow" aria-hidden="true" data-magnetic><svg class="icon"><use href="#ne"/></svg></span>
+                  </div>
+                  <p>I built an admissions portal where staff review applications and a MySQL trigger checks for a free seat on approval.</p>
+                </a>
+                <div class="work-entry-foot">
+                  <span class="work-tools">React · Express · MySQL · REST APIs · JWT</span>
+                  <a class="repo-link" href="https://github.com/KartikRL1201/Admission-System-Project" aria-label="GitHub repository for College Admission System" data-hover="underline">GitHub <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
+                </div>
+              </div>
+            </article>
+            <!-- PROJECTS:END -->
+          </div>
+        </div>
+        <div class="assembly" id="assembly">
+          <button type="button" class="assembly-control" aria-label="Scatter and reassemble the KL sculpture" aria-keyshortcuts="ArrowLeft ArrowRight" hidden>
+            <span class="assembly-fallback" aria-hidden="true" hidden>KL</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="notebook-band" id="notebook" aria-labelledby="notebook-title" data-nav-theme="instrument">
+      <svg class="section-curve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H100V4Q55 176 0 10Z"/></svg>
+      <div class="notebook-track">
+        <div class="notebook-pin">
+          <div class="profile-heading">
+            <div class="profile-name">
+              <div class="notebook-headline-stage dot-stage" data-dot-stage data-dot-theme="cover" data-dot-pad-x="44" data-dot-pad-y="32" data-dot-span="92">
+                <h2 id="notebook-title" class="dot-text">Profile</h2>
+                <canvas class="notebook-title-particles dot-particles" aria-hidden="true"></canvas>
+              </div>
+              <button type="button" class="stamp-pulse" aria-label="Spin rings">
+                <svg viewBox="0 0 42 42" width="38" height="38" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <circle cx="21" cy="21" r="18" stroke-dasharray="1.5 3.2"/>
+                  <path d="M12 20a9 9 0 0 1 17-3l1 3m-6-2 6 2 2-6M30 22a9 9 0 0 1-17 3l-1-3m6 2-6-2-2 6"/>
+                </svg>
+              </button>
+            </div>
+            <div class="stamp-tabs" role="tablist" aria-label="Profile topics">
+              <span class="stamp-indicator" aria-hidden="true"></span>
+              <button id="study-tab" class="stamp-tab" type="button" role="tab" aria-selected="true" aria-controls="study-panel" data-pos="0">
+                <span class="tab-num">01</span>
+                <span>Study</span>
+              </button>
+              <button id="build-tab" class="stamp-tab" type="button" role="tab" aria-selected="false" aria-controls="build-panel" tabindex="-1" data-pos="1">
+                <span class="tab-num">02</span>
+                <span>Build</span>
+              </button>
+              <button id="practice-tab" class="stamp-tab" type="button" role="tab" aria-selected="false" aria-controls="practice-panel" tabindex="-1" data-pos="2">
+                <span class="tab-num">03</span>
+                <span>Practice</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="notebook-spread" data-active-sheet="0">
+            <div class="notebook-left">
+              <div class="instrument-dial" aria-hidden="true">
+                <div class="instrument-scale"></div>
+                <div class="instrument-vernier"></div>
+                <svg viewBox="-300 -300 600 600" fill="none" stroke="currentColor">
+                  <circle r="266" stroke-dasharray="180 24 1 16 1 18 30 210"/>
+                  <circle r="300" stroke-dasharray="8 20 1 4"/>
+                  <g class="reel-graduations" stroke="currentColor" stroke-width="2">
+                    <path d="M0-277v-17M-8-290h16"/>
+                    <path d="M0-277v-17M-8-290h16" transform="rotate(-120)"/>
+                    <path d="M0-277v-17M-8-290h16" transform="rotate(120)"/>
+                  </g>
+                  <g class="reel-hand" fill="currentColor" stroke="currentColor">
+                    <path d="M0-229l-6-18h12Z"/>
+                    <path d="M0-248v-38" stroke-width="2"/>
+                    <circle cy="-286" r="4"/>
+                    <path d="M-80-275A286 286 0 0 1 0-286" fill="none" stroke-width="2"/>
+                  </g>
+                  <path d="M-336 0h94M242 0h94M0-310v35M0 275v35M-324-6v12M324-6v12"/>
+                  <g stroke-width="1.6">
+                    <path id="datum" d="M-211-202h18m-9-9v18"/>
+                    <use href="#datum" transform="rotate(90)"/><use href="#datum" transform="rotate(180)"/><use href="#datum" transform="rotate(270)"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="stamp-stage" data-stamp-mode="fallback" role="region" aria-label="Interactive 3D Profile sculpture">
+                <span class="stamp-caption" aria-hidden="true"></span>
+                <canvas class="stamp-canvas" aria-hidden="true"></canvas>
+                <div class="stamp-fallback" aria-hidden="true">
+                  <div class="stamp-fallback-mark">
+                    <img src="assets/instruments/study.webp" alt="" width="880" height="880" loading="lazy" decoding="async" fetchpriority="low">
+                    <img src="assets/instruments/build.webp" alt="" width="880" height="880" loading="lazy" decoding="async" fetchpriority="low">
+                    <img src="assets/instruments/practice.webp" alt="" width="880" height="880" loading="lazy" decoding="async" fetchpriority="low">
+                  </div>
+                </div>
               </div>
             </div>
-
-            <!-- Bare-paper Full-Viewport Chapter Deck -->
+            <svg class="part-leader" aria-hidden="true" fill="none">
+              <path/><path pathLength="1"/>
+            </svg>
             <div class="notebook-right">
               <div class="notebook-deck">
                 <div id="study-panel" class="sheet sheet-study" role="tabpanel" aria-labelledby="study-tab" aria-hidden="false" data-sheet="0" data-active="true">
                   <div class="study-editorial">
                     <div class="study-ed-top">
                       <div class="study-ed-heading">
-                        <h3>JSS Academy of Technical Education</h3>
-                        <p class="study-meta">B.E. Computer Science &amp; Engineering · VTU, Belagavi · Expected July 2028</p>
+                        <h3>Computer science</h3>
+                        <p class="study-meta">JSS Academy of Technical Education, Bengaluru</p>
                       </div>
 
-                      <!-- Inaacionalikil × Pioneer rotary typographic credential seal (accelerated by scroll) -->
                       <div class="study-rotary-seal" aria-hidden="true">
                         <svg class="seal-svg" viewBox="0 0 140 140">
                           <defs>
@@ -268,7 +456,7 @@
                           <circle class="seal-track-inner" cx="70" cy="70" r="36" pathLength="100"/>
                           <g class="seal-spin-ring">
                             <text class="seal-ring-text">
-                              <textPath href="#study-seal-circle" startOffset="2%" textLength="316" lengthAdjust="spacing">JSSATE BENGALURU · VTU BELAGAVI · 2024—2028 ·</textPath>
+                              <textPath href="#study-seal-circle" startOffset="2%" textLength="316" lengthAdjust="spacing">JSSATE BENGALURU · VTU BELAGAVI · 2024–2028 ·</textPath>
                             </text>
                           </g>
                           <text class="seal-center-num" x="70" y="75" text-anchor="middle" data-reticle-angle>01</text>
@@ -276,50 +464,53 @@
                       </div>
                     </div>
 
-                    <!-- Inaacionalikil-inspired two-weight bare editorial statement -->
-                    <p class="study-statement" data-nb-write>
-                      <span class="stmt-muted">Architecting software foundations in Bengaluru — </span><strong class="stmt-bold">8.61 GPA across <span class="k-word">Data Structures</span>, <span class="k-word">Algorithms</span>, <span class="k-word">DBMS</span>, <span class="k-word">Operating Systems</span>, <span class="k-word">Computer Networks</span> &amp; <span class="k-word">OOP</span>.</strong>
-                    </p>
+                    <p class="study-statement">I’m studying how <strong class="k-word">algorithms</strong>, <strong class="k-word">databases</strong> and <strong class="k-word">operating systems</strong> work together when software has to handle real data.</p>
+                    <details class="academic-record">
+                      <summary>Academic record</summary>
+                      <div class="record-fold">
+                        <div class="record-leaf study-stats" aria-label="Academic milestones">
+                          <div class="study-stat nb-particle-stat" data-stat="8.61">
+                            <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-span="68" data-dot-burst="1">
+                              <span class="stat-value dot-text">8.61</span>
+                              <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
+                            </div>
+                            <span class="stat-label">CGPA / 10 · VTU</span>
+                          </div>
 
+                          <div class="study-stat nb-particle-stat" data-stat="91%">
+                            <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-span="68" data-dot-burst="1">
+                              <span class="stat-value dot-text">91%</span>
+                              <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
+                            </div>
+                            <span class="stat-label">NPTEL Cloud · IIT Kharagpur</span>
+                          </div>
+
+                          <div class="study-stat-stack" aria-label="School academic records">
+                            <div class="study-stat-mini" data-stat="95.68%">
+                              <span class="mini-label">Class X · Secondary</span>
+                              <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="18" data-dot-pad-y="12" data-dot-span="46" data-dot-step="2" data-dot-burst="1">
+                                <strong class="mini-val dot-text">95.68%</strong>
+                                <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
+                              </div>
+                            </div>
+                            <div class="study-stat-mini" data-stat="90.83%">
+                              <span class="mini-label">Class XII · PUC II</span>
+                              <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="18" data-dot-pad-y="12" data-dot-span="46" data-dot-step="2" data-dot-burst="1">
+                                <strong class="mini-val dot-text">90.83%</strong>
+                                <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="record-leaf record-course">
+                          <p>B.E. in Computer Science &amp; Engineering, VTU, Belagavi. Expected July 2028.</p>
+                          <p>Coursework includes data structures, algorithms, DBMS, operating systems, computer networks and object-oriented programming.</p>
+                        </div>
+                      </div>
+                    </details>
                     <div class="sheet-links">
                       <a class="quiet-link" href="Kartik_CV.pdf" download="Kartik_Latthe_CV.pdf" data-hover="underline">Download CV <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
                       <a class="quiet-link" href="#certificates" data-hover="underline">View credentials <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
-                    </div>
-                  </div>
-
-                  <!-- Inaacionalikil-inspired edge-to-edge bare-paper particle metrics (pointer-dispersive, zero boxes) -->
-                  <div class="study-stats" aria-label="Academic milestones">
-                    <div class="study-stat nb-particle-stat" data-stat="8.61">
-                      <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-radius="68" data-dot-burst="1">
-                        <span class="stat-value dot-text">8.61</span>
-                        <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
-                      </div>
-                      <span class="stat-label">CGPA / 10 · VTU</span>
-                    </div>
-
-                    <div class="study-stat nb-particle-stat" data-stat="91%">
-                      <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-radius="68" data-dot-burst="1">
-                        <span class="stat-value dot-text">91%</span>
-                        <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
-                      </div>
-                      <span class="stat-label">NPTEL Cloud · IIT Kharagpur</span>
-                    </div>
-
-                    <div class="study-stat-stack" aria-label="School academic records">
-                      <div class="study-stat-mini" data-stat="95.68%">
-                        <span class="mini-label">Class X · Secondary</span>
-                        <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="18" data-dot-pad-y="12" data-dot-radius="46" data-dot-step="2" data-dot-burst="1">
-                          <strong class="mini-val dot-text">95.68%</strong>
-                          <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
-                        </div>
-                      </div>
-                      <div class="study-stat-mini" data-stat="90.83%">
-                        <span class="mini-label">Class XII · PUC II</span>
-                        <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="18" data-dot-pad-y="12" data-dot-radius="46" data-dot-step="2" data-dot-burst="1">
-                          <strong class="mini-val dot-text">90.83%</strong>
-                          <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
-                        </div>
-                      </div>
                     </div>
                   </div>
                 </div>
@@ -329,7 +520,6 @@
                     <div class="study-ed-top">
                       <div class="study-ed-heading">
                         <h3>Engineering stack</h3>
-                        <p class="study-meta">Models → APIs → SQL → Linux Delivery</p>
                       </div>
 
                       <div class="study-rotary-seal" aria-hidden="true">
@@ -350,43 +540,38 @@
                     </div>
 
                     <p class="study-statement">
-                      <span class="stmt-muted">From geospatial pipelines to transactional APIs — </span><strong class="stmt-bold">training, serving, querying, and containerizing one cohesive stack.</strong>
+                      I work mostly in Python. I use FastAPI to serve predictions and SQL to store and query the data behind them.
                     </p>
 
-                    <!-- ActTheTheory-adapted Spatial Domain Cross-Index (mouse spotlights 3D layer + bottom skill stream) -->
                     <div class="build-domains" role="group" aria-label="Skill disciplines">
-                      <button type="button" class="domain-row" data-domain="ml" data-tier="3">
+                      <button type="button" class="domain-row" aria-pressed="false" data-domain="ml" data-tier="3">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">01</span>
                         <span class="domain-name" data-text="ML &amp; Geospatial"><span>ML &amp; Geospatial</span></span>
                         <span class="domain-preview">XGBoost · LightGBM · GEE</span>
-                        <span class="domain-count">Inference</span>
                       </button>
-                      <button type="button" class="domain-row" data-domain="backend" data-tier="2">
+                      <button type="button" class="domain-row" aria-pressed="false" data-domain="backend" data-tier="2">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">02</span>
                         <span class="domain-name" data-text="Backend &amp; APIs"><span>Backend &amp; APIs</span></span>
                         <span class="domain-preview">FastAPI · Node · Express</span>
-                        <span class="domain-count">Services</span>
                       </button>
-                      <button type="button" class="domain-row" data-domain="data" data-tier="1">
+                      <button type="button" class="domain-row" aria-pressed="false" data-domain="data" data-tier="1">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">03</span>
                         <span class="domain-name" data-text="Databases &amp; Cloud"><span>Databases &amp; Cloud</span></span>
                         <span class="domain-preview">PostGIS · MySQL · Docker</span>
-                        <span class="domain-count">Storage</span>
                       </button>
-                      <button type="button" class="domain-row" data-domain="lang" data-tier="0">
+                      <button type="button" class="domain-row" aria-pressed="false" data-domain="lang" data-tier="0">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">04</span>
                         <span class="domain-name" data-text="Systems &amp; Core CS"><span>Systems &amp; Core CS</span></span>
                         <span class="domain-preview">Python · C++ · Linux</span>
-                        <span class="domain-count">Runtime</span>
                       </button>
                     </div>
                   </div>
 
-                  <!-- Full-Viewport 2-Track Counter-Scrolling Pointer-Magnetized Skill Theater -->
+                  <!-- Skills for the selected layer -->
                   <div class="build-skill-theater" aria-label="Technical skills inventory">
                     <div class="skill-ribbon skill-ribbon--major">
                       <div class="skill-loop">
@@ -431,11 +616,11 @@
                   <div class="study-editorial practice-editorial">
                     <div class="study-ed-top">
                       <div class="study-ed-heading">
-                        <div class="dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="22" data-dot-pad-y="16" data-dot-radius="64">
+                        <div class="dot-stage" data-dot-stage data-dot-theme="cover" data-dot-pad-x="22" data-dot-pad-y="16" data-dot-span="64">
                           <h3 class="dot-text">Algorithmic practice</h3>
                           <canvas class="dot-particles" aria-hidden="true"></canvas>
                         </div>
-                        <p class="study-meta">Applied DSA &amp; Systems · Python, C++, Java</p>
+                        <p class="study-meta">Python, C++ and Java</p>
                       </div>
 
                       <div class="study-rotary-seal" aria-hidden="true">
@@ -456,32 +641,32 @@
                     </div>
 
                     <p class="study-statement practice-statement">
-                      <span class="stmt-muted">From algorithmic primitives to shipped software — </span><strong class="stmt-bold"><span class="k-word" data-cluster="0">trees</span>, <span class="k-word" data-cluster="3">monotonic stacks</span>, <span class="k-word" data-cluster="1">graph traversals</span>, and <span class="k-word" data-cluster="2">DP</span> applied in production systems.</strong>
+                      I practice solving problems with <strong class="k-word" data-cluster="0">trees</strong>, <strong class="k-word" data-cluster="1">graphs</strong>, <strong class="k-word" data-cluster="2">dynamic programming</strong> and <strong class="k-word" data-cluster="3">monotonic stacks</strong>.
                     </p>
 
                     <div class="build-domains practice-domains" role="group" aria-label="Algorithmic problem categories">
-                      <button type="button" class="domain-row" data-cluster="0">
+                      <button type="button" class="domain-row" aria-pressed="false" data-cluster="0">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">01</span>
                         <span class="domain-name" data-text="Trees &amp; Tries"><span>Trees &amp; Tries</span></span>
                         <span class="domain-preview">Prefix Trie · Beam</span>
                         <span class="domain-count">O(L log k)</span>
                       </button>
-                      <button type="button" class="domain-row" data-cluster="1">
+                      <button type="button" class="domain-row" aria-pressed="false" data-cluster="1">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">02</span>
                         <span class="domain-name" data-text="Graphs &amp; Traversal"><span>Graphs &amp; Traversal</span></span>
                         <span class="domain-preview">BFS · DFS · Shortest</span>
                         <span class="domain-count">O(V + E)</span>
                       </button>
-                      <button type="button" class="domain-row" data-cluster="2">
+                      <button type="button" class="domain-row" aria-pressed="false" data-cluster="2">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">03</span>
                         <span class="domain-name" data-text="Dynamic Programming"><span>Dynamic Programming</span></span>
                         <span class="domain-preview">States · Memoization</span>
                         <span class="domain-count">Optimal</span>
                       </button>
-                      <button type="button" class="domain-row" data-cluster="3">
+                      <button type="button" class="domain-row" aria-pressed="false" data-cluster="3">
                         <span class="domain-arrow" aria-hidden="true">→</span>
                         <span class="domain-num">04</span>
                         <span class="domain-name" data-text="Stacks &amp; Windows"><span>Stacks &amp; Windows</span></span>
@@ -501,10 +686,10 @@
                     </div>
                   </div>
 
-                  <!-- Open-Paper Editorial LeetCode Concepts Graph -->
+                  <!-- Connections between problem categories -->
                   <div class="practice-bottom-stage" aria-label="Algorithmic problem solving graph topology">
                     <div class="study-stat nb-particle-stat" data-stat="04">
-                      <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-radius="68">
+                      <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="cover" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-span="68">
                         <span class="stat-value dot-text">04</span>
                         <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
                       </div>
@@ -520,163 +705,59 @@
             </div>
           </div>
 
-          <!-- Bottom Lusion crosshair closing hairline rule -->
-          <div class="notebook-reg-rail notebook-reg-rail--foot" aria-hidden="true">
-            <svg class="reg-cross" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10"/></svg>
-            <span class="reg-rule"></span>
-            <svg class="reg-cross" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10"/></svg>
-          </div>
         </div>
       </div>
-    </section>
-
-    <section class="work-band" id="projects" aria-labelledby="work-title" data-nav-theme="dark">
-      <div class="work-curtain">
-        <div class="wrap work-curtain-inner">
-          <div class="section-head work-head">
-            <div class="dot-stage dot-stage--section" data-dot-stage data-dot-theme="dark" data-dot-pad-x="28" data-dot-pad-y="22" data-dot-radius="78">
-              <h2 id="work-title" class="dot-text" data-split-reveal>Selected work</h2>
-              <canvas class="dot-particles" aria-hidden="true"></canvas>
-            </div>
-            <a class="quiet-link dark-link" href="https://github.com/KartikRL1201" aria-label="Kartik’s GitHub profile" data-hover="underline">
-              <span>GitHub<span class="profile-word"> profile</span></span>
-              <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
-            </a>
-          </div>
-
-          <div class="work-stage" data-selected="0">
-            <!-- PROJECTS:START -->
-            <article class="work-entry project project-terra" data-entry="0" data-slug="terrasentinel" data-active="true" data-theme-bg="#102f2b" data-theme-accent="#ffdb55" data-theme-sub="Geospatial ML">
-              <span class="work-bg-num" aria-hidden="true">01</span>
-
-              <figure class="plate terrain-plate">
-                <div class="plate-art">
-                  <img src="assets/terrasentinel.svg" data-parallax-art alt="Illustrated relief model of a mountain ridge" width="780" height="370" loading="lazy" decoding="async">
-                  <canvas class="relief" data-parallax-art aria-hidden="true" hidden></canvas>
-                  <span class="plate-sheen" aria-hidden="true"></span>
-                </div>
-                <figcaption class="plate-bar terrain-bar">
-                  <span class="terrain-flow">Rainfall + terrain → Landslide risk</span>
-                  <span class="sample">Elevation sweep</span>
-                  <span class="terrain-progress" aria-hidden="true"></span>
-                </figcaption>
-              </figure>
-
-              <div class="work-entry-body">
-                <a class="project-link work-entry-trigger" href="projects/terrasentinel.html" data-project aria-labelledby="terra-title">
-                  <div class="work-entry-top">
-                    <span class="work-num">01</span>
-                    <span class="work-domain">Geospatial ML · SIH 2026</span>
-                  </div>
-                  <div class="project-line">
-                    <h3 id="terra-title">TerraSentinel</h3>
-                    <span class="round-arrow" aria-hidden="true" data-magnetic><svg class="icon"><use href="#ne"/></svg></span>
-                  </div>
-                  <p>Landslide risk ML pipeline trained on 11,716 GSI records and served via async FastAPI REST APIs.</p>
-                </a>
-                <div class="work-entry-foot">
-                  <span class="work-tools">Python · XGBoost · FastAPI · PostGIS</span>
-                  <a class="repo-link" href="https://github.com/KartikRL1201/TerraSentinel" aria-label="GitHub repository for TerraSentinel" data-hover="underline">GitHub <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
-                </div>
-              </div>
-            </article>
-
-            <article class="work-entry project project-type" data-entry="1" data-slug="intellitype" data-active="false" data-theme-bg="#26111c" data-theme-accent="#f9a8d4" data-theme-sub="Probabilistic decoding">
-              <span class="work-bg-num" aria-hidden="true">02</span>
-
-              <div class="work-entry-body">
-                <a class="project-link work-entry-trigger" href="projects/intellitype.html" data-project aria-labelledby="type-title">
-                  <div class="work-entry-top">
-                    <span class="work-num">02</span>
-                    <span class="work-domain">Probabilistic decoding · 2026</span>
-                  </div>
-                  <div class="project-line">
-                    <h3 id="type-title">IntelliType</h3>
-                    <span class="round-arrow" aria-hidden="true" data-magnetic><svg class="icon"><use href="#ne"/></svg></span>
-                  </div>
-                  <p>Python touchscreen decoder balancing 2D Gaussian tap likelihood with a 50,000-word trie.</p>
-                </a>
-                <div class="work-entry-foot">
-                  <span class="work-tools">Python · NumPy · Beam Search · Trie</span>
-                  <a class="repo-link" href="https://github.com/KartikRL1201/IntelliType" aria-label="GitHub repository for IntelliType" data-hover="underline">GitHub <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
-                </div>
-              </div>
-
-              <figure class="plate type-plate">
-                <div class="plate-art">
-                  <img src="assets/intellitype.svg" data-parallax-art alt="Four raised keycaps spelling TYPE" width="780" height="370" loading="lazy" decoding="async">
-                  <span class="plate-sheen" aria-hidden="true"></span>
-                </div>
-                <figcaption class="plate-bar type-bar">
-                  <span class="type-pair">
-                    <samp class="kl-raw">hel<em>k</em>o</samp>
-                    <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
-                    <samp class="kl-ctx">hel<strong>l</strong>o</samp>
-                  </span>
-                  <span class="plate-tag">Bayesian spatial beam</span>
-                </figcaption>
-              </figure>
-            </article>
-
-            <article class="work-entry project project-admissions" data-entry="2" data-slug="admissions" data-active="false" data-theme-bg="#181408" data-theme-accent="#facc15" data-theme-sub="ACID MySQL portal">
-              <span class="work-bg-num" aria-hidden="true">03</span>
-
-              <figure class="plate admit-plate">
-                <div class="plate-art">
-                  <img src="assets/admissions.svg" data-parallax-art alt="An admissions folder with an application record and enrollment chart" width="780" height="370" loading="lazy" decoding="async">
-                  <span class="plate-sheen" aria-hidden="true"></span>
-                </div>
-                <figcaption class="plate-bar admit-bar">
-                  <div class="admit-slips">
-                    <span class="admit-slip" data-outcome="assigned">Req A · Assigned</span>
-                    <span class="admit-slip" data-outcome="blocked">Req B · Blocked</span>
-                  </div>
-                  <strong class="seat-counter">0 seats</strong>
-                </figcaption>
-              </figure>
-
-              <div class="work-entry-body">
-                <a class="project-link work-entry-trigger" href="projects/admissions.html" data-project aria-labelledby="admit-title">
-                  <div class="work-entry-top">
-                    <span class="work-num">03</span>
-                    <span class="work-domain">Full-stack portal · 2026</span>
-                  </div>
-                  <div class="project-line">
-                    <h3 id="admit-title">College Admission System</h3>
-                    <span class="round-arrow" aria-hidden="true" data-magnetic><svg class="icon"><use href="#ne"/></svg></span>
-                  </div>
-                  <p>React and Express admissions portal backed by ACID MySQL triggers preventing race over-booking.</p>
-                </a>
-                <div class="work-entry-foot">
-                  <span class="work-tools">React · Express · MySQL · REST APIs · JWT</span>
-                  <a class="repo-link" href="https://github.com/KartikRL1201/Admission-System-Project" aria-label="GitHub repository for College Admission System" data-hover="underline">GitHub <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
-                </div>
-              </div>
-            </article>
-            <!-- PROJECTS:END -->
-          </div>
-        </div>
-      </div>
+      <svg class="archive-seam" viewBox="0 0 2000 200" preserveAspectRatio="none" fill="none" aria-hidden="true">
+        <path fill="#f5f4ef" d="M-1 115C390 260 607 -24 962 85S1640 201 2001 80V201H-1Z"/>
+      </svg>
     </section>
 
     <section class="cert-band" id="certificates" aria-labelledby="certificates-title" data-nav-theme="light">
       <div class="wrap">
-        <div class="section-head cert-head">
-          <div class="dot-stage dot-stage--section" data-dot-stage data-dot-theme="light" data-dot-pad-x="28" data-dot-pad-y="22" data-dot-radius="78">
-            <h2 id="certificates-title" class="dot-text" data-split-reveal>Credentials</h2>
-            <canvas class="dot-particles" aria-hidden="true"></canvas>
-          </div>
-          <a class="quiet-link cert-head-link" href="https://www.linkedin.com/in/kartik-latthe-02568632b/" target="_blank" rel="noopener noreferrer" aria-label="Kartik’s LinkedIn profile" data-hover="underline">
-            <span>LinkedIn<span class="profile-word"> profile</span></span>
-            <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
-          </a>
-        </div>
-
+        <svg class="symbols" aria-hidden="true">
+          <defs>
+            <g id="foil-fan">
+              <ellipse cx="0" cy="-42" rx="21" ry="47"/>
+              <ellipse cx="0" cy="-42" rx="25" ry="44"/>
+              <ellipse cx="0" cy="-42" rx="29" ry="41"/>
+            </g>
+            <g id="foil-crest" fill="none" stroke="currentColor" stroke-width=".75">
+              <path d="M-151-87L-126-111H126L151-87V87L126 111H-126L-151 87Z"/>
+              <path d="M-144 0H-104M104 0H144M0-105V-91M0 91V105"/>
+              <circle r="87" stroke-dasharray="2 4"/>
+              <circle r="95"/>
+              <g opacity=".74">
+                <use href="#foil-fan"/><use href="#foil-fan" transform="rotate(20)"/>
+                <use href="#foil-fan" transform="rotate(40)"/><use href="#foil-fan" transform="rotate(60)"/>
+                <use href="#foil-fan" transform="rotate(80)"/><use href="#foil-fan" transform="rotate(100)"/>
+                <use href="#foil-fan" transform="rotate(120)"/><use href="#foil-fan" transform="rotate(140)"/>
+                <use href="#foil-fan" transform="rotate(160)"/><use href="#foil-fan" transform="rotate(180)"/>
+                <use href="#foil-fan" transform="rotate(200)"/><use href="#foil-fan" transform="rotate(220)"/>
+                <use href="#foil-fan" transform="rotate(240)"/><use href="#foil-fan" transform="rotate(260)"/>
+                <use href="#foil-fan" transform="rotate(280)"/><use href="#foil-fan" transform="rotate(300)"/>
+                <use href="#foil-fan" transform="rotate(320)"/><use href="#foil-fan" transform="rotate(340)"/>
+              </g>
+              <circle r="46" fill="#122e97" stroke-width="2"/>
+              <path transform="translate(-42 -42) scale(1.75)" fill="currentColor" d="M9 12h6v10l8-10h8L20 25l8 11h-8l-5-8v8H9zM30 12h6v18h6v6H30z"/>
+            </g>
+          </defs>
+        </svg>
         <div class="cert-gallery" data-selected="0">
-          <div class="cert-stage" data-flick role="region" aria-roledescription="carousel" aria-label="Credential certificates deck">
-            <div class="cert-stack">
+          <div class="section-head cert-head">
+            <div class="dot-stage dot-stage--section" data-dot-stage data-dot-theme="light" data-dot-pad-x="28" data-dot-pad-y="22" data-dot-span="78">
+              <h2 id="certificates-title" class="dot-text" data-split-reveal>Credentials</h2>
+              <canvas class="dot-particles" aria-hidden="true"></canvas>
+            </div>
+          </div>
+
+          <div class="cert-stage" data-flick role="region" aria-roledescription="carousel" aria-label="Certificate scans">
+            <div class="cert-engraving" aria-hidden="true">
+              <canvas class="cert-guilloche"></canvas>
+              <canvas class="cert-wreath"></canvas>
+            </div>
+            <div class="cert-stack" tabindex="0" role="button" aria-label="Open selected certificate" aria-keyshortcuts="ArrowLeft ArrowRight Home End">
               <!-- CERT_CARDS:START -->
-              <figure class="cert-card" data-cert="0" data-slug="nptel-cloud-computing" data-active="true">
+              <figure class="cert-card" data-cert="0" data-slug="nptel-cloud-computing" data-format="landscape" data-active="true">
                 <div class="cert-mat">
                   <div class="cert-tilt">
                     <img
@@ -690,10 +771,14 @@
                     >
                   </div>
                   <span class="cert-sheen" aria-hidden="true"></span>
+                  <span class="cert-folio" aria-hidden="true">01</span>
+                </div>
+                <div class="cert-reverse" aria-hidden="true">
+                  <svg viewBox="-160 -120 320 240"><use href="#foil-crest"/></svg>
                 </div>
               </figure>
 
-              <figure class="cert-card" data-cert="1" data-slug="udemy-data-science-bootcamp" data-active="false">
+              <figure class="cert-card" data-cert="1" data-slug="udemy-data-science-bootcamp" data-format="landscape" data-active="false">
                 <div class="cert-mat">
                   <div class="cert-tilt">
                     <img
@@ -707,10 +792,14 @@
                     >
                   </div>
                   <span class="cert-sheen" aria-hidden="true"></span>
+                  <span class="cert-folio" aria-hidden="true">02</span>
+                </div>
+                <div class="cert-reverse" aria-hidden="true">
+                  <svg viewBox="-160 -120 320 240"><use href="#foil-crest"/></svg>
                 </div>
               </figure>
 
-              <figure class="cert-card" data-cert="2" data-slug="ibm-bob-hackathon" data-active="false">
+              <figure class="cert-card" data-cert="2" data-slug="ibm-bob-hackathon" data-format="portrait" data-active="false">
                 <div class="cert-mat">
                   <div class="cert-tilt">
                     <img
@@ -724,10 +813,14 @@
                     >
                   </div>
                   <span class="cert-sheen" aria-hidden="true"></span>
+                  <span class="cert-folio" aria-hidden="true">03</span>
+                </div>
+                <div class="cert-reverse" aria-hidden="true">
+                  <svg viewBox="-160 -120 320 240"><use href="#foil-crest"/></svg>
                 </div>
               </figure>
 
-              <figure class="cert-card" data-cert="3" data-slug="coursera-fastapi-backend" data-active="false">
+              <figure class="cert-card" data-cert="3" data-slug="coursera-fastapi-backend" data-format="landscape" data-active="false">
                 <div class="cert-mat">
                   <div class="cert-tilt">
                     <img
@@ -741,10 +834,14 @@
                     >
                   </div>
                   <span class="cert-sheen" aria-hidden="true"></span>
+                  <span class="cert-folio" aria-hidden="true">04</span>
+                </div>
+                <div class="cert-reverse" aria-hidden="true">
+                  <svg viewBox="-160 -120 320 240"><use href="#foil-crest"/></svg>
                 </div>
               </figure>
 
-              <figure class="cert-card" data-cert="4" data-slug="freecodecamp-responsive-web-design" data-active="false">
+              <figure class="cert-card" data-cert="4" data-slug="freecodecamp-responsive-web-design" data-format="landscape" data-active="false">
                 <div class="cert-mat">
                   <div class="cert-tilt">
                     <img
@@ -758,10 +855,14 @@
                     >
                   </div>
                   <span class="cert-sheen" aria-hidden="true"></span>
+                  <span class="cert-folio" aria-hidden="true">05</span>
+                </div>
+                <div class="cert-reverse" aria-hidden="true">
+                  <svg viewBox="-160 -120 320 240"><use href="#foil-crest"/></svg>
                 </div>
               </figure>
 
-              <figure class="cert-card" data-cert="5" data-slug="simplilearn-javascript-beginners" data-active="false">
+              <figure class="cert-card" data-cert="5" data-slug="simplilearn-javascript-beginners" data-format="landscape" data-active="false">
                 <div class="cert-mat">
                   <div class="cert-tilt">
                     <img
@@ -775,9 +876,28 @@
                     >
                   </div>
                   <span class="cert-sheen" aria-hidden="true"></span>
+                  <span class="cert-folio" aria-hidden="true">06</span>
+                </div>
+                <div class="cert-reverse" aria-hidden="true">
+                  <svg viewBox="-160 -120 320 240"><use href="#foil-crest"/></svg>
                 </div>
               </figure>
               <!-- CERT_CARDS:END -->
+            </div>
+            <div class="cert-base" aria-hidden="true">
+              <img src="assets/instruments/plinth.webp" alt="" width="860" height="350" loading="lazy" decoding="async" fetchpriority="low">
+            </div>
+            <div class="cert-arrows">
+              <button class="cert-nav-btn" type="button" data-cert-prev aria-label="Previous credential">
+                <svg class="icon" aria-hidden="true"><use href="#left"/></svg>
+              </button>
+              <button class="cert-nav-btn cert-expand-btn" type="button" data-cert-open aria-label="View active certificate fullscreen">
+                <span>View scan</span>
+                <svg class="icon" aria-hidden="true"><use href="#expand"/></svg>
+              </button>
+              <button class="cert-nav-btn" type="button" data-cert-next aria-label="Next credential">
+                <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
+              </button>
             </div>
           </div>
 
@@ -785,24 +905,13 @@
             <div class="cert-controls">
               <div class="cert-index" role="tablist" aria-label="Select credential">
                 <!-- CERT_TABS:START -->
-                <button id="cert-tab-0" class="cert-tab" type="button" role="tab" aria-selected="true" aria-controls="cert-record-0" data-cert-tab="0" tabindex="0">01</button>
-                <button id="cert-tab-1" class="cert-tab" type="button" role="tab" aria-selected="false" aria-controls="cert-record-1" data-cert-tab="1" tabindex="-1">02</button>
-                <button id="cert-tab-2" class="cert-tab" type="button" role="tab" aria-selected="false" aria-controls="cert-record-2" data-cert-tab="2" tabindex="-1">03</button>
-                <button id="cert-tab-3" class="cert-tab" type="button" role="tab" aria-selected="false" aria-controls="cert-record-3" data-cert-tab="3" tabindex="-1">04</button>
-                <button id="cert-tab-4" class="cert-tab" type="button" role="tab" aria-selected="false" aria-controls="cert-record-4" data-cert-tab="4" tabindex="-1">05</button>
-                <button id="cert-tab-5" class="cert-tab" type="button" role="tab" aria-selected="false" aria-controls="cert-record-5" data-cert-tab="5" tabindex="-1">06</button>
+                <button id="cert-tab-0" class="cert-tab" type="button" role="tab" aria-selected="true" aria-controls="cert-record-0" aria-label="01 Cloud Computing" data-cert-tab="0" tabindex="0">01</button>
+                <button id="cert-tab-1" class="cert-tab" type="button" role="tab" aria-selected="false" aria-controls="cert-record-1" aria-label="02 Complete Data Science, Machine Learning, DL, NLP Bootcamp" data-cert-tab="1" tabindex="-1">02</button>
+                <button id="cert-tab-2" class="cert-tab" type="button" role="tab" aria-selected="false" aria-controls="cert-record-2" aria-label="03 IBM Bob 2.0 Hackathon" data-cert-tab="2" tabindex="-1">03</button>
+                <button id="cert-tab-3" class="cert-tab" type="button" role="tab" aria-selected="false" aria-controls="cert-record-3" aria-label="04 Introduction to FastAPI and Backend Development Fundamentals" data-cert-tab="3" tabindex="-1">04</button>
+                <button id="cert-tab-4" class="cert-tab" type="button" role="tab" aria-selected="false" aria-controls="cert-record-4" aria-label="05 Responsive Web Design Developer Certification" data-cert-tab="4" tabindex="-1">05</button>
+                <button id="cert-tab-5" class="cert-tab" type="button" role="tab" aria-selected="false" aria-controls="cert-record-5" aria-label="06 JavaScript for Beginners" data-cert-tab="5" tabindex="-1">06</button>
                 <!-- CERT_TABS:END -->
-              </div>
-              <div class="cert-arrows">
-                <button class="cert-nav-btn" type="button" data-cert-prev aria-label="Previous credential">
-                  <svg class="icon" aria-hidden="true"><use href="#left"/></svg>
-                </button>
-                <button class="cert-nav-btn" type="button" data-cert-next aria-label="Next credential">
-                  <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
-                </button>
-                <button class="cert-nav-btn cert-expand-btn" type="button" data-cert-open aria-label="View active certificate fullscreen">
-                  <svg class="icon" aria-hidden="true"><use href="#expand"/></svg>
-                </button>
               </div>
             </div>
 
@@ -836,7 +945,7 @@
               <div id="cert-record-1" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-1" aria-hidden="true" data-cert="1" data-slug="udemy-data-science-bootcamp" data-active="false" inert>
                 <div class="cert-caption-head">
                   <h3 class="cert-caption-title">Complete Data Science, Machine Learning, DL, NLP Bootcamp</h3>
-                  <span class="cert-caption-merit">101.5 hours · ML, DL &amp; NLP</span>
+                  <span class="cert-caption-merit">101.5 hours</span>
                 </div>
                 <dl class="cert-details">
                   <div><dt>Issued</dt><dd>Udemy · Krish Naik · Oct 22, 2026</dd></div>
@@ -861,22 +970,20 @@
               <div id="cert-record-2" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-2" aria-hidden="true" data-cert="2" data-slug="ibm-bob-hackathon" data-active="false" inert>
                 <div class="cert-caption-head">
                   <h3 class="cert-caption-title">IBM Bob 2.0 Hackathon</h3>
-                  <span class="cert-caption-merit">Antigravity · Watsonx · AIML</span>
+
                 </div>
                 <dl class="cert-details">
                   <div><dt>Issued</dt><dd>lablab.ai · NativelyAI · Sep 25–27, 2026</dd></div>
                   <div><dt>Credential ID</dt><dd><code>CMULAQQWI01PHS601RSSE2B4I</code></dd></div>
-                  <div><dt>Skills</dt><dd>IBM Watsonx Assistant · AI/ML API · AIML</dd></div>
+                  <div><dt>Skills</dt><dd>Antigravity, IBM Watsonx Assistant, AI/ML API, AIML</dd></div>
                 </dl>
-                <div class="cert-actions">
-                  <p class="cert-record-note">Issued hackathon credential · ID recorded on certificate</p>
-                </div>
+
               </div>
 
               <div id="cert-record-3" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-3" aria-hidden="true" data-cert="3" data-slug="coursera-fastapi-backend" data-active="false" inert>
                 <div class="cert-caption-head">
                   <h3 class="cert-caption-title">Introduction to FastAPI and Backend Development Fundamentals</h3>
-                  <span class="cert-caption-merit">Verified identity · Packt</span>
+
                 </div>
                 <dl class="cert-details">
                   <div><dt>Issued</dt><dd>Coursera · Packt · Aug 29, 2026</dd></div>
@@ -901,7 +1008,7 @@
               <div id="cert-record-4" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-4" aria-hidden="true" data-cert="4" data-slug="freecodecamp-responsive-web-design" data-active="false" inert>
                 <div class="cert-caption-head">
                   <h3 class="cert-caption-title">Responsive Web Design Developer Certification</h3>
-                  <span class="cert-caption-merit">~300 hours · HTML5 &amp; CSS</span>
+                  <span class="cert-caption-merit">About 300 hours</span>
                 </div>
                 <dl class="cert-details">
                   <div><dt>Issued</dt><dd>freeCodeCamp · Jul 25, 2026</dd></div>
@@ -926,40 +1033,45 @@
               <div id="cert-record-5" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-5" aria-hidden="true" data-cert="5" data-slug="simplilearn-javascript-beginners" data-active="false" inert>
                 <div class="cert-caption-head">
                   <h3 class="cert-caption-title">JavaScript for Beginners</h3>
-                  <span class="cert-caption-merit">Online course completion</span>
+
                 </div>
                 <dl class="cert-details">
                   <div><dt>Issued</dt><dd>Simplilearn SkillUP · Jul 25, 2026</dd></div>
                   <div><dt>Credential ID</dt><dd><code>10511060</code></dd></div>
                   <div><dt>Skills</dt><dd>JavaScript</dd></div>
                 </dl>
-                <div class="cert-actions">
-                  <p class="cert-record-note">Certificate code recorded on issued PDF</p>
-                </div>
+
               </div>
               <!-- CERT_RECORDS:END -->
             </div>
           </div>
+          <a class="quiet-link cert-head-link" href="https://www.linkedin.com/in/kartik-latthe-02568632b/" target="_blank" rel="noopener noreferrer" aria-label="Kartik’s LinkedIn profile" data-hover="underline">
+            <span>LinkedIn<span class="profile-word"> profile</span></span>
+            <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
+          </a>
         </div>
       </div>
     </section>
 
-    <section class="contact-band" id="contact" aria-labelledby="contact-title" data-nav-theme="light">
+    <section class="contact-band" id="contact" aria-labelledby="contact-title" data-nav-theme="dark">
+      <svg class="section-curve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H100V10Q40 172 0 4Z"/></svg>
       <div class="wrap contact-closing">
         <div class="contact-main">
-          <h2 id="contact-title" data-split-reveal data-reg-slip>Get in touch<span>.</span></h2>
-          <p class="contact-lead">Open to software development, backend, and ML internships — always happy to connect.</p>
+          <h2 id="contact-title" data-split-reveal>Get in touch<span class="name-stop">.</span></h2>
+          <p class="contact-lead">I’m looking for software engineering and machine learning internships.</p>
           <a class="email" href="mailto:kartiklatthe9@gmail.com" data-hover="underline">
             <span>kartiklatthe9@gmail.com</span>
             <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
           </a>
           <div class="contact-actions">
-            <button class="copy" type="button" hidden data-magnetic><svg class="icon" aria-hidden="true"><use href="#copy"/></svg> <span>Copy email</span></button>
+            <button class="copy" type="button" hidden data-magnetic><svg class="icon" aria-hidden="true"><use href="#copy"/></svg> <span aria-live="polite">Copy email</span></button>
             <a class="quiet-link" href="Kartik_CV.pdf" download="Kartik_Latthe_CV.pdf" data-hover="underline">Download CV <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
           </div>
         </div>
 
-        <button class="contact-seal" type="button" aria-label="KL closing emblem" data-magnetic>
+        <button class="contact-seal" type="button" aria-label="Drop KL tokens" data-magnetic disabled>
+          <canvas class="orbit-field" aria-hidden="true"></canvas>
+          <span class="contact-orbit" aria-hidden="true"><span class="contact-bead"></span></span>
           <svg class="contact-trace" viewBox="0 0 120 120" width="132" height="132" aria-hidden="true">
             <rect x="8" y="8" width="104" height="104" rx="22" class="seal-pad"/>
             <g transform="translate(27 29) scale(1.3)" class="seal-letters">
@@ -972,7 +1084,7 @@
     </section>
   </main>
 
-  <footer class="site-footer" data-nav-theme="light">
+  <footer class="site-footer" data-nav-theme="dark">
     <div class="wrap footer-row" data-footer-parallax>
       <span>© 2026 Kartik Latthe</span>
       <div class="social">
@@ -988,8 +1100,11 @@
     <div class="cert-lb-backdrop" data-cert-lb-close></div>
     <div class="cert-lb-dialog">
       <div class="cert-lb-top">
-        <span class="cert-lb-counter" aria-live="polite">01 / 06</span>
+        <span class="cert-lb-counter" aria-live="polite"></span>
         <div class="cert-lb-actions">
+          <button class="cert-lb-btn" type="button" data-cert-zoom aria-pressed="false" aria-label="Zoom in">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/><path class="zoom-plus" d="M10 7v6"/></svg>
+          </button>
           <button class="cert-lb-btn" type="button" data-cert-lb-prev aria-label="Previous certificate">
             <svg class="icon" aria-hidden="true"><use href="#left"/></svg>
           </button>
@@ -1003,15 +1118,15 @@
         </div>
       </div>
 
-      <div class="cert-lb-stage">
+      <div class="cert-lb-stage" data-lenis-prevent>
         <div class="cert-lb-frame">
-          <img class="cert-lb-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" loading="lazy" decoding="async">
+          <img class="cert-lb-img" draggable="false" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" decoding="async">
         </div>
       </div>
 
       <div class="cert-lb-foot">
         <div class="cert-lb-meta">
-          <h3 id="cert-lb-title" class="cert-lb-title">Cloud Computing</h3>
+          <h3 id="cert-lb-title" class="cert-lb-title"></h3>
           <p class="cert-lb-sub"></p>
         </div>
         <a class="cert-lb-verify" href="#" aria-label="Verify active certificate credential" target="_blank" rel="noopener noreferrer" hidden>

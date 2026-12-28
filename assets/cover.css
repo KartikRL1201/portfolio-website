@@ -1,0 +1,175 @@
+/* The portrait and heading share a baseline on wide screens. The name,
+   portrait, introduction and actions follow one another on a phone. */
+.cover-portal{overflow-anchor:none}
+/* The live lid supplies the bezel. Keep the glass edge static while the
+   camera moves so a blurred full-screen shadow never has to be repainted. */
+.cover-portal.is-projecting>.cover{outline:1px solid #ffffff29;outline-offset:-1px;border-radius:8px}
+.cover-portal:not(.is-projecting)>.cover{backface-visibility:visible}
+.cover{
+  position:relative;
+  min-height:100svh;
+  background:var(--gallery);
+  display:grid;
+  grid-template-rows:1fr auto;
+  padding-block:calc(var(--mast-height) + 2svh) max(16px,3svh);
+  color:var(--dark-ink);
+  transform-origin:0 0;
+  backface-visibility:hidden;
+}
+.cover-grid{
+  display:grid;
+  grid-template-columns:46% 54%;
+  align-items:center;
+  padding-block:clamp(12px,2svh,24px);
+}
+.cover-copy{position:relative;z-index:2}
+.cover h1{
+  font-size:clamp(4rem,min(11.7vw,21svh),12.5rem);
+  line-height:.91;
+  letter-spacing:-.012em;
+  font-weight:675;
+  margin-left:-.048em;
+}
+.cover h1 .name-window{line-height:inherit;padding:.075em .09em;margin:-.075em -.09em}
+.name-stop{color:var(--yellow)}
+.name-ink{white-space:nowrap}
+.cover h1 .name-ink{width:auto}
+.cover h1 .name-window,.cover h1 .name-ink{max-width:none}
+.cover-intro{
+  max-width:min(94%,37ch);
+  margin-block:clamp(26px,4.2svh,48px) clamp(22px,3.6svh,42px);
+  font-size:clamp(1.0625rem,1rem + .37vw,1.4375rem);
+  line-height:1.5;
+  letter-spacing:-.015em;
+  color:#d2d5dc;
+}
+.cover-actions,.work-jump,.jump-arrow,.profile-jump,.cover-foot,.location{
+  display:flex;
+  align-items:center;
+}
+.cover-actions{flex-wrap:wrap;gap:6px clamp(28px,3vw,54px);font-weight:570}
+.work-jump{gap:14px}
+.jump-arrow{
+  width:clamp(46px,3.8vw,62px);
+  aspect-ratio:1;
+  justify-content:center;
+  color:var(--ink);
+  background:var(--yellow);
+  border-radius:50%;
+}
+.jump-arrow .icon{width:46%;height:46%}
+.profile-jump{min-height:46px;color:#c4c8d4}
+.cover-foot{justify-content:space-between;flex-wrap:wrap;gap:0 12px}
+.location{
+  border:0;
+  background:none;
+  color:#bbc1d0;
+  min-height:44px;
+  font-size:var(--type-ui);
+  font-weight:500;
+  gap:8px;
+  padding:0;
+}
+.location:disabled{cursor:default}
+.cover :is(.location:enabled,.profile-jump,.work-jump):hover{color:var(--yellow)}
+
+.portrait{
+  position:relative;
+  width:min(112%,81svh);
+  aspect-ratio:600 / 540;
+  justify-self:center;
+  isolation:isolate;
+}
+.orbit-depth,.orbit-lean,.photo-depth,.photo-lean,.orbit-signal,.plot,.orbit-field,.orbit-control{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+}
+.orbit-field{display:block}
+.plot{object-fit:contain}
+.orbit-lean:has(.is-drawn) .plot{display:none}
+.cutout{
+  position:absolute;
+  left:50%;
+  top:3%;
+  width:auto;
+  height:96%;
+  max-width:none;
+  transform:translateX(-50%);
+  filter:grayscale(1) contrast(1.1);
+  mask-image:linear-gradient(#000 65%,rgba(0,0,0,.86) 78%,transparent 99%);
+}
+.cover-portal:not(.is-projecting) .portrait:has(.orbit-control:is(:focus-visible,:active)) .cutout{filter:none}
+@media(hover:hover) and (pointer:fine){
+  .cover-portal:not(.is-projecting) .portrait:hover .cutout{filter:none}
+}
+html[data-motion=on] .cover-portal:not(.is-projecting) .cutout{transition:filter .36s var(--ease)}
+.orbit-signal{overflow:visible;fill:none}
+.orbit-arc{stroke:#e8ebff;stroke-width:1;stroke-opacity:.74;stroke-dasharray:68 14 18}
+.satellite circle:first-child{fill:var(--yellow)}
+.satellite circle+circle{stroke:var(--yellow);stroke-width:1.1}
+.orbit-control{pointer-events:auto;border:0;background:none;border-radius:50%;touch-action:pan-y pinch-zoom}
+.work-trace{position:relative;height:clamp(48px,5.2vw,90px)}
+.orbit-path{display:block;width:100%;height:100%;fill:none;stroke:#547dff;stroke-width:1.25}
+.work-satellite{position:absolute;top:88%;left:6%;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--yellow)}
+.section-curve{position:absolute;overflow:visible;inset:-1px 0 auto;width:100%;height:clamp(42px,6vw,100px);transform-origin:top;pointer-events:none}
+.notebook-band .section-curve{fill:var(--gallery)}
+.contact-band .section-curve{fill:var(--notebook)}
+.orbit-path path{stroke-dasharray:1 1}
+@media(max-width:760px), (max-width:980px) and (orientation:portrait){
+  .orbit-path{stroke-width:2.2}
+  .cover{padding-block:calc(var(--mast-height) + 14px) 10px}
+  .cover-grid{grid-template-columns:minmax(0,1fr);align-content:center;padding-block:0 16px}
+  .cover-copy{display:contents}
+  .dot-stage--hero{grid-row:1;justify-self:center}
+  .cover h1{font-size:min(14.1vw,6.9rem);white-space:nowrap}
+  .cover h1 .name-window{display:inline-block;vertical-align:top}
+  .cover h1 .name-window+.name-window{margin-left:.135em}
+  .portrait{grid-row:2;width:min(105%,56svh,540px);margin-block:2.5svh}
+  .cover-intro{grid-row:3;margin:0 auto 22px;max-width:40ch;font-size:clamp(1.0625rem,2.8vw,1.375rem);text-align:center;text-wrap:balance}
+  .cover-actions{grid-row:4;justify-content:center}
+  .cover-foot{margin-top:12px}
+  .cover-foot button{font-size:.875rem}
+}
+@media(max-width:340px){
+  .cover-actions{gap:8px 18px}
+  .work-jump{gap:8px}
+  .cover-foot button{font-size:.8125rem}
+}
+
+/* On short, wide displays fit the main actions into the camera aperture.
+   The location can follow below it at large text sizes. */
+@media(min-width:761px) and (max-height:500px) and (orientation:landscape){
+  .cover{padding-block:var(--mast-height) 8px}
+  .cover-grid{padding-block:12px}
+  .cover h1{font-size:clamp(3rem,15svh,4.5rem)}
+  .cover-intro{font-size:1rem;margin-block:16px}
+  .portrait{width:min(100%,75svh)}
+}
+
+/* A single line spans the last part of the portrait and the work heading. */
+html[data-motion=on] .work-band{overflow:visible}
+.work-trace{z-index:4;pointer-events:none}
+.work-trace .orbit-path{overflow:visible}
+.work-trace .orbit-path path{vector-effect:non-scaling-stroke;stroke-width:1.2}
+.work-satellite::before{
+  content:"";
+  position:absolute;
+  inset:-4px;
+  border:1px solid var(--yellow);
+  border-radius:50%;
+}
+
+/* Only the project gutters and the clear space between rows carry ink. */
+.work-orbit,.work-orbit svg{position:absolute;left:0;width:100%;pointer-events:none}
+.work-orbit{top:0;height:0}
+.work-orbit svg{display:block;overflow:visible;fill:none;stroke:#547dff;stroke-opacity:.58;stroke-width:1.2}
+.work-orbit g{stroke:#376bff;stroke-width:.85}
+.work-orbit g + path{stroke:#99cfff;stroke-opacity:.85}
+.work-orbit svg:last-child{stroke:#244fe4}
+@media(max-width:760px){
+  .work-satellite{width:8px;height:8px;margin:-4px}
+  .work-satellite::before{inset:-3px}
+}

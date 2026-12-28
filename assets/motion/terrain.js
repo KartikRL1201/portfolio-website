@@ -1,5 +1,4 @@
-// A continuous 64-slice elevation visualization of the same ridge field as terrasentinel.svg.
-// Pure self-playing visualization — paused automatically offscreen or when motion is disabled.
+// A continuous 44-slice elevation field. The static preview shows slice 31.
 window.createTerrain = function createTerrain() {
   const plate = document.querySelector('.terrain-plate');
   const canvas = plate?.querySelector('canvas.relief');
@@ -7,9 +6,13 @@ window.createTerrain = function createTerrain() {
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx || !window.ResizeObserver) return null;
 
-  const progressBar = plate.querySelector('.terrain-progress');
+  const page = window.PortfolioScenes || document;
+  const step = plate.querySelector('[data-next-slice]');
+  const readout = plate.querySelector('[data-slice-label]');
+  let manual = false;
   const fallbackImg = plate.querySelector('.plate-art > img');
-  if (fallbackImg) fallbackImg.hidden = true;
+  // Leave the illustration in place until the first live frame is ready.
+  canvas.style.visibility = 'hidden';
 
   const { abs, exp, sin, cos, max, min, round } = Math;
   const rows = 44, cols = 54;
@@ -42,13 +45,22 @@ window.createTerrain = function createTerrain() {
 
   function updateReadout() {
     const n = clamp(round(state.cut), 1, rows);
-    if (progressBar) progressBar.style.transform = `scaleX(${n / rows})`;
+    if (readout) readout.textContent = 'S' + String(n).padStart(2, '0');
     plate.dispatchEvent(new CustomEvent('terrain:slice', { detail: { slice: n, ratio: n / rows } }));
   }
 
+  let lastCut = -1;
   function invalidate() {
+    if (!visible || page.hidden) return;
+    if (window.PortfolioScenes?.moving()) {
+      window.PortfolioScenes.whenStill(invalidate);
+      return;
+    }
+    const slice = round(state.cut);
+    if (slice === lastCut) return;
+    lastCut = slice;
     updateReadout();
-    if (visible && !document.hidden && !frame) frame = requestAnimationFrame(paint);
+    if (!frame) frame = requestAnimationFrame(paint);
   }
 
   function projectRow(j, fraction, dx, dy, ax, ay, outX, outY) {
@@ -136,13 +148,13 @@ window.createTerrain = function createTerrain() {
     mCtx.strokeStyle = '#c4dcc8';
     mCtx.stroke();
     mCtx.fillStyle = '#c4dcc8';
-    mCtx.font = '11px "JetBrains Mono", monospace';
+    mCtx.font = max(11, 10 / s) + 'px "JetBrains Mono", monospace';
     mCtx.fillText('N', left + 20, bottom - 5);
   }
 
   function paint(initial = false) {
     frame = 0;
-    if ((!visible && initial !== true) || document.hidden || !width || !height) return;
+    if ((!visible && initial !== true) || page.hidden || !width || !height) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(mountainCache, 0, 0);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -176,10 +188,17 @@ window.createTerrain = function createTerrain() {
       if (prevY[i] < prevY[crestIdx]) crestIdx = i;
     }
     const x = prevX[crestIdx], y = prevY[crestIdx];
+    // Leave room for the slice number at the far edge of the ridge.
+    const label = 'S' + String(jLast + 1).padStart(2, '0');
+    ctx.font = max(12, 11 / s) + 'px "JetBrains Mono", monospace';
+    const labelWidth = ctx.measureText(label).width;
+    const edge = width / (2 * s) - 10 / s;
+    const labelX = min(x + 46, edge - labelWidth);
+    const labelY = max(y - 32, -height / (2 * s) - 39 + 18 / s);
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.lineTo(x + 15, y - 23);
-    ctx.lineTo(x + 43, y - 23);
+    ctx.lineTo(labelX - 8, labelY);
+    ctx.lineTo(labelX - 3, labelY);
     ctx.lineWidth = 1.1;
     ctx.strokeStyle = '#ffdf71';
     ctx.stroke();
@@ -188,30 +207,31 @@ window.createTerrain = function createTerrain() {
     ctx.beginPath();
     ctx.arc(x, y, 3.6, 0, Math.PI * 2);
     ctx.fill();
-    ctx.font = '12px "JetBrains Mono", monospace';
-    ctx.fillText(`S${String(jLast + 1).padStart(2, '0')}`, x + 46, y - 20);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, labelX, labelY);
   }
 
   function size() {
-    const rect = canvas.getBoundingClientRect();
-    width = rect.width;
-    height = rect.height;
+    // Use the layout dimensions, independent of scroll tilt and zoom.
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
     dpr = min(window.devicePixelRatio || 1, 1.5);
     if (canvas.width !== round(width * dpr) || canvas.height !== round(height * dpr)) {
       canvas.width = round(width * dpr);
       canvas.height = round(height * dpr);
       rebuildMountainCache();
       paint(true);
+      if (fallbackImg) fallbackImg.hidden = true;
+      canvas.style.removeProperty('visibility');
     }
   }
 
   function syncLoop() {
     loopTl?.kill();
     loopTl = null;
-    if (!motion || !visible || pointerHovering || !window.gsap) return;
+    if (manual || !motion || !visible || page.hidden || pointerHovering || !window.gsap) return;
     loopTl = gsap.timeline({ repeat: -1, yoyo: true })
-      .fromTo(state, { cut: 22 }, {
-        cut: 37,
+      .to(state, { cut: state.cut > 29 ? 22 : 37,
         duration: 4.8,
         ease: 'sine.inOut',
         onUpdate: invalidate,
@@ -239,6 +259,17 @@ window.createTerrain = function createTerrain() {
     }
   }
 
+  if (step) {
+    step.hidden = false;
+    step.addEventListener('click', () => {
+      manual = true;
+      loopTl?.kill();
+      steerTween?.kill();
+      state.cut = round(state.cut) % rows + 1;
+      invalidate();
+    });
+  }
+
   const hitArea = plate.querySelector('.plate-art') || canvas;
   hitArea.style.cursor = 'crosshair';
   hitArea.addEventListener('pointerenter', (e) => {
@@ -259,49 +290,45 @@ window.createTerrain = function createTerrain() {
     syncLoop();
   });
   hitArea.addEventListener('click', (e) => {
-    if (e.pointerType !== 'mouse') scrubToClientX(e.clientX);
+    if (e.pointerType === 'touch') {
+      manual = true;
+      scrubToClientX(e.clientX);
+    }
   });
 
   canvas.hidden = false;
-
   let dirtySize = true;
-  let inRange = false;
-  let ro = null;
-
-  const observer = new IntersectionObserver(([entry]) => {
-    const near = Boolean(entry?.isIntersecting);
-    visible = near;
-    if (near) {
-      if (!inRange) inRange = true;
-      if (dirtySize) {
-        dirtySize = false;
-        size();
-      }
-      invalidate();
-      syncLoop();
-    } else {
+  function prepare() {
+    if (!visible || page.hidden || !dirtySize) return;
+    dirtySize = false;
+    size();
+  }
+  function refresh() {
+    if (page.hidden || !visible) {
       loopTl?.kill();
-      loopTl = null;
+      steerTween?.kill();
+      return;
     }
-  }, { rootMargin: '450px 0px' });
+    if (window.PortfolioScenes?.moving()) window.PortfolioScenes.whenStill(prepare);
+    else prepare();
+    lastCut = -1;
+    invalidate();
+    syncLoop();
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    refresh();
+  });
   observer.observe(canvas);
-  ro = new ResizeObserver(() => {
+  const ro = new ResizeObserver(() => {
     dirtySize = true;
-    if (visible || inRange) {
-      dirtySize = false;
-      size();
-    }
+    if (!visible) return;
+    if (window.PortfolioScenes) window.PortfolioScenes.whenStill(prepare);
+    else prepare();
   });
   ro.observe(canvas);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      loopTl?.kill();
-      loopTl = null;
-    } else if (visible) {
-      invalidate();
-      syncLoop();
-    }
-  });
+  if (window.PortfolioScenes) window.PortfolioScenes.onVisibility(refresh);
+  else document.addEventListener('visibilitychange', refresh);
 
   return {
     enable(active) {
@@ -309,17 +336,17 @@ window.createTerrain = function createTerrain() {
       if (!active) {
         loopTl?.kill();
         loopTl = null;
-        state.cut = 31;
+        if (!manual) state.cut = 31;
         invalidate();
       } else {
         syncLoop();
       }
     },
     enter() {
-      if (!motion || !window.gsap) return;
+      if (manual || !visible || page.hidden || pointerHovering || !motion || !window.gsap) return;
       loopTl?.kill();
-      loopTl = gsap.fromTo(state, { cut: 14 }, {
-        cut: 32,
+      loopTl = gsap.to(state, {
+        cut: 36,
         duration: .95,
         ease: 'power3.out',
         onUpdate: invalidate,

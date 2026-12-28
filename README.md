@@ -1,73 +1,50 @@
-# Kartik Latthe — Portfolio
+# Kartik Latthe’s portfolio
 
-**Live Site:** [kartiklatthe.vercel.app](https://kartiklatthe.vercel.app/)
+[Live portfolio](https://kartiklatthe.vercel.app/) for Kartik Latthe, a computer science student in Bengaluru working on backend systems, APIs and machine learning.
 
-Personal engineering portfolio and interactive project showcase for Kartik Latthe — Computer Science student in Bengaluru focused on backend engineering, APIs, and machine learning.
+The site uses static HTML, CSS and JavaScript. GSAP, ScrollTrigger, Lenis, a custom Three.js bundle and the fonts are served locally. The build has no npm dependencies.
 
-Built as a static, dependency-free web application with all fonts, styles, and motion libraries self-hosted for instant loads and consistent rendering.
+## Explore the site
 
-## Highlights
+- Scroll or swipe to open the laptop and reveal the live portrait. **Skip intro** opens the portrait directly. Scroll back to reverse the sequence. Hover over the portrait or focus its orbit control to reveal the photo’s color.
+- **Index** shows the current chapter and previews destinations with abstract ribbons that fold into a different shape for each chapter. Use the section links to jump, **Escape** to close, or **Ctrl/Command + K** to search. The **Motion** setting in Index can override the system preference.
+- Open a title or illustration in **Selected work** to see the corresponding interactive case study. **Selected work** on the case page returns to the originating entry. **Next case study** follows the catalog order.
+- The particle KL flies into the Profile gyroscope and becomes its gold center. Scroll through **Study**, **Build** and **Practice**, or select a Profile tab. In **Credentials**, use the arrows, tabs or a swipe to browse scans. Open a scan for zoom and pan.
 
-- **Hero & Masthead Navigation:** Adaptive contrast header (`cover`, `light`, `dark`), expanding navigation index with reduced-motion toggle, and scroll-linked orbital parallax.
-- **Notebook & 3D `KL` Mark:** Sticky architectural spread paired with a custom-extruded interactive WebGL monogram (`assets/motion/kl-stamp.js`) synced to study, stack, and DSA practice sheets.
-- **Selected Work Exhibition:** Asymmetric 3D parallax showcases with continuous pointer reactivity across standalone case studies (`projects/`):
-  - **TerraSentinel** — Geospatial landslide susceptibility pipeline & interactive relief terrain (`FastAPI`, `XGBoost`, `PostGIS`)
-  - **IntelliType** — Bayesian touchscreen key decoder (`Python`, `NumPy`, `Trie`)
-  - **College Admission System** — Concurrency-safe admissions workflow backed by ACID MySQL triggers (`React`, `Express`, `MySQL`)
-- **Credentials Deck:** 3D fanned certificate stack driven by structured data (`assets/data/certificates.json`), keyboard navigation, and FLIP fullscreen viewer (`assets/motion/certificates.js`).
-- **Performance & Accessibility:** Unified adaptive smooth scroll (`Lenis` + `GSAP`), IntersectionObserver-gated animations, self-hosted `.woff2` typography (`Bricolage Grotesque`, `Onest`, `JetBrains Mono`), full keyboard focus parity, and `prefers-reduced-motion` support.
+See the [design notes](docs/design.md) for the visual system and the [interaction and performance notes](docs/phase-1.md) for test coverage and measurements.
 
-## Project Structure
+## Develop locally
 
-```text
-.
-├── index.html                   # Main portfolio entry & synced sections
-├── styles.css                   # Core layout, design tokens & responsive rules
-├── portfolio.js                 # Navigation index, tab sync & clipboard interactions
-├── projects/                    # Standalone interactive case study pages
-│   ├── terrasentinel.html
-│   ├── intellitype.html
-│   └── admissions.html
-├── assets/
-│   ├── data/                    # JSON catalogs for projects & certificates
-│   ├── motion/                  # GSAP scroll choreography, WebGL & FLIP viewers
-│   ├── vendor/                  # Vendored GSAP, Lenis & custom Three.js subset
-│   ├── fonts/                   # Self-hosted .woff2 fonts & OFL licenses
-│   └── certs/                   # Certificate scans (.webp)
-├── scripts/
-│   └── sync-content.mjs         # Deterministic JSON -> HTML catalog sync
-├── 404.html                     # Custom not-found page
-├── robots.txt                   # Search engine crawl configuration
-└── _headers                     # Static security & cache headers (Cloudflare / Netlify)
-```
-
-## Local Development & Content Updates
-
-Preview locally from the repository root:
+Use Node.js and Python 3.
 
 ```sh
-python3 -m http.server 4173 --bind 127.0.0.1
+npm run build
+npm run check
+npm run preview
 ```
 
-To preview the current branch on a phone, connect both devices to the same Wi-Fi and run this from the repository root:
+Open [the local preview](http://127.0.0.1:4173/). Rebuild after editing sources or catalogs. `npm run check` verifies the generated HTML and bundles without rewriting them.
 
-```sh
-python3 -m http.server 4173 --bind 0.0.0.0
-```
+| Path | What to edit |
+| --- | --- |
+| `index.html`, `styles.css`, `portfolio.js` | Homepage structure, shared layout, Index and navigation |
+| `assets/cover.css`, `assets/typography.css` | Opening composition and shared typography |
+| `assets/motion/` | Scroll choreography, artwork transitions, WebGL scenes and scan viewer |
+| `projects/` | Case-study pages and shared case styles and interactions |
+| `assets/data/` | Project and certificate catalogs |
+| `scripts/sync-content.mjs` | Templates for generated catalog sections |
+| `scripts/build-bundles.mjs` | Bundle manifests, minification and version pins |
 
-Open `http://<computer-wifi-IP>:4173/` on the phone (on Linux, `ip -brief -4 addr` lists the addresses). At the top of the page, swipe up to open the 3D workstation. Try rotating partway through, scrolling back, and tapping **Skip intro**. With reduced motion enabled or WebGL unavailable, the portrait appears directly. Stop the server with `Ctrl+C`.
+The HTML currently references homepage bundles at **v28** and case-study bundles at **v26**. Publishing changed assets requires new version suffixes. Update the build pins and corresponding HTML references together so visitors with cached assets get the new files. Commit the generated files with their sources.
 
-Projects (`assets/data/projects.json`) and credentials (`assets/data/certificates.json`) sync directly into `index.html` with zero runtime overhead:
+### Add, replace or reorder a project
 
-```sh
-node scripts/sync-content.mjs          # Apply JSON changes to index.html
-node scripts/sync-content.mjs --check  # Verify HTML matches JSON catalogs
-```
+1. Edit `assets/data/projects.json`. Include a unique `slug`, `title`, `domain`, `summary`, `tools`, `caseStudyUrl`, `githubUrl`, `image`, `width`, `height` and `alt`. Custom demos are optional. A plain illustration works. Optional `shareImage` points to a local 1200 × 630 JPEG.
+2. For a local case, add an HTML page under `projects/`. Keep the `data-arrival` script, `data-case` on the body, return links with `data-return-slug`, and the generated `SHARE` and `NEXT` comment pairs. Place the artwork or demo in `.cs-stage-visual` for the page transition. Write the case narrative and any demo controls in the page.
+3. Run the build and check commands. Catalog order sets the Work list, search results, case numbers and next links. The last case points back to Work.
 
-## Links
+### Add a certificate
 
-- **Portfolio:** [kartiklatthe.vercel.app](https://kartiklatthe.vercel.app/)
-- **GitHub:** [github.com/KartikRL1201](https://github.com/KartikRL1201)
-- **LinkedIn:** [linkedin.com/in/kartik-latthe-02568632b](https://www.linkedin.com/in/kartik-latthe-02568632b/)
-- **LeetCode:** [leetcode.com/u/KartikRL1201](https://leetcode.com/u/KartikRL1201/)
-- **Email:** [kartiklatthe9@gmail.com](mailto:kartiklatthe9@gmail.com)
+Put the scan under `assets/certs/` and add a record to `assets/data/certificates.json` with a unique `id`, `title`, `issuedDetail`, `credentialId`, `skills`, `image`, `width`, `height` and `alt`. Add `merit` if it applies and `verifyUrl` if a verification page exists. Rebuild and check the record and fullscreen scan. Edits inside generated comment pairs are overwritten by the build.
+
+[Kartik on GitHub](https://github.com/KartikRL1201) · [LinkedIn](https://www.linkedin.com/in/kartik-latthe-02568632b/) · [LeetCode](https://leetcode.com/u/KartikRL1201/) · [Email](mailto:kartiklatthe9@gmail.com)

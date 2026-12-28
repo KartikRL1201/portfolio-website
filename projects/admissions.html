@@ -9,16 +9,35 @@
   <meta property="og:type" content="article">
   <meta property="og:title" content="College Admission System — Kartik Latthe">
   <meta property="og:description" content="A React, Express and MySQL admissions portal by Kartik Latthe for tracking applications and enforcing college seat quotas.">
-  <meta name="twitter:card" content="summary">
+  <!-- SHARE:START -->
+  <link rel="canonical" href="https://kartiklatthe.vercel.app/projects/admissions.html">
+  <meta property="og:url" content="https://kartiklatthe.vercel.app/projects/admissions.html">
+  <meta property="og:image" content="https://kartiklatthe.vercel.app/assets/share/admissions.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="College Admission System — An admissions folder with an application record and enrollment chart">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- SHARE:END -->
   <title>College Admission System — Kartik Latthe</title>
   <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="case-study.v19.min.css">
-  <script>try{if(sessionStorage.getItem('kl-route-transition'))document.documentElement.classList.add('is-curtain-entering');}catch{}</script>
-  <script src="case-study.v19.min.js" defer></script>
+  <link rel="stylesheet" href="case-study.v26.min.css">
+  <script data-arrival>
+    try {
+      const token = JSON.parse(sessionStorage.getItem('kl-route-transition'));
+      if (token?.path === location.pathname && Date.now() - token.ts < 6000) {
+        const root = document.documentElement;
+        if (token.art && new URL(token.art).origin === location.origin) {
+          root.style.setProperty('--arrival-art', 'url("' + token.art + '")');
+        }
+        if (!token.instant) root.classList.add('is-curtain-entering');
+      }
+    } catch {}
+  </script>
+  <script src="case-study.v26.min.js" defer></script>
 </head>
-<body class="cs-body" data-case="admissions">
+<body class="cs-body" data-case="admissions" data-art="../assets/admissions.svg">
   <div class="scroll-progress" aria-hidden="true"></div>
   <div class="cursor" aria-hidden="true"></div>
   <a class="skip" href="#project">Skip to project</a>
@@ -59,20 +78,14 @@
         <div class="cs-hero-head">
           <div>
             <h1 class="cs-title">College Admission System</h1>
-            <p class="cs-dateline">Full-Stack ACID Portal · May–Jun 2026</p>
+            <p class="cs-dateline">Full-stack portal · May–Jun 2026</p>
           </div>
-          <p class="cs-thesis">Full-stack React, Express, and MySQL admissions workflow enforcing department seat quotas directly inside database triggers and cursors — preventing concurrent double-booking at the storage layer.</p>
+          <p class="cs-thesis">I built a portal where applicants can follow their applications and staff can review them. The hardest part was deciding who gets the last seat when two requests arrive together.</p>
         </div>
-
-        <dl class="cs-meta-row">
-          <div class="cs-meta-item"><dt>Stack &amp; Auth</dt><dd>React · Node.js / Express · REST APIs · JWT RBAC</dd></div>
-          <div class="cs-meta-item"><dt>Database Engine</dt><dd>MySQL ACID triggers, procedures &amp; cursors</dd></div>
-          <div class="cs-meta-item"><dt>Guarantee</dt><dd>Zero concurrent quota over-allocation</dd></div>
-        </dl>
 
         <figure class="cs-stage">
           <div class="cs-stage-visual">
-            <svg class="cs-stage-svg" viewBox="0 0 880 390" role="img" aria-label="Interactive concurrent SQL seat quota race visualizer">
+            <svg class="cs-stage-svg" viewBox="0 0 880 390" role="img" aria-label="Simulation of two approvals competing for the last seat">
               <rect width="880" height="390" fill="#181408"/>
               <!-- Transaction boundary dividers -->
               <g stroke="#ffffff14" stroke-width="1" stroke-dasharray="3 5" aria-hidden="true">
@@ -80,56 +93,65 @@
               </g>
 
               <!-- Pipeline conduits -->
-              <g stroke="#5a4c20" stroke-width="2" fill="none" stroke-dasharray="6 6">
-                <path d="M200 116 H658"/>
-                <path d="M442 116 V164"/>
-                <path d="M200 254 H358"/>
+              <g stroke="#967e3a" stroke-width="2.5" fill="none" stroke-dasharray="6 6">
+                <path d="M200 116 H272 L316 174 H358"/>
+                <path d="M526 195 H658"/>
+                <path d="M200 254 H272 L316 216 H358"/>
               </g>
 
               <!-- Architectural Nodes -->
-              <g font-family="'JetBrains Mono', monospace" font-size="13" text-anchor="middle">
+              <g class="race-nodes" font-family="'JetBrains Mono', monospace" font-size="15" text-anchor="middle">
                 <g transform="translate(56 80)">
                   <rect width="144" height="72" rx="12" fill="#251f0d" stroke="#facc15" stroke-width="1.5"/>
-                  <text x="72" y="34" fill="#fff">Req A</text>
-                  <text x="72" y="53" font-size="11" fill="#eab308">POST /allocate</text>
+                  <text class="race-label" x="72" y="34" fill="#fff">Req A</text>
+                  <text class="race-detail" x="72" y="54" font-size="13" fill="#eab308">Approval</text>
                 </g>
                 <g transform="translate(56 218)">
                   <rect width="144" height="72" rx="12" fill="#251f0d" stroke="#facc15" stroke-width="1.5"/>
-                  <text x="72" y="34" fill="#fff">Req B</text>
-                  <text x="72" y="53" font-size="11" fill="#eab308">POST /allocate</text>
+                  <text class="race-label" x="72" y="34" fill="#fff">Req B</text>
+                  <text class="race-detail" x="72" y="54" font-size="13" fill="#eab308">Approval</text>
                 </g>
 
-                <g id="mysql-lock-badge" transform="translate(358 164)">
+                <g id="mysql-lock-badge" transform="translate(358 127)">
                   <rect width="168" height="136" rx="14" fill="#1e293b" stroke="#60a5fa" stroke-width="2"/>
-                  <text x="84" y="36" fill="#93c5fd" font-weight="700">MySQL TRIGGER</text>
-                  <text x="84" y="62" fill="#f8fafc" font-size="12">BEFORE INSERT</text>
-                  <text x="84" y="88" fill="#facc15" font-size="12">CHECK quota &gt; 0</text>
-                  <text x="84" y="114" fill="#94a3b8" font-size="11">Row-level ACID lock</text>
+                  <text class="race-detail" x="84" y="36" fill="#93c5fd" font-weight="700">MySQL TRIGGER</text>
+                  <text class="race-detail" x="84" y="62" fill="#f8fafc" font-size="14">AFTER UPDATE</text>
+                  <text class="race-detail" x="84" y="88" fill="#facc15" font-size="14">Check seats</text>
+                  <text class="race-detail" x="84" y="114" fill="#94a3b8" font-size="13">Update count</text>
+                  <text class="race-compact" x="84" y="58" fill="#93c5fd">MySQL</text>
+                  <text class="race-compact" x="84" y="99" fill="#fff">trigger</text>
                 </g>
 
-                <g transform="translate(658 69)">
+                <g transform="translate(658 148)">
                   <rect width="166" height="94" rx="14" fill="#14291d" stroke="#4ade80" stroke-width="1.8"/>
-                  <text x="83" y="40" fill="#dcfce7" font-weight="700">Department Table</text>
+                  <text class="race-detail" x="83" y="40" fill="#dcfce7" font-weight="700">Department</text>
                   <text data-race-seats x="83" y="67" fill="#facc15" font-size="15" font-weight="700">1 seat</text>
                 </g>
               </g>
 
               <!-- Moving Transaction Packets -->
-              <g id="race-pkt-a" transform="translate(194 101)">
+              <g id="race-pkt-a" transform="translate(206 101)">
                 <rect width="62" height="30" rx="15" fill="#4ade80"/>
                 <text x="31" y="19" text-anchor="middle" fill="#052e16" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700">TX A</text>
               </g>
-              <g id="race-pkt-b" transform="translate(194 239)">
+              <g id="race-pkt-b" transform="translate(206 239)">
                 <rect width="62" height="30" rx="15" fill="#fda4af"/>
                 <text x="31" y="19" text-anchor="middle" fill="#4c0519" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700">TX B</text>
               </g>
             </svg>
           </div>
           <figcaption class="cs-stage-caption">
-            <span class="cs-caption-seq"><span data-race-a>Req A · <strong>COMMIT</strong></span><span class="cs-caption-sep" aria-hidden="true">/</span><span data-race-b>Req B · <span class="cs-caption-rollback">ROLLBACK</span></span></span>
-            <button class="cs-stage-btn" type="button" data-race-fire>Trigger Race</button>
+            <span class="cs-caption-seq" aria-live="polite"><span data-race-a>Req A · <strong>COMMIT</strong></span><span class="cs-caption-sep" aria-hidden="true">/</span><span data-race-b>Req B · <span class="cs-caption-rollback">ROLLBACK</span></span></span>
+            <button class="cs-stage-btn" type="button" data-race-fire>Run simulation</button>
+            <span class="cs-demo-note">The simulation alternates which request gets the last seat.</span>
           </figcaption>
         </figure>
+
+        <dl class="cs-meta-row">
+          <div class="cs-meta-item"><dt>Stack &amp; Auth</dt><dd>React · Node.js / Express · REST APIs · JWT RBAC</dd></div>
+          <div class="cs-meta-item"><dt>Database</dt><dd>MySQL triggers, procedures &amp; cursors</dd></div>
+          <div class="cs-meta-item"><dt>Capacity check</dt><dd>On approval of an application</dd></div>
+        </dl>
       </div>
     </section>
 
@@ -137,7 +159,7 @@
       <div class="wrap">
         <section class="cs-section" aria-labelledby="s-problem">
           <h2 id="s-problem" class="cs-section-label">Problem</h2>
-          <p class="cs-prose" data-scrub-statement>An admissions portal has two jobs: make it clear to follow an application through review, and make sure the last remaining seat can never be assigned twice when two requests arrive together.</p>
+          <p class="cs-prose">Two requests can see the same vacancy before either has finished updating the seat count. An extra admission would put the department over its quota.</p>
         </section>
 
         <section class="cs-section" aria-labelledby="s-contrib">
@@ -157,8 +179,9 @@
         <section class="cs-section" aria-labelledby="s-decision">
           <h2 id="s-decision" class="cs-section-label">Key decision</h2>
           <div class="cs-decision-quote">
-            <p class="cs-decision-headline">Enforce seat quotas inside MySQL triggers and cursors rather than optimistic API checks.</p>
-            <p class="cs-prose">Validating capacity inside storage-layer <code>BEFORE INSERT</code> triggers and stored procedures prevents simultaneous registration requests from reading stale counts and over-allocating the final seat.</p>
+            <p class="cs-decision-headline">Check capacity when staff approve an application.</p>
+            <p class="cs-prose">My <code>AFTER UPDATE</code> trigger checks the department’s remaining seats when an application changes to Approved. It rejects the approval if the count is zero. The simulation shows the intended order of events. A concurrent database test would be needed to confirm what happens when two approvals overlap.</p>
+            <a class="cs-source" href="https://github.com/KartikRL1201/Admission-System-Project/blob/main/SQL/trigger.sql">Read the seat allocation trigger <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
           </div>
         </section>
 
@@ -171,7 +194,7 @@
             <span class="cs-tool-tag">Node.js</span>
             <span class="cs-tool-tag">Express.js</span>
             <span class="cs-tool-tag">React.js</span>
-            <span class="cs-tool-tag">ACID Triggers &amp; Procedures</span>
+            <span class="cs-tool-tag">Triggers &amp; procedures</span>
             <span class="cs-tool-tag">JWT RBAC</span>
           </div>
         </section>
@@ -181,19 +204,21 @@
 
   <footer class="cs-next-band">
     <div class="wrap">
+      <!-- NEXT:START -->
       <a class="cs-next-link" href="../index.html#projects" data-transition="origin">
         <div>
-          <span class="cs-next-kicker">End of case studies · Return</span>
+          <span class="cs-next-kicker">Selected work · 03 / 03</span>
           <div class="cs-next-title">
-            <span>Back to Home</span>
+            <span>Back to selected work</span>
             <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
           </div>
-          <p class="cs-next-meta">Return to the exact spot in Selected work where you entered.</p>
+
         </div>
-        <div class="cs-next-thumb" aria-hidden="true">
-          <img src="../assets/mark.svg" alt="" width="120" height="120" style="object-fit:contain;padding:24px;background:#244fe4;">
+        <div class="cs-next-thumb">
+          <img src="../assets/mark.svg" alt="" width="300" height="150" loading="lazy">
         </div>
       </a>
+      <!-- NEXT:END -->
     </div>
   </footer>
 </body>

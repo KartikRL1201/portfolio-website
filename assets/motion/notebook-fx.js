@@ -1,19 +1,10 @@
-// Kinetic effects for #notebook (Study / Build / Practice) + Smooth Ink-to-Dot
-// Matrix cursor dissolve across Hero, Notebook, Selected Work & Credentials.
-// Pure mouse-and-scroll reactive craft with viewport/visibility-gated RAF loops.
+// Letterform trails and interactive notebook instruments.
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const clamp = (lo, hi, v) => Math.max(lo, Math.min(hi, v));
-  const smoothstep = (e0, e1, x) => {
-    const t = clamp(0, 1, (x - e0) / (e1 - e0 || 1));
-    return t * t * (3 - 2 * t);
-  };
-
   let motionOn = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let activeTurn = null;
-  let maskSeq = 0;
-  let introPlayed = false;
   let currentSheetIdx = 0;
   let disposers = [];
   let particleFields = [];
@@ -27,55 +18,7 @@
     cover: ['#facc15', '#bfdbfe'],
   };
 
-  // --- Print-Effects Recipe: `writeOn` brushed SVG mask reveal ---
-  function writeOnElement(target, duration = 0.68) {
-    if (!target || !motionOn || !window.gsap) return null;
-    const style = getComputedStyle(target);
-    const lh = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2 || 28;
-    const h = target.getBoundingClientRect().height || lh;
-    const lines = Math.max(1, Math.round(h / lh));
-    const ns = 'http://www.w3.org/2000/svg';
-    const defs = document.createElementNS(ns, 'svg');
-    defs.setAttribute('aria-hidden', 'true');
-    Object.assign(defs.style, { position: 'absolute', width: '0', height: '0', pointerEvents: 'none' });
-    const id = `nb-write-${++maskSeq}`;
-    const band = 1 / lines;
-    const strokes = Array.from({ length: lines }, (_, i) => {
-      const y = band * (i + 0.5);
-      const park = (1 + band * 0.65 + 0.06).toFixed(4);
-      return `<path d="M-0.02 ${(y + band * 0.04).toFixed(4)}Q0.42 ${(y - band * 0.05).toFixed(4)} 1.03 ${(y + band * 0.02).toFixed(4)}" pathLength="1" stroke-dasharray="1 ${Number(park) + 1}" stroke-dashoffset="${park}" fill="none" stroke="white" stroke-linecap="round" stroke-width="${(band * 1.2).toFixed(4)}"/>`;
-    }).join('');
-    defs.innerHTML = `<defs><mask id="${id}" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox">${strokes}</mask></defs>`;
-    document.body.append(defs);
-
-    target.style.setProperty('mask', `url(#${id})`);
-    target.style.setProperty('-webkit-mask', `url(#${id})`);
-    const paths = $$('path', defs);
-    let cleaned = false;
-    const cleanup = () => {
-      if (cleaned) return;
-      cleaned = true;
-      defs.remove();
-      target.style.removeProperty('mask');
-      target.style.removeProperty('-webkit-mask');
-    };
-    const tl = gsap.timeline({ onComplete: cleanup });
-    paths.forEach((p, i) => {
-      tl.to(p, {
-        attr: { 'stroke-dashoffset': 0 },
-        duration: duration / lines + 0.14,
-        ease: 'power1.inOut',
-      }, i * (duration / lines) * 0.72);
-    });
-    return {
-      revert() {
-        tl.kill();
-        cleanup();
-      },
-    };
-  }
-
-  // --- KPR / Lusion crisp 3D edge-turn sheet swap ---
+  // Roll the facing pages over a horizontal axle as the instrument turns.
   function peelTransition(outgoing, incoming) {
     activeTurn?.revert();
     activeTurn = null;
@@ -86,7 +29,7 @@
     }
 
     const dir = Number(incoming.dataset.sheet || 0) >= Number(outgoing.dataset.sheet || 0) ? 1 : -1;
-    const sels = ['.study-editorial', '.study-stats', '.build-skill-theater', '.practice-bottom-stage'];
+    const sels = ['.study-editorial', '.build-skill-theater', '.practice-bottom-stage'];
     const outTargets = sels.map((s) => $(s, outgoing)).filter(Boolean);
     const inTargets = sels.map((s) => $(s, incoming)).filter(Boolean);
 
@@ -107,19 +50,20 @@
     if (outTargets.length) {
       tl.to(outTargets, {
         opacity: 0,
-        rotationY: dir * -12,
-        x: dir * -18,
-        transformPerspective: 1100,
-        duration: 0.24,
+        rotationX: dir * 46,
+        y: dir * -48,
+        z: -90,
+        transformPerspective: 1250,
+        duration: 0.28,
         ease: 'power2.in',
       }, 0);
     }
     if (inTargets.length) {
       tl.fromTo(
         inTargets,
-        { opacity: 0, rotationY: dir * 14, x: dir * 24, transformPerspective: 1100 },
-        { opacity: 1, rotationY: 0, x: 0, duration: 0.44, ease: 'power3.out', stagger: 0.06 },
-        0.1
+        { opacity: 0, rotationX: dir * -50, y: dir * 80, z: -130, transformPerspective: 1250 },
+        { opacity: 1, rotationX: 0, y: 0, z: 0, duration: 0.55, ease: 'power3.out', stagger: 0.065 },
+        0.15
       );
     }
 
@@ -131,7 +75,7 @@
     };
   }
 
-  // --- Smooth Localized Pioneer / Inaacionalikil Ink-to-Dots Dissolve Engine ---
+  // --- Sample ink once, then lift staggered rows of ink along the stroke ---
   function createDotMatrixField(stageEl) {
     const textEl = $('.dot-text', stageEl);
     const canvas = $('.dot-particles', stageEl);
@@ -142,8 +86,7 @@
     const theme = stageEl.dataset.dotTheme || 'light';
     const padX = Number(stageEl.dataset.dotPadX || 32);
     const padY = Number(stageEl.dataset.dotPadY || 24);
-    const radius = Number(stageEl.dataset.dotRadius || 84);
-    const forceMul = Number(stageEl.dataset.dotForce || 5.4);
+    const span = Number(stageEl.dataset.dotSpan || 84);
     const step = Number(stageEl.dataset.dotStep || 3);
     const sparks = DOT_THEMES[theme] || DOT_THEMES.light;
     const isHero = stageEl.classList.contains('dot-stage--hero');
@@ -155,18 +98,12 @@
     let inView = false;
     let heat = 0;
     let burstHeat = 0;
-    let holeR = 0;
     let sampledW = 0;
     let sampledH = 0;
-    const ptr = { x: 0, y: 0, inside: false };
+    const ptr = { x: 0, y: 0, ux: 1, uy: 0, inside: false };
 
-    function clearVisualMask() {
-      delete textEl.dataset.dotActive;
-      textEl.style.removeProperty('--dot-x');
-      textEl.style.removeProperty('--dot-y');
-      textEl.style.removeProperty('--dot-r');
-      textEl.style.removeProperty('--dot-core');
-      textEl.style.removeProperty('--dot-mid');
+    function clearTrail() {
+      heat = burstHeat = 0;
       textEl.style.removeProperty('opacity');
       canvas.style.opacity = '0';
     }
@@ -259,90 +196,62 @@
 
     function stepFrame() {
       raf = 0;
-      if (!inView || !motionOn || !pts.length || document.hidden) {
-        clearVisualMask();
+      if (!inView || !motionOn || !pts.length || window.PortfolioScenes.hidden || window.PortfolioScenes.moving()) {
+        clearTrail();
         return;
       }
 
-      const targetHeat = ptr.inside ? 1 : 0;
-      heat += (targetHeat - heat) * (ptr.inside ? 0.14 : 0.11);
-      const targetR = ptr.inside ? radius * 1.18 : 0;
-      holeR += (targetR - holeR) * (ptr.inside ? 0.15 : 0.12);
-      burstHeat *= 0.89;
-
-      const dpr = canvas.width / Math.max(1, w);
+      // A wedge trails the pen. Each row peels away on a slightly
+      // different bearing. Keep the underlying ink intact at all times.
+      const dpr = canvas.width / w;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
-
-      let anyMoving = ptr.inside || heat > 0.015 || burstHeat > 0.02;
-      const pushR = radius * Math.max(0.3, heat);
-
-      for (let i = 0; i < pts.length; i++) {
-        const p = pts[i];
-        const dxC = p.x - ptr.x;
-        const dyC = p.y - ptr.y;
-        const distC = Math.hypot(dxC, dyC);
-
-        if (ptr.inside && distC < pushR && distC > 1) {
-          const force = ((pushR - distC) / pushR) * forceMul * Math.max(0.25, heat);
-          p.vx += (dxC / distC) * force;
-          p.vy += (dyC / distC) * force;
+      const { x, y, ux, uy } = ptr;
+      for (const p of pts) {
+        const dx = p.ox - x, dy = p.oy - y;
+        const along = (dx * ux + dy * uy) / span;
+        const across = (dy * ux - dx * uy) / span;
+        const wake = Math.max(0, 1 - Math.abs(along + .34) / .94);
+        const blade = Math.max(0, 1 - Math.abs(across + .28 * along) / (.08 + .23 * wake));
+        const lift = wake * blade * heat;
+        let alpha = lift;
+        if (lift > .01) {
+          const rake = (p.oy % 11) / 11;
+          const pull = span * lift * (.23 + .42 * rake);
+          p.vx += (ux + uy * .55) * pull * .25;
+          p.vy += (uy - ux * .55) * pull * .25;
         }
-        p.vx += (p.ox - p.x) * 0.18;
-        p.vy += (p.oy - p.y) * 0.18;
-        p.vx *= 0.74;
-        p.vy *= 0.74;
+        if (!p.vx && !p.vy && !burstHeat) continue;
+        p.vx = (p.vx + (p.ox - p.x) * .19) * .69;
+        p.vy = (p.vy + (p.oy - p.y) * .19) * .69;
         p.x += p.vx;
         p.y += p.vy;
-
-        const disp = Math.abs(p.ox - p.x) + Math.abs(p.oy - p.y);
-        if (Math.abs(p.vx) > 0.08 || Math.abs(p.vy) > 0.08 || disp > 0.28) {
-          anyMoving = true;
+        const disp = Math.abs(p.x - p.ox) + Math.abs(p.y - p.oy);
+        if (disp < .25 && Math.abs(p.vx) + Math.abs(p.vy) < .2) {
+          p.x = p.ox;
+          p.y = p.oy;
+          p.vx = p.vy = 0;
         }
-
-        // Compute smooth particle fade so dots emerge organically inside the dissolving aperture or burst
-        let alpha = burstHeat;
-        if (heat > 0.01) {
-          const localMask = 1 - smoothstep(holeR * 0.52, holeR * 1.14, distC);
-          const motionAlpha = clamp(0, 1, disp * 0.14);
-          alpha = Math.max(alpha, Math.max(localMask, motionAlpha) * heat);
-        }
-        if (alpha <= 0.025) continue;
-        ctx.globalAlpha = clamp(0, 1, alpha);
+        alpha = Math.max(alpha, burstHeat, Math.min(1, disp / 12) * heat * 3);
+        if (alpha < .035) continue;
+        ctx.globalAlpha = Math.min(.95, alpha);
         ctx.fillStyle = p.c;
-        ctx.fillRect(p.x - p.s * 0.5, p.y - p.s * 0.5, p.s, p.s);
+        ctx.fillRect(p.x, p.y, p.s + Math.min(5, Math.abs(p.vx)), p.s);
       }
-      ctx.globalAlpha = 1;
-
-      if (anyMoving) {
-        canvas.style.opacity = '1';
-        if (burstHeat > 0.03) {
-          textEl.style.opacity = (1 - burstHeat * 0.92).toFixed(3);
-        } else {
-          textEl.style.removeProperty('opacity');
-        }
-        if (heat > 0.012) {
-          textEl.dataset.dotActive = 'true';
-          textEl.style.setProperty('--dot-x', `${(ptr.x - padX).toFixed(1)}px`);
-          textEl.style.setProperty('--dot-y', `${(ptr.y - padY).toFixed(1)}px`);
-          textEl.style.setProperty('--dot-r', `${holeR.toFixed(1)}px`);
-          textEl.style.setProperty('--dot-core', clamp(0, 1, 1 - heat).toFixed(3));
-          textEl.style.setProperty('--dot-mid', clamp(0, 1, 1 - heat * 0.62).toFixed(3));
-        } else {
-          delete textEl.dataset.dotActive;
-        }
-        raf = requestAnimationFrame(stepFrame);
-      } else {
-        heat = 0;
-        burstHeat = 0;
-        holeR = 0;
-        clearVisualMask();
+      heat *= .84;
+      burstHeat *= .86;
+      if (heat < .015 && burstHeat < .02) {
+        clearTrail();
+        return;
       }
+      canvas.style.opacity = '1';
+      if (burstHeat > .03) textEl.style.opacity = 1 - burstHeat * .85;
+      else textEl.style.removeProperty('opacity');
+      raf = requestAnimationFrame(stepFrame);
     }
 
-    const kick = () => {
-      if (!inView || !motionOn) return;
-      const r = textEl.getBoundingClientRect();
+    const kick = (r = textEl.getBoundingClientRect()) => {
+      if (!inView || !motionOn || window.PortfolioScenes.moving()) return;
       if (!pts.length || Math.round(r.width) !== sampledW || Math.round(r.height) !== sampledH) {
         if (!sample()) return;
       }
@@ -373,27 +282,31 @@
     const fineMouse = matchMedia('(hover: hover) and (pointer: fine)');
     const onMove = (e) => {
       if (e.pointerType !== 'mouse' || !fineMouse.matches || !motionOn) return;
-      if (isHero && document.documentElement.classList.contains('is-laptop-pending')) return;
+      if (isHero && stageEl.closest('.is-projecting')) return;
       const r = textEl.getBoundingClientRect();
-      ptr.x = e.clientX - r.left + padX;
-      ptr.y = e.clientY - r.top + padY;
+      const x = e.clientX - r.left + padX;
+      const y = e.clientY - r.top + padY;
+      const dx = x - ptr.x, dy = y - ptr.y;
+      const speed = Math.hypot(dx, dy);
+      if (ptr.inside && speed > .4) {
+        ptr.ux = dx / speed;
+        ptr.uy = dy / speed;
+        heat = Math.min(1, heat + speed / 24);
+        kick(r);
+      }
+      ptr.x = x;
+      ptr.y = y;
       ptr.inside = true;
-      kick();
     };
-    const onLeave = () => {
-      ptr.inside = false;
-      if (heat > 0.015 || raf) kick();
-    };
+    const onLeave = () => { ptr.inside = false; };
 
     const io = new IntersectionObserver(([entry]) => {
       inView = Boolean(entry?.isIntersecting);
       if (!inView && raf) {
         cancelAnimationFrame(raf);
         raf = 0;
-        heat = 0;
-        burstHeat = 0;
-        holeR = 0;
-        clearVisualMask();
+        ptr.inside = false;
+        clearTrail();
       }
     }, { rootMargin: '100px' });
     io.observe(stageEl);
@@ -404,8 +317,9 @@
     ro.observe(textEl);
 
     const onDown = (e) => {
-      if (!motionOn || !fineMouse.matches || e.button !== 0) return;
-      if (stageEl.dataset.dotBurst === '1') scatterBurst(0.85);
+      if (!motionOn || e.button !== 0) return;
+      if (e.pointerType === 'touch') scatterBurst(.5);
+      else if (stageEl.dataset.dotBurst === '1') scatterBurst(.85);
     };
     stageEl.addEventListener('pointermove', onMove, { passive: true });
     stageEl.addEventListener('pointerleave', onLeave);
@@ -423,7 +337,7 @@
         stageEl.removeEventListener('pointermove', onMove);
         stageEl.removeEventListener('pointerleave', onLeave);
         stageEl.removeEventListener('pointerdown', onDown);
-        clearVisualMask();
+        clearTrail();
       },
     };
   }
@@ -436,14 +350,14 @@
     let prevTs = performance.now();
     function tick(ts) {
       sealState.raf = 0;
-      if (!sealState.inView || !motionOn || document.hidden) return;
+      if (!sealState.inView || !motionOn || window.PortfolioScenes.hidden) return;
       const dt = Math.min(0.05, Math.max(0.008, (ts - prevTs) * 0.001));
       prevTs = ts;
       sealState.boost *= Math.pow(0.08, dt);
       const speed = 11 + sealState.boost;
       sealState.angle = (sealState.angle + speed * dt) % 360;
       const rot = `rotate(${sealState.angle.toFixed(2)}deg)`;
-      rings.forEach((ring) => { ring.style.transform = rot; });
+      if (rings[currentSheetIdx]) rings[currentSheetIdx].style.transform = rot;
       sealState.raf = requestAnimationFrame(tick);
     }
 
@@ -460,24 +374,35 @@
     io.observe(band);
 
     const onVis = () => {
-      if (!document.hidden && sealState.inView && !sealState.raf) {
+      if (!window.PortfolioScenes.hidden && sealState.inView && !sealState.raf) {
         prevTs = performance.now();
         sealState.raf = requestAnimationFrame(tick);
       }
     };
-    document.addEventListener('visibilitychange', onVis);
+    const stopVisibility = window.PortfolioScenes.onVisibility(onVis);
 
     return () => {
       if (sealState.raf) cancelAnimationFrame(sealState.raf);
       sealState.raf = 0;
       io.disconnect();
-      document.removeEventListener('visibilitychange', onVis);
+      stopVisibility();
       rings.forEach((ring) => ring.style.removeProperty('transform'));
     };
   }
 
   // --- ActTheTheory Spatial Domain Filter + 2-Track Counter-Scrolling Skill Theater ---
-  function setupBuildSkillTheater(band) {
+  function identifyPart(rows, selected, pinned) {
+    for (const row of rows) {
+      row.classList.toggle('is-active', row === selected);
+      row.setAttribute('aria-pressed', String(row === pinned));
+    }
+    const caption = $('.stamp-caption');
+    window.PortfolioInstrument.setPart(selected);
+    caption.textContent = selected ? $('.domain-name', selected).textContent.trim() : '';
+    window.PortfolioStamp?.setFocusTier(selected?.dataset.tier ?? selected?.dataset.cluster ?? null);
+  }
+
+  function setupBuildSkillTheater(band, pinnedDomain = null) {
     const buildSheet = $('#build-panel', band);
     const domainWrap = $('.build-domains:not(.practice-domains)', buildSheet || band);
     const domainRows = $$('.domain-row', domainWrap || band);
@@ -498,7 +423,6 @@
     let pointerX = -9999;
     let pointerY = -9999;
     let pointerInside = false;
-    let pinnedDomain = null;
     let wMajor = 0;
     let wMinor = 0;
     let theaterLeft = 0;
@@ -510,48 +434,44 @@
     let lastScrollY = window.scrollY;
     let prevTs = performance.now();
 
-    function applyFilter(domain, tier) {
+    function applyFilter(domain) {
       const allTokens = $$('.skill-token', theater);
+      const match = value => domainRows.find(row => row.dataset.domain === value);
+      if (currentSheetIdx === 1) identifyPart(domainRows, match(domain), match(pinnedDomain));
       if (!domain) {
         domainWrap?.classList.remove('has-active');
-        domainRows.forEach((r) => r.classList.remove('is-active'));
+        domainRows.forEach(r => {
+          r.classList.remove('is-active');
+          r.setAttribute('aria-pressed', 'false');
+        });
         allTokens.forEach((t) => t.classList.remove('is-match', 'is-dimmed'));
-        if (currentSheetIdx === 1) window.PortfolioStamp?.setFocusTier?.(null);
         return;
       }
       domainWrap?.classList.add('has-active');
-      domainRows.forEach((r) => r.classList.toggle('is-active', r.dataset.domain === domain));
       allTokens.forEach((t) => {
         const groups = (t.dataset.groups || '').split(/\s+/);
         const match = groups.includes(domain);
         t.classList.toggle('is-match', match);
         t.classList.toggle('is-dimmed', !match);
       });
-      if (tier !== undefined && tier !== null) {
-        window.PortfolioStamp?.setFocusTier?.(Number(tier));
-      }
     }
 
     const rowListeners = [];
     domainRows.forEach((row) => {
       const dom = row.dataset.domain;
-      const tier = row.dataset.tier;
-      const onEnter = () => {
+      const onEnter = e => {
+        if (e.type === 'pointerenter' && (!fineMouse.matches || e.pointerType !== 'mouse')) return;
         hoverSlow = true;
-        applyFilter(dom, tier);
+        applyFilter(dom);
       };
-      const onLeave = () => {
+      const onLeave = e => {
+        if (e.type === 'pointerleave' && !fineMouse.matches) return;
         hoverSlow = false;
-        if (pinnedDomain) {
-          const pinEl = domainRows.find((r) => r.dataset.domain === pinnedDomain);
-          applyFilter(pinnedDomain, pinEl?.dataset.tier);
-        } else {
-          applyFilter(null, null);
-        }
+        applyFilter(pinnedDomain);
       };
       const onClick = () => {
         pinnedDomain = pinnedDomain === dom ? null : dom;
-        applyFilter(pinnedDomain, pinnedDomain ? tier : null);
+        applyFilter(pinnedDomain);
       };
       row.addEventListener('pointerenter', onEnter);
       row.addEventListener('pointerleave', onLeave);
@@ -637,7 +557,7 @@
 
     function tick(ts) {
       raf = 0;
-      if (!motionOn || !desktopQuery.matches || !inView || currentSheetIdx !== 1 || document.hidden) return;
+      if (!motionOn || !desktopQuery.matches || !inView || currentSheetIdx !== 1 || window.PortfolioScenes.hidden) return;
       if (!wMajor || !wMinor) measure();
 
       const dt = Math.min(0.05, Math.max(0.008, (ts - prevTs) * 0.001));
@@ -662,7 +582,7 @@
     }
 
     function syncRun() {
-      const shouldRun = motionOn && desktopQuery.matches && inView && currentSheetIdx === 1 && !document.hidden;
+      const shouldRun = motionOn && desktopQuery.matches && inView && currentSheetIdx === 1 && !window.PortfolioScenes.hidden;
       if (shouldRun) {
         ensureClones();
         if (!raf) {
@@ -675,10 +595,6 @@
           raf = 0;
         }
         if (!motionOn || !desktopQuery.matches) clearClones();
-      }
-      if (currentSheetIdx !== 1) {
-        pinnedDomain = null;
-        applyFilter(null, null);
       }
     }
 
@@ -721,33 +637,36 @@
     });
     ro.observe(theater);
 
-    const onVis = () => syncRun();
-    document.addEventListener('visibilitychange', onVis);
+    const stopVisibility = window.PortfolioScenes.onVisibility(syncRun);
     window.addEventListener('scroll', onScroll, { passive: true });
     theater.addEventListener('pointerenter', onEnterTheater, { passive: true });
     theater.addEventListener('pointermove', onMove, { passive: true });
     theater.addEventListener('pointerleave', onLeave);
 
     return {
-      sync: syncRun,
+      get pinnedDomain() { return pinnedDomain; },
+      sync() {
+        if (currentSheetIdx === 1) applyFilter(pinnedDomain);
+        syncRun();
+      },
       dispose() {
         if (raf) cancelAnimationFrame(raf);
         raf = 0;
         io.disconnect();
         ro.disconnect();
-        document.removeEventListener('visibilitychange', onVis);
+        stopVisibility();
         window.removeEventListener('scroll', onScroll);
         theater.removeEventListener('pointerenter', onEnterTheater);
         theater.removeEventListener('pointermove', onMove);
         theater.removeEventListener('pointerleave', onLeave);
         rowListeners.forEach((fn) => fn());
-        applyFilter(null, null);
+        applyFilter(null);
         clearClones();
       },
     };
   }
 
-  // --- Section 03 Practice: Awwwards Editorial Cubic-Bézier LeetCode Concepts Graph ---
+  // --- Practice: a responsive, traversable concept graph ---
   function cubicPoint(ax, ay, c1x, c1y, c2x, c2y, bx, by, t) {
     const u = 1 - t;
     const uu = u * u;
@@ -758,7 +677,7 @@
     ];
   }
 
-  function setupPracticeConstellation(band) {
+  function setupPracticeConstellation(band, pinnedNode = -1) {
     const sheet = $('#practice-panel', band);
     const rows = $$('.practice-domains .domain-row', sheet || band);
     const domainWrap = $('.practice-domains', sheet || band);
@@ -770,253 +689,220 @@
     const ctx = canvas.getContext('2d');
     if (!ctx) return { sync: () => {}, dispose: () => {} };
 
-    const NODES = [
-      { id: 0, label: 'Trees', sub: 'O(log n)', nx: 0.08, ny: 0.34, cluster: 0 },
-      { id: 1, label: 'Monotonic Stacks', sub: 'O(n)', nx: 0.22, ny: 0.69, cluster: 3 },
-      { id: 2, label: 'Graph BFS / DFS', sub: 'O(V+E)', nx: 0.38, ny: 0.31, cluster: 1 },
-      { id: 3, label: 'Balanced BST', sub: 'O(log n)', nx: 0.53, ny: 0.70, cluster: 0 },
-      { id: 4, label: 'Sliding Window', sub: 'O(n)', nx: 0.68, ny: 0.32, cluster: 3 },
-      { id: 5, label: 'DP States', sub: 'Optimal', nx: 0.82, ny: 0.68, cluster: 2 },
-      { id: 6, label: 'Prefix Tries', sub: 'O(L)', nx: 0.93, ny: 0.35, cluster: 0 },
+    // The same seven anchors form a horizontal wave or a vertical braid.
+    // Text stays on fixed baselines while the strands and their hubs move.
+    const nodes = [
+      { label: 'Trees', cluster: 0 },
+      { label: 'Monotonic Stacks', cluster: 3 },
+      { label: 'Graph BFS / DFS', cluster: 1 },
+      { label: 'Balanced BST', cluster: 0 },
+      { label: 'Sliding Window', cluster: 3 },
+      { label: 'DP States', cluster: 2 },
+      { label: 'Prefix Tries', cluster: 0 },
     ];
-    const EDGES = [
+    const edges = [
       [0, 1], [0, 2], [1, 2], [1, 3], [2, 3], [2, 4], [3, 4], [4, 5], [3, 5], [2, 6], [4, 6],
+      [0, 3], [3, 6],
     ];
-    const CLUSTERS = {
-      0: [0, 3, 6],
-      1: [2, 0, 1, 3, 4],
-      2: [5, 3, 4],
-      3: [1, 4, 2],
-    };
-
-    let w = 0;
-    let h = 0;
-    let dpr = 1;
-    let raf = 0;
-    let inView = false;
-    let ptr = { x: -999, y: -999, inside: false };
-    let focusCluster = null;
-    let pinnedCluster = null;
-    let activeNode = 2;
+    const clusters = [[0, 3, 6], [2, 0, 1, 3, 4], [5, 3, 4], [1, 4, 2]];
+    const ivory = '#fffdf1', ice = '#97f4ff', gold = '#ffda35';
+    const tau = Math.PI * 2;
+    let w = 0, h = 0, tall = false;
+    let raf = 0, inView = false;
+    let focusCluster = null, pinnedCluster = nodes[pinnedNode]?.cluster ?? null;
+    let hovered = -1, active = 2;
     let pulseStart = performance.now();
-    let prevNode = -1;
 
     function syncStatementKeywords(cluster) {
-      kWords.forEach((kw) => {
-        if (cluster !== null && Number(kw.dataset.cluster) === cluster) {
-          kw.dataset.lit = 'true';
-        } else {
-          delete kw.dataset.lit;
-        }
+      kWords.forEach(kw => {
+        if (Number(kw.dataset.cluster) === cluster) kw.dataset.lit = 'true';
+        else delete kw.dataset.lit;
       });
     }
 
     function resize() {
-      const r = wrap.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      w = Math.round(r.width);
-      h = Math.round(r.height);
+      // The tab turns in perspective. Size from the resting layout, never its
+      // temporary projected bounding box.
+      w = wrap.clientWidth;
+      h = wrap.clientHeight;
+      if (!w || !h) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
+      ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+      ctx.lineCap = 'round';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+      tall = w < 430 || h > 200;
+      const size = tall ? clamp(12, 14, w / 24) : clamp(12.5, 15, w / 41);
+      ctx.font = '650 ' + size + 'px "Onest", sans-serif';
+      for (const n of nodes) n.width = ctx.measureText(n.label).width;
+      const inset = Math.max(42, nodes[6].width / 2 + 6);
+      nodes.forEach((n, i) => {
+        const progress = i / (nodes.length - 1);
+        const side = i % 2 ? 1 : -1;
+        if (tall) {
+          const span = Math.min(w * .16, w / 2 - n.width - 24);
+          n.x = w / 2 + side * span;
+          n.y = n.ty = 18 + (h - 36) * progress;
+          n.tx = n.x + side * (20 + n.width / 2);
+        } else {
+          n.x = n.tx = inset + (w - 2 * inset) * progress;
+          n.y = h / 2 + side * Math.min(h * .21, h / 2 - 35);
+          n.ty = side < 0 ? 11 : h - 11;
+        }
+      });
+    }
+
+    // Fan fine filaments out of the same pair of sockets. Their curvature
+    // changes in sequence so a wave can run the entire length of the graph.
+    function trace(a, b, bend, wave, lit, head) {
+      const dx = (b.px - a.px) * .4, dy = (b.py - a.py) * .4;
+      const x1 = tall ? a.px + bend : a.px + dx;
+      const y1 = tall ? a.py + dy : a.py + bend;
+      const x2 = tall ? b.px + bend : b.px - dx;
+      const y2 = tall ? b.py - dy : b.py + bend;
+      const strands = lit ? 4 : 1;
+      ctx.beginPath();
+      for (let j = -strands; j <= strands; j++) {
+        if (!j) continue;
+        const offset = j * wave;
+        const ox = tall ? offset : 0, oy = tall ? 0 : offset;
+        ctx.moveTo(a.px, a.py);
+        ctx.bezierCurveTo(x1 + ox, y1 + oy, x2 - ox, y2 - oy, b.px, b.py);
+      }
+      ctx.strokeStyle = lit ? '#8af2ff50' : '#8af2ff20';
+      ctx.lineWidth = .8;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(a.px, a.py);
+      ctx.bezierCurveTo(x1, y1, x2, y2, b.px, b.py);
+      ctx.strokeStyle = lit ? ice : '#c3ebff70';
+      ctx.lineWidth = lit ? 1.5 : 1;
+      ctx.stroke();
+      if (!lit || !motionOn) return;
+
+      const point = t => cubicPoint(a.px, a.py, x1, y1, x2, y2, b.px, b.py, t);
+      const [x, y] = point(head);
+      ctx.beginPath();
+      ctx.moveTo(...point(Math.max(0, head - .09)));
+      ctx.lineTo(x, y);
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, y, 2, 0, tau);
+      ctx.fillStyle = ivory;
+      ctx.fill();
+    }
+
+    function sphere(light, middle, shadow) {
+      const fill = ctx.createRadialGradient(-.35, -.45, 0, 0, 0, 1);
+      fill.addColorStop(0, light);
+      fill.addColorStop(.55, middle);
+      fill.addColorStop(1, shadow);
+      return fill;
+    }
+    const pearl = sphere(ivory, '#aaf6ff', '#36a6fa');
+    const brass = sphere(ivory, gold, '#ffa120');
+
+    function hub(n, phase, primary) {
+      const radius = primary ? 8 : n.lit ? 5.5 : 4;
+      ctx.save();
+      ctx.translate(n.px, n.py);
+      ctx.beginPath();
+      ctx.arc(0, 0, radius + 3, 0, tau);
+      ctx.fillStyle = '#0e278d';
+      ctx.fill();
+      ctx.strokeStyle = primary ? gold : n.lit ? ice : '#a0deffad';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      if (primary) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, phase, phase + 1.6);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(14 * Math.cos(phase), 14 * Math.sin(phase), 1.8, 0, tau);
+        ctx.fillStyle = ivory;
+        ctx.fill();
+      }
+      ctx.scale(radius, radius);
+      ctx.beginPath();
+      ctx.arc(0, 0, 1, 0, tau);
+      ctx.fillStyle = primary ? brass : pearl;
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = primary ? gold : n.lit ? ivory : '#c1dcff';
+      ctx.fillText(n.label, n.tx, n.ty);
     }
 
     function draw(ts = performance.now()) {
       raf = 0;
-      if (!w || !h) resize();
-      if (!w || !h) return;
-
-      const t = motionOn ? ts * 0.001 : 0;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!w || !h || currentSheetIdx !== 2 || window.PortfolioScenes.hidden) return;
+      const t = motionOn ? ts * .001 : 0;
+      const group = clusters[focusCluster];
+      if (!group && hovered < 0 && motionOn && ts - pulseStart > 2400) {
+        active = (active + 1) % nodes.length;
+        pulseStart = ts;
+        syncStatementKeywords(nodes[active].cluster);
+      }
+      const primary = group ? (focusCluster === pinnedCluster ? pinnedNode : group[0]) : active;
       ctx.clearRect(0, 0, w, h);
-
-      const coords = NODES.map((n, idx) => {
-        let px = n.nx * w;
-        let py = n.ny * h + (motionOn ? Math.sin(t * 1.15 + idx * 1.1) * 2.4 : 0);
-        if (ptr.inside) {
-          const dx = ptr.x - px;
-          const dy = ptr.y - py;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 130 && dist > 1) {
-            const pull = ((130 - dist) / 130) * 5.5;
-            px += (dx / dist) * pull;
-            py += (dy / dist) * pull;
-          }
-        }
-        return { ...n, px, py };
+      nodes.forEach((n, i) => {
+        const shift = motionOn ? Math.sin(t * 1.5 - i * .95) * 2.6 : 0;
+        n.px = n.x + (tall ? shift : 0);
+        n.py = n.y + (tall ? 0 : shift);
+        n.lit = group ? group.includes(i) : i === primary;
       });
 
-      if (ptr.inside) {
-        let best = 0;
-        let bestD = Infinity;
-        coords.forEach((c, idx) => {
-          const d = Math.hypot(ptr.x - c.px, ptr.y - c.py);
-          if (d < bestD) { bestD = d; best = idx; }
-        });
-        if (bestD < 150 && best !== activeNode) {
-          activeNode = best;
-          pulseStart = ts;
-        }
-        if (focusCluster === null) {
-          const activeCluster = NODES[activeNode]?.cluster ?? null;
-          if (activeCluster !== prevNode) {
-            prevNode = activeCluster;
-            syncStatementKeywords(bestD < 150 ? activeCluster : null);
-          }
-        }
-      } else if (motionOn && currentSheetIdx === 2) {
-        const autoIdx = Math.floor(t * 0.45) % NODES.length;
-        if (focusCluster === null && autoIdx !== activeNode) {
-          activeNode = autoIdx;
-          pulseStart = ts;
-          syncStatementKeywords(NODES[activeNode].cluster);
-        }
-      }
-
-      const litSet = new Set(focusCluster !== null && CLUSTERS[focusCluster] ? CLUSTERS[focusCluster] : [activeNode]);
-
-      // 1. Graceful Cubic Bézier Splines connecting concept nodes + traveling traversal sparks
-      EDGES.forEach(([ai, bi], eIdx) => {
-        const a = coords[ai];
-        const b = coords[bi];
-        const touchesLit = focusCluster !== null
-          ? (litSet.has(ai) && litSet.has(bi))
-          : (ai === activeNode || bi === activeNode);
-        if (touchesLit) {
-          litSet.add(ai);
-          litSet.add(bi);
-        }
-
-        const midX = (a.px + b.px) * 0.5;
-        const arcOffset = ((ai + bi) % 2 === 0 ? -1 : 1) * 14;
-        const c1x = a.px + (midX - a.px) * 0.72;
-        const c1y = a.py + arcOffset;
-        const c2x = b.px - (b.px - midX) * 0.72;
-        const c2y = b.py - arcOffset;
-
-        ctx.beginPath();
-        ctx.moveTo(a.px, a.py);
-        ctx.bezierCurveTo(c1x, c1y, c2x, c2y, b.px, b.py);
-        ctx.strokeStyle = touchesLit ? 'rgba(36, 79, 228, 0.85)' : 'rgba(23, 25, 30, 0.14)';
-        ctx.lineWidth = touchesLit ? 1.85 : 1.05;
-        ctx.stroke();
-
-        // Luminous data packet tracing exact curved path + short gradient tail
-        if (touchesLit && motionOn) {
-          const head = (t * 0.72 + eIdx * 0.19) % 1;
-          const tail = Math.max(0, head - 0.14);
-          const [sx, sy] = cubicPoint(a.px, a.py, c1x, c1y, c2x, c2y, b.px, b.py, head);
-          const [tx, ty] = cubicPoint(a.px, a.py, c1x, c1y, c2x, c2y, b.px, b.py, tail);
-          ctx.beginPath();
-          ctx.moveTo(tx, ty);
-          ctx.lineTo(sx, sy);
-          ctx.strokeStyle = '#facc15';
-          ctx.lineWidth = 2.6;
-          ctx.lineCap = 'round';
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.arc(sx, sy, 2.7, 0, Math.PI * 2);
-          ctx.fillStyle = '#244fe4';
-          ctx.fill();
-        }
+      edges.forEach(([a, b], i) => {
+        const lit = group ? group.includes(a) && group.includes(b) : a === primary || b === primary;
+        if (lit) nodes[a].lit = nodes[b].lit = true;
+        const bend = b - a === 4 ? 36 : b - a === 2 ? (a % 2 ? 8 : -8) : 0;
+        const wave = 7 + 3 * Math.sin(t * 2.5 - i * .8);
+        if (b === primary) [a, b] = [b, a];
+        trace(nodes[a], nodes[b], bend, wave, lit, (t * .62 + i * .19) % 1);
       });
-
-      // Expanding orbital sonar wave around active concept
-      const fc = coords[activeNode];
-      if (fc && motionOn) {
-        const age = ((ts - pulseStart) % 1700) / 1700;
-        ctx.beginPath();
-        ctx.arc(fc.px, fc.py, 11 + age * 24, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(36, 79, 228, ${(1 - age) * 0.44})`;
-        ctx.lineWidth = 1.3;
-        ctx.stroke();
-      }
-
-      // 2. Twin concentric architectural nodes + crisp top/bottom knockout typography
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = 'center';
-
-      coords.forEach((c, idx) => {
-        const isPrimary = idx === activeNode && focusCluster === null;
-        const isLit = litSet.has(idx);
-        const r = isPrimary ? 8.5 : isLit ? 6.5 : 5;
-
-        if (isPrimary || isLit) {
-          ctx.beginPath();
-          ctx.arc(c.px, c.py, r + 4.5, 0, Math.PI * 2);
-          ctx.strokeStyle = isPrimary ? 'rgba(23, 25, 30, 0.35)' : 'rgba(36, 79, 228, 0.28)';
-          ctx.lineWidth = 1.1;
-          ctx.stroke();
-        }
-
-        ctx.beginPath();
-        ctx.arc(c.px, c.py, r, 0, Math.PI * 2);
-        ctx.fillStyle = isPrimary ? '#facc15' : isLit ? '#244fe4' : '#f4f5f8';
-        ctx.fill();
-        ctx.strokeStyle = isPrimary ? '#17191e' : isLit ? '#244fe4' : '#525868';
-        ctx.lineWidth = 1.75;
-        ctx.stroke();
-
-        const isTop = c.ny < 0.5;
-        const tx = clamp(54, w - 54, c.px);
-        const ty = isTop ? Math.max(13, c.py - r - 13) : Math.min(h - 13, c.py + r + 14);
-        ctx.font = isPrimary || isLit ? '700 12.5px "Onest", sans-serif' : '600 12px "Onest", sans-serif';
-        ctx.lineJoin = 'round';
-        ctx.strokeStyle = '#f4f5f8';
-        ctx.lineWidth = 4.5;
-        ctx.strokeText(c.label, tx, ty);
-        ctx.fillStyle = isPrimary || isLit ? '#17191e' : '#4a5164';
-        ctx.fillText(c.label, tx, ty);
-      });
-
-      if (motionOn && inView && currentSheetIdx === 2 && !document.hidden) {
-        raf = requestAnimationFrame(draw);
-      }
+      nodes.forEach((n, i) => hub(n, t * 2.5, i === primary));
+      if (motionOn && inView) raf = requestAnimationFrame(draw);
     }
 
     function syncRun() {
-      const shouldRun = motionOn && inView && currentSheetIdx === 2 && !document.hidden;
-      if (shouldRun) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      if (currentSheetIdx === 2 && !window.PortfolioScenes.hidden) {
         resize();
-        if (!raf) raf = requestAnimationFrame(draw);
-      } else {
-        if (raf) {
-          cancelAnimationFrame(raf);
-          raf = 0;
-        }
-        if (currentSheetIdx === 2) {
-          resize();
-          draw(performance.now());
-        } else {
-          focusCluster = null;
-          pinnedCluster = null;
-          prevNode = -1;
-          syncStatementKeywords(null);
-          domainWrap?.classList.remove('has-active');
-          rows.forEach((r) => r.classList.remove('is-active'));
-        }
+        draw();
       }
     }
 
-    function applyCluster(cl) {
-      focusCluster = cl;
+    function applyCluster(cl, hover = -1) {
+      if (currentSheetIdx !== 2) return;
+      hovered = hover;
+      focusCluster = hovered < 0 ? cl : null;
       syncStatementKeywords(cl);
       domainWrap?.classList.toggle('has-active', cl !== null);
-      rows.forEach((r) => r.classList.toggle('is-active', cl !== null && Number(r.dataset.cluster) === cl));
-      window.PortfolioStamp?.setFocusTier?.(cl);
+      const match = value => rows.find(row => Number(row.dataset.cluster) === value);
+      identifyPart(rows, match(cl), match(pinnedCluster));
       if (!raf && currentSheetIdx === 2) draw(performance.now());
+    }
+
+    function toggleCluster(cl, node = clusters[cl][0]) {
+      pinnedNode = pinnedNode === node ? -1 : node;
+      pinnedCluster = pinnedNode < 0 ? null : cl;
+      applyCluster(pinnedCluster);
     }
 
     const rowUnsubs = [];
     rows.forEach((row) => {
       const cl = Number(row.dataset.cluster);
-      const onEnter = () => applyCluster(cl);
-      const onLeave = () => applyCluster(pinnedCluster);
-      const onClick = () => {
-        pinnedCluster = pinnedCluster === cl ? null : cl;
-        applyCluster(pinnedCluster);
+      const onEnter = e => {
+        if (e.type !== 'pointerenter' || (fineMouse.matches && e.pointerType === 'mouse')) applyCluster(cl);
       };
+      const onLeave = e => {
+        if (e.type !== 'pointerleave' || fineMouse.matches) applyCluster(pinnedCluster);
+      };
+      const onClick = () => toggleCluster(cl, pinnedCluster === cl ? pinnedNode : clusters[cl][0]);
       row.addEventListener('pointerenter', onEnter);
       row.addEventListener('pointerleave', onLeave);
       row.addEventListener('click', onClick);
@@ -1032,47 +918,68 @@
     });
 
     const fineMouse = matchMedia('(hover: hover) and (pointer: fine)');
-    const onMove = (e) => {
-      if (e.pointerType !== 'mouse' || !fineMouse.matches) return;
+    function pickNode(e) {
+      if (!w || !h) return -1;
       const r = wrap.getBoundingClientRect();
-      ptr.x = e.clientX - r.left;
-      ptr.y = e.clientY - r.top;
-      ptr.inside = true;
-      if (!raf && currentSheetIdx === 2) raf = requestAnimationFrame(draw);
-    };
+      const x = (e.clientX - r.left) * w / r.width;
+      const y = (e.clientY - r.top) * h / r.height;
+      let best = -1, distance = tall ? 25 : 54;
+      nodes.forEach((n, i) => {
+        const label = Math.hypot(Math.max(0, Math.abs(n.tx - x) - n.width / 2), n.ty - y);
+        const d = Math.min(label, Math.hypot(n.x - x, n.y - y));
+        if (d < distance) { best = i; distance = d; }
+      });
+      return best;
+    }
     const onLeave = () => {
-      ptr.inside = false;
-      prevNode = -1;
-      if (focusCluster === null) syncStatementKeywords(null);
+      if (hovered !== -1) applyCluster(pinnedCluster);
+    };
+    const onMove = e => {
+      if (e.pointerType !== 'mouse' || !fineMouse.matches) return;
+      const next = pickNode(e);
+      if (next === hovered) return;
+      if (next < 0) return onLeave();
+      active = next;
+      pulseStart = performance.now();
+      applyCluster(nodes[active].cluster, next);
+    };
+    const onTap = e => {
+      const i = pickNode(e);
+      if (i >= 0) toggleCluster(nodes[i].cluster, i);
     };
 
     const io = new IntersectionObserver(([entry]) => {
       inView = Boolean(entry?.isIntersecting);
       syncRun();
     }, { rootMargin: '80px' });
-    io.observe(band);
+    io.observe(wrap);
 
     const ro = new ResizeObserver(() => {
       resize();
-      if (currentSheetIdx === 2) draw(performance.now());
+      if (currentSheetIdx === 2 && !raf) draw(performance.now());
     });
     ro.observe(wrap);
 
-    const onVis = () => syncRun();
-    document.addEventListener('visibilitychange', onVis);
+    const stopVisibility = window.PortfolioScenes.onVisibility(syncRun);
     wrap.addEventListener('pointermove', onMove, { passive: true });
     wrap.addEventListener('pointerleave', onLeave);
+    wrap.addEventListener('click', onTap);
 
     return {
-      sync: syncRun,
+      get pinnedNode() { return pinnedNode; },
+      sync() {
+        if (currentSheetIdx === 2) applyCluster(pinnedCluster);
+        syncRun();
+      },
       dispose() {
         if (raf) cancelAnimationFrame(raf);
         raf = 0;
         io.disconnect();
         ro.disconnect();
-        document.removeEventListener('visibilitychange', onVis);
+        stopVisibility();
         wrap.removeEventListener('pointermove', onMove);
         wrap.removeEventListener('pointerleave', onLeave);
+        wrap.removeEventListener('click', onTap);
         rowUnsubs.forEach((fn) => fn());
         syncStatementKeywords(null);
       },
@@ -1081,7 +988,7 @@
 
   let practiceRevealTl = null;
   function playPracticeTypographyReveal(band) {
-    practiceRevealTl?.kill();
+    practiceRevealTl?.revert();
     practiceRevealTl = null;
     const sheet = $('#practice-panel', band);
     if (!sheet || !motionOn || !window.gsap) return;
@@ -1107,8 +1014,16 @@
   }
 
   function mount(enabled) {
+    // Layout and motion changes remount the effects. Keep the explicit choice,
+    // including which node of a multi-node Practice category was tapped.
+    const domain = buildTheater?.pinnedDomain;
+    const node = practiceLab?.pinnedNode;
     unmount();
     motionOn = Boolean(enabled);
+    currentSheetIdx = Number($('.stamp-tab[aria-selected="true"]')?.dataset.pos || 0);
+    $('.stamp-caption').textContent = '';
+    $$('.domain-row').forEach(row => row.setAttribute('aria-pressed', 'false'));
+    window.PortfolioStamp?.setFocusTier(null);
 
     // 1. Mount smooth Ink-to-Dot Dissolve across Hero, Notebook, Stats, Selected Work & Credentials
     particleFields = $$('[data-dot-stage]').map(createDotMatrixField).filter(Boolean);
@@ -1123,47 +1038,15 @@
 
       // 2. Rotary typographic seals + Build Skill Theater + Practice Topology Constellation
       disposers.push(startSealRotation(band));
-      buildTheater = setupBuildSkillTheater(band);
+      buildTheater = setupBuildSkillTheater(band, domain);
       if (buildTheater) {
         disposers.push(() => buildTheater.dispose());
         buildTheater.sync();
       }
-      practiceLab = setupPracticeConstellation(band);
+      practiceLab = setupPracticeConstellation(band, node);
       if (practiceLab) {
         disposers.push(() => practiceLab.dispose());
         practiceLab.sync();
-      }
-
-      // 3. Lusion Cobalt sweeping conduit + entrance reveal
-      if (motionOn && window.gsap) {
-        const sweep = $('.conduit-sweep', band);
-        if (sweep && sweep.getTotalLength) {
-          const len = sweep.getTotalLength();
-          gsap.set(sweep, { strokeDasharray: len, strokeDashoffset: len });
-          disposers.push(() => gsap.set(sweep, { clearProps: 'strokeDasharray,strokeDashoffset' }));
-        }
-        const revealIo = new IntersectionObserver(([entry]) => {
-          if (!entry?.isIntersecting || introPlayed) return;
-          introPlayed = true;
-          const h2 = $('#notebook-title', band);
-          const stmt = $('.study-statement', band);
-          const w1 = writeOnElement(h2, 0.55);
-          const w2 = writeOnElement(stmt, 0.72);
-          if (w1) disposers.push(() => w1.revert());
-          if (w2) disposers.push(() => w2.revert());
-          if (sweep) {
-            const t = gsap.to(sweep, { strokeDashoffset: 0, duration: 0.96, ease: 'power2.out' });
-            disposers.push(() => t.kill());
-          }
-          const studyBursts = particleFields.filter((f) => f.hasBurst && band.contains(f.stageEl));
-          studyBursts.forEach((f, idx) => {
-            const bt = setTimeout(() => f.burst(0.42), 180 + idx * 75);
-            disposers.push(() => clearTimeout(bt));
-          });
-          revealIo.disconnect();
-        }, { threshold: 0.14 });
-        revealIo.observe(band);
-        disposers.push(() => revealIo.disconnect());
       }
 
       // Spin rotary credential seal smoothly when hovering Study subjects or metrics
@@ -1178,14 +1061,23 @@
       });
     }
 
+    // Fast jumps to Contact pass through Profile. Do not build its two
+    // visualizations halfway through that scroll.
+    let nearby = false;
+    const prepare = () => {
+      if (nearby && band._ensureMounted === initBand) {
+        initBand();
+        bandIo.disconnect();
+      }
+    };
     band._ensureMounted = initBand;
     const bandIo = new IntersectionObserver(([entry]) => {
-      if (!entry?.isIntersecting) return;
-      if (window.scrollY < 10 && entry.boundingClientRect.top >= window.innerHeight - 20) return;
-      bandIo.disconnect();
-      initBand();
+      nearby = entry.isIntersecting;
+      if (nearby) window.PortfolioScenes.whenStill(prepare);
     }, { rootMargin: '140px 0px' });
-    bandIo.observe(band);
+    // Reapply the selected row before scroll anchoring measures its height.
+    if (domain || node >= 0) initBand();
+    else bandIo.observe(band);
     disposers.push(() => {
       delete band._ensureMounted;
       bandIo.disconnect();
@@ -1195,7 +1087,7 @@
   function unmount() {
     activeTurn?.revert();
     activeTurn = null;
-    practiceRevealTl?.kill();
+    practiceRevealTl?.revert();
     practiceRevealTl = null;
     disposers.splice(0).forEach((fn) => fn());
     buildTheater = null;
@@ -1213,31 +1105,12 @@
       if (!band) return;
       band._ensureMounted?.();
 
-      const counter = $('[data-notebook-counter]', band);
-      if (counter) counter.textContent = `0${currentSheetIdx + 1} / 03`;
-      const spread = $('.notebook-spread', band);
-      if (spread) spread.dataset.activeSheet = String(currentSheetIdx);
-
-      const sealNum = $('.seal-center-num', band);
-      if (sealNum) sealNum.textContent = `0${currentSheetIdx + 1}`;
+      $('.stamp-caption').textContent = '';
       window.PortfolioStamp?.setFocusTier?.(null);
       buildTheater?.sync?.();
       practiceLab?.sync?.();
       if (currentSheetIdx === 2) playPracticeTypographyReveal(band);
 
-      const sweep = $('.conduit-sweep', band);
-      const beacon = $('.conduit-beacon', band);
-      if (sweep && beacon && sweep.getTotalLength) {
-        const len = sweep.getTotalLength();
-        const stops = [0.22, 0.56, 0.88];
-        const pt = sweep.getPointAtLength(len * (stops[currentSheetIdx] ?? 0.22));
-        if (motionOn && window.gsap) {
-          gsap.to(beacon, { attr: { cx: pt.x.toFixed(1), cy: pt.y.toFixed(1) }, duration: 0.5, ease: 'power3.out' });
-        } else {
-          beacon.setAttribute('cx', pt.x.toFixed(1));
-          beacon.setAttribute('cy', pt.y.toFixed(1));
-        }
-      }
     },
     onTelemetry(info) {
       if (!info || !motionOn) return;

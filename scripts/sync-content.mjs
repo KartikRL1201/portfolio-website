@@ -30,34 +30,64 @@ function pad2(n) {
   return String(n).padStart(2, '0');
 }
 
+// Custom live illustrations are optional. New projects render from a plain image.
+const illustrations = new Map([
+  ['terrasentinel', {
+    titleId: 'terra-title', entry: 'project-terra', plate: 'terrain-plate', bar: 'terrain-bar',
+    caption: `<span class="terrain-flow">Ridge cross section <samp data-slice-label>S31</samp></span>
+                  <button type="button" class="plate-action" data-next-slice hidden>Next slice <svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>`,
+  }],
+  ['intellitype', {
+    titleId: 'type-title', entry: 'project-type', plate: 'type-plate', bar: 'type-bar',
+    caption: `<span class="type-pair" aria-live="polite" aria-atomic="true">
+                    <samp class="kl-raw">hel<em>k</em>o</samp>
+                    <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
+                    <samp class="kl-ctx">hel<strong>l</strong>o</samp>
+                  </span>
+                  <button class="plate-action" data-experiment="keys" type="button" hidden>Next typo <svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>`,
+  }],
+  ['admissions', {
+    titleId: 'admit-title', entry: 'project-admissions', plate: 'admit-plate', bar: 'admit-bar',
+    caption: `<div class="admit-slips" aria-live="polite" aria-atomic="true">
+                    <span class="admit-slip" data-outcome="assigned">Req A · Assigned</span>
+                    <span class="admit-slip" data-outcome="blocked">Req B · Blocked</span>
+                  </div>
+                  <strong class="seat-counter">0 seats</strong>
+                  <button class="plate-action" data-experiment="seats" type="button" hidden>Run again <svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>`,
+  }],
+]);
+
 function renderProjects(projects) {
   return projects
     .map((p, idx) => {
-      const num = p.num || pad2(idx + 1);
+      const art = illustrations.get(p.slug);
+      const titleId = art?.titleId || escapeHtml(p.slug) + '-title';
+      const captionBlock = art ? `
+                <figcaption class="plate-bar ${art.bar}">
+                  ${art.caption}
+                </figcaption>` : '';
       const isFirst = idx === 0;
       const isOdd = idx % 2 === 0;
-      const canvasLine = p.hasCanvas
+      const canvasLine = art?.plate === 'terrain-plate'
         ? '\n                  <canvas class="relief" data-parallax-art aria-hidden="true" hidden></canvas>'
         : '';
 
-      const figureBlock = `              <figure class="plate ${escapeHtml(p.plateClass)}">
+      const figureBlock = `              <figure class="plate${art ? ' ' + art.plate : ''}">
                 <div class="plate-art">
                   <img src="${escapeHtml(p.image)}" data-parallax-art alt="${escapeHtml(p.alt)}" width="${p.width}" height="${p.height}" loading="lazy" decoding="async">${canvasLine}
                   <span class="plate-sheen" aria-hidden="true"></span>
                 </div>
-                <figcaption class="plate-bar ${escapeHtml(p.barClass)}">
-                  ${p.barHtml}
-                </figcaption>
+                <a class="plate-link" data-project href="${escapeHtml(p.caseStudyUrl)}" aria-label="Open ${escapeHtml(p.title)} case study">Case study <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>${captionBlock}
               </figure>`;
 
       const bodyBlock = `              <div class="work-entry-body">
-                <a class="project-link work-entry-trigger" href="${escapeHtml(p.caseStudyUrl)}" data-project aria-labelledby="${escapeHtml(p.titleId)}">
+                <a class="project-link work-entry-trigger" href="${escapeHtml(p.caseStudyUrl)}" data-project aria-labelledby="${titleId}">
                   <div class="work-entry-top">
-                    <span class="work-num">${escapeHtml(num)}</span>
+                    <span class="work-number">${pad2(idx + 1)}</span>
                     <span class="work-domain">${escapeHtml(p.domain)}</span>
                   </div>
                   <div class="project-line">
-                    <h3 id="${escapeHtml(p.titleId)}">${escapeHtml(p.title)}</h3>
+                    <h3 id="${titleId}">${escapeHtml(p.title)}</h3>
                     <span class="round-arrow" aria-hidden="true" data-magnetic><svg class="icon"><use href="#ne"/></svg></span>
                   </div>
                   <p>${escapeHtml(p.summary)}</p>
@@ -70,9 +100,7 @@ function renderProjects(projects) {
 
       const children = isOdd ? `${figureBlock}\n\n${bodyBlock}` : `${bodyBlock}\n\n${figureBlock}`;
 
-      return `            <article class="work-entry project ${escapeHtml(p.entryClass)}" data-entry="${idx}" data-slug="${escapeHtml(p.slug)}" data-active="${isFirst}" data-theme-bg="${escapeHtml(p.themeBg)}" data-theme-accent="${escapeHtml(p.themeAccent)}" data-theme-sub="${escapeHtml(p.curtainSub)}">
-              <span class="work-bg-num" aria-hidden="true">${escapeHtml(num)}</span>
-
+      return `            <article class="work-entry project${art ? ' ' + art.entry : ''}" data-entry="${idx}" data-slug="${escapeHtml(p.slug)}" data-active="${isFirst}" data-theme-bg="${escapeHtml(p.themeBg || '#0b0e16')}" data-theme-accent="${escapeHtml(p.themeAccent || '#facc15')}" data-theme-sub="${escapeHtml(p.curtainSub || p.domain)}">
 ${children}
             </article>`;
     })
@@ -84,7 +112,7 @@ function renderCertCards(certs) {
     .map((c, idx) => {
       const isPortrait = c.height > c.width;
       const cls = isPortrait ? 'cert-img cert-img-portrait' : 'cert-img';
-      return `              <figure class="cert-card" data-cert="${idx}" data-slug="${escapeHtml(c.id)}" data-active="${idx === 0}">
+      return `              <figure class="cert-card" data-cert="${idx}" data-slug="${escapeHtml(c.id)}" data-format="${isPortrait ? 'portrait' : 'landscape'}" data-active="${idx === 0}">
                 <div class="cert-mat">
                   <div class="cert-tilt">
                     <img
@@ -98,6 +126,10 @@ function renderCertCards(certs) {
                     >
                   </div>
                   <span class="cert-sheen" aria-hidden="true"></span>
+                  <span class="cert-folio" aria-hidden="true">${pad2(idx + 1)}</span>
+                </div>
+                <div class="cert-reverse" aria-hidden="true">
+                  <svg viewBox="-160 -120 320 240"><use href="#foil-crest"/></svg>
                 </div>
               </figure>`;
     })
@@ -109,7 +141,7 @@ function renderCertTabs(certs) {
     .map((c, idx) => {
       const selected = idx === 0;
       const tabIndex = selected ? '0' : '-1';
-      return `                <button id="cert-tab-${idx}" class="cert-tab" type="button" role="tab" aria-selected="${selected}" aria-controls="cert-record-${idx}" data-cert-tab="${idx}" tabindex="${tabIndex}">${pad2(idx + 1)}</button>`;
+      return `                <button id="cert-tab-${idx}" class="cert-tab" type="button" role="tab" aria-selected="${selected}" aria-controls="cert-record-${idx}" aria-label="${pad2(idx + 1)} ${escapeHtml(c.title)}" data-cert-tab="${idx}" tabindex="${tabIndex}">${pad2(idx + 1)}</button>`;
     })
     .join('\n');
 }
@@ -131,21 +163,21 @@ function renderCertRecords(certs) {
                     <span>Verify credential</span>
                     <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
                   </a>`
-        : `                  <p class="cert-record-note">${escapeHtml(c.recordNote || 'Credential recorded on issued certificate')}</p>`;
+        : '';
 
       return `              <div id="cert-record-${idx}" class="cert-record" role="tabpanel" aria-labelledby="cert-tab-${idx}" aria-hidden="${!isActive}" data-cert="${idx}" data-slug="${escapeHtml(c.id)}" data-active="${isActive}"${inactiveAttrs}>
                 <div class="cert-caption-head">
                   <h3 class="cert-caption-title">${escapeHtml(c.title)}</h3>
-                  <span class="cert-caption-merit">${escapeHtml(c.merit)}</span>
+                  ${c.merit ? `<span class="cert-caption-merit">${escapeHtml(c.merit)}</span>` : ''}
                 </div>
                 <dl class="cert-details">
                   <div><dt>Issued</dt><dd>${escapeHtml(c.issuedDetail)}</dd></div>
                   <div><dt>Credential ID</dt><dd><code>${escapeHtml(c.credentialId)}</code></dd></div>
                   <div><dt>Skills</dt><dd>${escapeHtml(c.skills)}</dd></div>
                 </dl>
-                <div class="cert-actions">
+                ${actionHtml ? `<div class="cert-actions">
 ${actionHtml}
-                </div>
+                </div>` : ''}
               </div>`;
     })
     .join('\n\n');
@@ -157,10 +189,11 @@ function replaceBlock(source, name, generated) {
   const startIdx = source.indexOf(startTag);
   const endIdx = source.indexOf(endTag);
   if (startIdx === -1 || endIdx === -1 || endIdx < startIdx) {
-    throw new Error(`Missing marker pair ${startTag} ... ${endTag} in index.html`);
+    throw new Error(`Missing marker pair ${startTag} ... ${endTag}`);
   }
   const lineStart = source.lastIndexOf('\n', startIdx) + 1;
   const indent = source.slice(lineStart, startIdx);
+  generated = generated.replace(/^[ \t]+$/gm, '');
   return `${source.slice(0, startIdx + startTag.length)}\n${generated}\n${indent}${source.slice(endIdx)}`;
 }
 
@@ -168,19 +201,97 @@ const projectsData = JSON.parse(fs.readFileSync(projectsPath, 'utf8'));
 const certsData = JSON.parse(fs.readFileSync(certsPath, 'utf8'));
 const originalHtml = fs.readFileSync(htmlPath, 'utf8');
 
-let nextHtml = originalHtml;
+// Social crawlers read static HTML and need an absolute raster image URL.
+const site = 'https://kartiklatthe.vercel.app/';
+function syncShare(html, project) {
+  const url = escapeHtml(new URL(project?.caseStudyUrl || '/', site).href);
+  const image = project?.shareImage || 'assets/share/portfolio.jpg';
+  if (!fs.existsSync(path.join(rootDir, image))) throw new Error('Missing preview: ' + image);
+  const alt = project?.shareImage ? project.title + ' — ' + project.alt : 'Kartik Latthe, computer science student in Bengaluru';
+  return replaceBlock(html, 'SHARE', `  <link rel="canonical" href="${url}">
+  <meta property="og:url" content="${url}">
+  <meta property="og:image" content="${escapeHtml(new URL(image, site).href)}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${escapeHtml(alt)}">
+  <meta name="twitter:card" content="summary_large_image">`);
+}
+
+// Match the outgoing frame while deferred scripts and fonts are loading.
+function syncArrival(html) {
+  return html.replace(/<script data-arrival>[\s\S]*?<\/script>/, `<script data-arrival>
+    try {
+      const token = JSON.parse(sessionStorage.getItem('kl-route-transition'));
+      if (token?.path === location.pathname && Date.now() - token.ts < 6000) {
+        const root = document.documentElement;
+        if (token.art && new URL(token.art).origin === location.origin) {
+          root.style.setProperty('--arrival-art', 'url("' + token.art + '")');
+        }
+        if (!token.instant) root.classList.add('is-curtain-entering');
+      }
+    } catch {}
+  </script>`);
+}
+
+let nextHtml = syncShare(syncArrival(originalHtml));
 nextHtml = replaceBlock(nextHtml, 'PROJECTS', renderProjects(projectsData.projects));
 nextHtml = replaceBlock(nextHtml, 'CERT_CARDS', renderCertCards(certsData.certificates));
 nextHtml = replaceBlock(nextHtml, 'CERT_TABS', renderCertTabs(certsData.certificates));
 nextHtml = replaceBlock(nextHtml, 'CERT_RECORDS', renderCertRecords(certsData.certificates));
 
-if (checkOnly) {
-  if (nextHtml !== originalHtml) {
-    console.error('index.html is out of sync with assets/data/*.json. Run: node scripts/sync-content.mjs');
-    process.exit(1);
-  }
-  console.log(`Content sync OK (${projectsData.projects.length} projects, ${certsData.certificates.length} certificates).`);
-} else {
-  fs.writeFileSync(htmlPath, nextHtml, 'utf8');
-  console.log(`Synced ${projectsData.projects.length} projects and ${certsData.certificates.length} certificates into index.html.`);
+// Generate both ends of every transition from the same ordered project list.
+function renderNext(project, idx) {
+  const href = project ? project.caseStudyUrl.replace(/^projects\//, '') : '../index.html#projects';
+  const attrs = project
+    ? `data-transition="case" data-target-case="${escapeHtml(project.slug)}" data-num="${pad2(idx + 1)}" data-theme-bg="${escapeHtml(project.themeBg || '#0b0e16')}" data-theme-accent="${escapeHtml(project.themeAccent || '#facc15')}" data-theme-sub="${escapeHtml(project.curtainSub || project.domain)}"`
+    : 'data-transition="origin"';
+  return `      <a class="cs-next-link" href="${escapeHtml(href)}" ${attrs}>
+        <div>
+          <span class="cs-next-kicker">${project ? 'Next case study · ' + pad2(idx + 1) + ' / ' + pad2(projects.length) : 'Selected work · ' + pad2(projects.length) + ' / ' + pad2(projects.length)}</span>
+          <div class="cs-next-title">
+            <span>${project ? escapeHtml(project.title) : 'Back to selected work'}</span>
+            <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
+          </div>
+          ${project ? `<p class="cs-next-meta">${escapeHtml(project.summary)}</p>` : ''}
+        </div>
+        <div class="cs-next-thumb">
+          <img src="../${escapeHtml(project?.image || 'assets/mark.svg')}" alt="" width="300" height="150" loading="lazy">
+        </div>
+      </a>`;
 }
+
+function uniqueKeys(items, key) {
+  const seen = new Set();
+  for (const item of items) {
+    if (!item[key] || seen.has(item[key])) throw new Error(`Missing or duplicate ${key} "${item[key]}"`);
+    seen.add(item[key]);
+  }
+}
+
+const { projects } = projectsData;
+const { certificates } = certsData;
+uniqueKeys(projects, 'slug');
+uniqueKeys(certificates, 'id');
+const output = new Map([[htmlPath, nextHtml]]);
+projects.forEach((project, idx) => {
+  if (!project.caseStudyUrl.startsWith('projects/') || !project.caseStudyUrl.endsWith('.html')) return;
+  const filename = path.join(rootDir, project.caseStudyUrl);
+  const html = fs.readFileSync(filename, 'utf8');
+  if (!html.includes('<!-- NEXT:START -->')) return;
+  const withArt = syncShare(syncArrival(html), project)
+    .replace(/<h1 class="cs-title">[^<]*<\/h1>/, () => `<h1 class="cs-title">${escapeHtml(project.title)}</h1>`)
+    .replace(/(<a class="cs-repo" href=")[^"]*"/, (_, prefix) => prefix + escapeHtml(project.githubUrl) + '"')
+    .replace(/data-case="[^"]*"(?: data-art="[^"]*")?/,
+      () => 'data-case="' + escapeHtml(project.slug) + '" data-art="../' + escapeHtml(project.image) + '"')
+    .replace(/data-return-slug="[^"]*"/g, () => 'data-return-slug="' + escapeHtml(project.slug) + '"');
+  const withCrumb = withArt.replace(/<span class="cs-crumb">[^<]*<\/span>/,
+    () => `<span class="cs-crumb">${pad2(idx + 1)} / ${escapeHtml(project.title)}</span>`);
+  output.set(filename, replaceBlock(withCrumb, 'NEXT', renderNext(projects[idx + 1], idx + 1)));
+});
+
+for (const [file, contents] of output) {
+  if (contents === fs.readFileSync(file, 'utf8')) continue;
+  if (checkOnly) throw new Error(`${path.relative(rootDir, file)} is out of sync. Run npm run build.`);
+  fs.writeFileSync(file, contents, 'utf8');
+}
+console.log(`Catalogs synced (${projects.length} projects, ${certificates.length} certificates).`);
