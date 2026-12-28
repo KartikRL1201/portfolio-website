@@ -25,6 +25,8 @@ npm run preview
 
 Open [the local preview](http://127.0.0.1:4173/). Rebuild after editing sources or catalogs. `npm run check` verifies the generated HTML and bundles without rewriting them.
 
+Pushes to `main` trigger a production build on Vercel. The last step of `npm run build` recreates the ignored `public/` directory with the deployable pages, bundles and media. To preview exactly what ships, run `python3 -m http.server 4174 --bind 127.0.0.1 --directory public`. Add any new asset directories to `scripts/prepare-public.mjs`.
+
 | Path | What to edit |
 | --- | --- |
 | `index.html`, `styles.css`, `portfolio.js` | Homepage structure, shared layout, Index and navigation |

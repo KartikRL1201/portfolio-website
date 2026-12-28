@@ -20,3 +20,4 @@ assets/data/profile-sync.json
 # Dependencies & deployment artifacts
 node_modules/
 .vercel/
+/public/
