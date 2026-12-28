@@ -873,6 +873,9 @@
       stop = start();
     }
     if ((switching && (!enabled || readingY > 0)) || (readingBelow && enabled)) {
+      // Lenis initially measures the page before the Profile track mounts.
+      // Refresh its limit before restoring a position near the footer.
+      scroller?.resize();
       let y = Math.max(0, readingY) + (portalTrigger?.end || 0);
       if (switching && (atNotebook || inAssembly)) {
         y = galleryTop <= header+24
