@@ -171,6 +171,7 @@ html[data-motion=on] .notebook-pin:has([data-stamp-mode=webgl]) .stamp-pulse{dis
 .part-leader path{stroke:#fff5b97a;stroke-width:1.5px}
 .part-leader path+path{stroke:var(--gold);stroke-dasharray:.12 .88;stroke-width:2px}
 .stamp-fallback{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.stamp-stage .stamp-fallback{opacity:var(--stamp-fade,1)}
 .stamp-fallback-mark{width:min(100%,var(--size));aspect-ratio:1}
 .stamp-fallback-mark img{display:none;width:100%;height:auto}
 [data-active-sheet="0"] .stamp-fallback-mark img:nth-child(1),

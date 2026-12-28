@@ -16,9 +16,9 @@ The shared color and type variables live in `styles.css`. Type definitions and e
 
 ## Space and motion
 
-Depth comes from perspective, curved boundaries and the visible edge of the next section. Use the live content as the handoff. The portrait orbit becomes a catalog frame, the last project frame winds into the KL gyroscope and the Profile instrument lands beneath the certificate scans. The plinth’s outline then lifts toward the closing orbit. Each path follows scroll in either direction.
+Depth comes from perspective, curved boundaries and the visible edge of the next section. Use the live content as the handoff. The portrait orbit becomes a catalog frame, the last project frame winds into the particle gyroscope, and the KL seats in the center of the Study dial. The dial itself lands beneath the certificate scans. The plinth’s outline then lifts toward the closing orbit. Each path follows scroll in either direction.
 
-The Index is a compact version of that experience. Keep the current chapter numerically and visually marked when the visitor previews another. The map should borrow the current artwork or instrument from the page. On phones, stack the map above the sections. On short landscape screens, keep the links beside it.
+The Index is a compact version of that experience. Keep the current chapter numerically and visually marked when the visitor previews another. Five abstract ribbons fold into distinct shapes with shaded cobalt faces, silver edges and fine brass rails. Gold marks the route. On phones, stack the map above the sections. On short landscape screens, keep the links beside it.
 
 Use smaller motions for state changes. Project arrows acknowledge focus and hover, a rule follows the active Work entry, and case section rules progress as the evidence enters view. Keep prose still while it is being read. Motion-off layouts keep the same controls and content.
 

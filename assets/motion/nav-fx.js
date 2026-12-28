@@ -1,12 +1,11 @@
-// An engraved route through the actual chapter order. The departure stays
-// fixed while the lens and marker move to the focused destination.
+// The route keeps its starting point while the contour and marker follow
+// the focused chapter.
 (() => {
   const panel = document.getElementById('site-index');
   if (!panel) return;
   const controls = panel.querySelectorAll('.index-nav,.index-bar,.index-foot');
   const canvas = panel.querySelector('.nav-fx-canvas');
   const map = panel.querySelector('.index-map');
-  const art = map.querySelector('.index-art');
   const caption = map.querySelector('.index-caption');
   const ctx = canvas.getContext('2d');
   const dests = [...panel.querySelectorAll('.index-dest')];
@@ -17,49 +16,7 @@
   const indexOf = chapter => Math.max(0,dests.findIndex(link=>link.dataset.dest===chapter));
   const mix = (a,b,t) => a+(b-a)*t;
 
-  // Read actual artwork on open so catalog changes and current selections
-  // appear here too. Keep only the source, without page IDs or motion styles.
-  const previews = new Map();
-  function syncArt() {
-    const sheet = document.querySelector('.stamp-tab[aria-selected=true]')?.dataset.pos || 0;
-    const sources = {
-      portrait: document.querySelector('.cutout'),
-      work: document.querySelector('.work-entry[data-active=true] .plate-art img') || document.querySelector('.plate-art img'),
-      notebook: document.querySelectorAll('.stamp-fallback-mark img')[sheet],
-      certificates: document.querySelector('.cert-card[data-active=true] .cert-img'),
-      contact: document.querySelector('.contact-trace'),
-    };
-    for (const {dataset:{dest}} of dests) {
-      const source = sources[dest];
-      const previous = previews.get(dest);
-      if (previous?.source === source) continue;
-      previous?.el.remove();
-      if (!source) {
-        previews.delete(dest);
-        continue;
-      }
-      const el = source instanceof HTMLImageElement ? new Image() : source.cloneNode(true);
-      if (el instanceof HTMLImageElement) {
-        el.alt = '';
-        el.decoding = 'async';
-      }
-      el.removeAttribute('class');
-      el.removeAttribute('style');
-      el.removeAttribute('height');
-      el.dataset.art = dest;
-      art.append(el);
-      previews.set(dest, { source, el });
-    }
-    showArt();
-  }
-
-  function showArt() {
-    const chapter = dests[target].dataset.dest;
-    for (const [name, {el,source}] of previews) {
-      const selected = name === chapter;
-      if (selected && el instanceof HTMLImageElement && el.src !== source.src) el.src = source.src;
-      el.toggleAttribute('data-show', selected);
-    }
+  function syncCaption() {
     caption.textContent = dests[target].getAttribute('aria-label');
   }
 
@@ -85,34 +42,121 @@
   }
   const resize = new ResizeObserver(resizeCanvas);
 
-  // Portrait ellipse, catalog frame, KL hoops, plinth and closing orbit.
-  // Keep the correspondence between vertices as the shape changes.
-  const poses = [
-    [1,.34,-.384,1], [.87,.56,0,.17], [.83,.78,.48,1],
-    [.98,.29,0,1], [.93,.43,-.384,1],
-  ];
-  // Interpolate cached vertices. All five contours have the same winding.
-  const forms = poses.map(([rx,ry,tilt,power],k) => Array.from({length:5},(_,layer) => {
-    const rotation = tilt+(k===2 ? (layer-2)*.53 : (layer-2)*.042);
-    const scale = .79+layer*.067;
-    const c = Math.cos(rotation)*scale, s = Math.sin(rotation)*scale;
-    return Array.from({length:112},(_,i) => {
-      const a = i/112*tau;
-      const u = i%56===28 ? 0 : Math.cos(a), v = i%56 ? Math.sin(a) : 0;
-      const x = Math.sign(u)*Math.abs(u)**power*rx;
-      const y = Math.sign(v)*Math.abs(v)**power*ry;
-      return [x*c-y*s,x*s+y*c];
+  // A surface and two thin rails share a cross-section. Each pose is a
+  // different folded ribbon with the same mesh, so a focus change can
+  // reshape the piece in place. Lighting follows the projected surface.
+  const samples = 120;
+  const cuts = [-.74,-.69,-.5,-.27,0,.27,.5,.69,.74];
+  const rows = cuts.length;
+  const ribbon = (a, x, y, z, rx, ry, rz, twist, width) => {
+    const ca=Math.cos(a), sa=Math.sin(a);
+    return cuts.map((cut) => {
+      const d=cut*width, bevel=Math.cos(Math.PI*cut)*width*.23;
+      const u=x+rx*(d*Math.cos(twist)+bevel*Math.sin(twist));
+      const v=y+ry*(d*Math.cos(twist)+bevel*Math.sin(twist));
+      const w=z+rz+d*Math.sin(twist)-bevel*Math.cos(twist);
+      return [u*ca-v*sa,u*sa+v*ca,w];
     });
-  }));
+  };
+  const forms = [
+    // A split oval with a rolled edge.
+    a => ribbon(-.55,.77*Math.cos(a),.50*Math.sin(a),.34*Math.sin(2*a+.4),
+      Math.cos(a),Math.sin(a),0,.9+.68*Math.sin(a-.3),.61),
+    // Layered rectangular folds.
+    a => {
+      const c=Math.cos(a),s=Math.sin(a), edge=v=>Math.sign(v)*Math.abs(v)**.34;
+      return ribbon(.38,.65*edge(c),.56*edge(s),.33*Math.sin(2*a-.5)+.15*Math.cos(a),
+        c,s,0,a+.37,.62);
+    },
+    // Three broad arms wrap around an open central pocket.
+    a => {
+      const r=.60+.19*Math.sin(3*a);
+      return ribbon(.37,r*Math.cos(a),r*Math.sin(a),.40*Math.cos(3*a),
+        Math.cos(a),Math.sin(a),0,.85+1.30*Math.sin(3*a-.28),.54);
+    },
+    // A compact spiral rises through two stacked turns.
+    a => {
+      const r=.64+.22*Math.cos(a);
+      return ribbon(-.64,r*Math.cos(2*a),r*.60*Math.sin(2*a),.44*Math.sin(a),
+        Math.cos(2*a),Math.sin(2*a),0,.40+.9*Math.sin(a+.5),.57);
+    },
+    // The last chapter folds into a figure eight with a wide crossing.
+    a => ribbon(-.84,.9*Math.sin(a),.47*Math.sin(2*a),.42*Math.cos(a),
+      Math.sin(a)*.48,Math.cos(a),0,.73+1.25*Math.cos(a-.58),.65),
+  ].map(form => Float32Array.from(Array.from({length:samples},(_,i) => form(i/samples*tau)).flat(2)));
+
+  const mesh = new Float32Array(forms[0].length);
+  const from = new Float32Array(mesh.length);
+  const screen = new Float32Array(mesh.length);
+  const facets = [];
+  for (let i=0;i<samples;i++) {
+    for (let j=0;j<rows-1;j++) {
+      if (j===1 || j===6) continue; // Leave a gap beside each rail.
+      const a=(i*rows+j)*3, b=(((i+1)%samples)*rows+j)*3;
+      facets.push({a,b,c:b+3,d:a+3,z:0,rail:j===0||j===rows-2,edge:j===2||j===5});
+    }
+  }
+  const palette = Array.from({length:64},(_,i)=>{
+    const f=i/63, sheen=f**3;
+    const c=(r,g,b)=>'rgb('+Math.round(r)+','+Math.round(g)+','+Math.round(b)+')';
+    return {
+      blue:c(13+79*f+104*sheen,25+109*f+101*sheen,66+159*f+29*sheen),
+      gold:c(86+158*f,57+142*f,38+96*f),
+      silver:c(38+156*f,60+159*f,115+123*f),
+    };
+  });
+
+  function drawRibbon(center) {
+    // Screen coordinates include perspective. Use the original normals
+    // for the satin highlight and paint distant quads before near ones.
+    const scale=radius*.66;
+    for (let i=0;i<mesh.length;i+=3) {
+      const perspective=3.5/(3.5-mesh[i+2]);
+      screen[i]=center+mesh[i]*scale*perspective;
+      screen[i+1]=center+mesh[i+1]*scale*perspective;
+      screen[i+2]=mesh[i+2];
+    }
+    for (const f of facets) f.z=(screen[f.a+2]+screen[f.c+2])*.5;
+    facets.sort((a,b)=>a.z-b.z);
+    ctx.lineWidth=.7;
+    ctx.lineJoin='round';
+    for (const {a,b,c,d,z,rail,edge} of facets) {
+      const ux=mesh[b]-mesh[a],uy=mesh[b+1]-mesh[a+1],uz=mesh[b+2]-mesh[a+2];
+      const vx=mesh[d]-mesh[a],vy=mesh[d+1]-mesh[a+1],vz=mesh[d+2]-mesh[a+2];
+      const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+      const length=Math.hypot(nx,ny,nz)||1;
+      const diffuse=Math.abs((nx*-.41+ny*-.53+nz*.74)/length);
+      const light=Math.max(0,Math.min(1,.20+diffuse*.67+z*.18));
+      const ink=palette[Math.round(light*63)];
+      ctx.fillStyle=ctx.strokeStyle=rail ? ink.gold : edge ? ink.silver : ink.blue;
+      ctx.beginPath();
+      ctx.moveTo(screen[a],screen[a+1]);
+      ctx.lineTo(screen[b],screen[b+1]);
+      ctx.lineTo(screen[c],screen[c+1]);
+      ctx.lineTo(screen[d],screen[d+1]);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  function blend(chapter, duration) {
+    travel?.kill();
+    from.set(mesh);
+    const to=forms[chapter];
+    const shift={chapter:view.chapter, mix:0};
+    return gsap.to(shift, {chapter,mix:1,duration,ease:'power3.inOut',onUpdate() {
+      view.chapter=shift.chapter;
+      for (let i=0;i<mesh.length;i++) mesh[i]=mix(from[i],to[i],shift.mix);
+      draw();
+    }});
+  }
 
   function draw() {
     if (!ctx || !size) return;
     ctx.clearRect(0,0,size,size);
     const x = size/2, y = x;
     const compact = size < 330;
-    const n = Math.floor(view.chapter);
-    const m = Math.min(n+1,poses.length-1);
-    const q = view.chapter-n;
 
     ctx.lineWidth = 1;
     ctx.strokeStyle = '#293b6e';
@@ -133,20 +177,7 @@
       ctx.stroke();
     }
 
-    for (let layer=0;layer<5;layer++) {
-      ctx.strokeStyle = layer===4 ? '#7398ff' : '#394f91';
-      ctx.lineWidth = layer===4 ? 1.35 : 1;
-      ctx.beginPath();
-      for (let i=0;i<112;i++) {
-        const b = forms[n][layer][i], c = forms[m][layer][i];
-        const px = x+mix(b[0],c[0],q)*radius*.74;
-        const py = y+mix(b[1],c[1],q)*radius*.74;
-        if (i) ctx.lineTo(px,py);
-        else ctx.moveTo(px,py);
-      }
-      ctx.closePath();
-      ctx.stroke();
-    }
+    drawRibbon(x);
 
     const start = angle(origin), end = angle(view.chapter);
     ctx.strokeStyle = '#4965a7';
@@ -180,21 +211,21 @@
     ctx.beginPath();
     ctx.arc(px,py,compact ? 2.8 : 4,0,tau);
     ctx.fill();
-
   }
 
   function setChapter(chapter) {
     const next = indexOf(chapter);
     if (!open || next===target) return;
     target = next;
-    showArt();
+    syncCaption();
     travel?.kill();
     if (!enabled || !window.gsap) {
       view.chapter = target;
+      mesh.set(forms[target]);
       draw();
       return;
     }
-    travel = gsap.to(view,{chapter:target,duration:.44,ease:'power2.out',onUpdate:draw});
+    travel = blend(target,.48);
   }
 
   function clear() {
@@ -225,6 +256,7 @@
       travel?.kill();
       clear();
       view.chapter = target;
+      mesh.set(forms[target]);
       if (open) draw();
     },
     open(chapter,onReady,source) {
@@ -233,7 +265,8 @@
       clear();
       open = true;
       origin = target = view.chapter = indexOf(chapter);
-      syncArt();
+      mesh.set(forms[origin]);
+      syncCaption();
       resize.observe(map);
       resizeCanvas();
       if (!enabled || !window.gsap) { onReady?.(); return; }
@@ -260,13 +293,13 @@
 
       const dest = destination ? indexOf(destination) : origin;
       target = dest;
-      showArt();
+      syncCaption();
       const {cx,cy,dx,dy} = flight(section,dest);
       const direction = Math.sign(dest-origin);
       const fromClip = getComputedStyle(panel).clipPath;
       // The chosen chapter is already laid out underneath the map.
       turn = gsap.timeline({onComplete:release});
-      turn.to(view,{chapter:dest,duration:.25,ease:'power2.out',onUpdate:draw},0)
+      turn.add(blend(dest,.32),0)
         .to(controls,{x:direction*-28,y:direction*-12,opacity:0,duration:.19},0)
         .to(map,{x:dx*.66,y:dy*.66,scale:1.38,rotate:direction*-13,duration:.44,ease:'power2.inOut'},0)
         .fromTo(panel,{clipPath:fromClip==='none'

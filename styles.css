@@ -263,22 +263,9 @@ html[data-motion=on] .index-dest.is-hot .icon{transform:translate(2px,-3px)}
   aspect-ratio:1;
   justify-self:center;
   pointer-events:none;
-  background:radial-gradient(closest-side,#173a9e88,transparent);
+  background:radial-gradient(closest-side,#19377c99,#17285155 67%,transparent);
 }
-.nav-fx-canvas,.index-art{position:absolute;inset:0;width:100%;height:100%}
-.index-art{display:grid;place-items:center}
-.index-art>*{
-  grid-area:1/1;
-  width:50%;
-  opacity:0;
-  transform:translateY(6%) scale(.9);
-}
-.index-art>[data-show]{opacity:1;transform:none}
-html[data-motion=on] .index-art>*{transition:opacity .18s ease,transform .44s var(--ease)}
-.index-art [data-art=portrait]{width:35%;filter:grayscale(1);mask-image:linear-gradient(#000 74%,transparent)}
-.index-art [data-art=work]{border:1px solid #92b1ff69;border-radius:4px}
-.index-art [data-art=certificates]{width:44%;rotate:-5deg}
-.index-art [data-art=contact]{width:31%;rotate:-7deg}
+.nav-fx-canvas{position:absolute;inset:0;width:100%;height:100%}
 .index-caption{
   position:absolute;
   inset:82% 20% auto;

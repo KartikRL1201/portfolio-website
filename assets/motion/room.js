@@ -192,7 +192,7 @@
     box.after(space);
     const mast = $('.mast'), pin = $('.notebook-pin');
     const page = $('.work-curtain-inner'), heading = $('.profile-heading');
-    const text = $('.notebook-right'), dial = $('.notebook-left');
+    const text = $('.notebook-right'), dial = $('.notebook-left'), spread = $('.notebook-spread');
     const title = $('.cover-grid'), foot = $('.cover-foot'), portrait = $('.portrait');
     const gallery = $('.cert-gallery'), closing = $('.contact-closing');
     const seal = $('.contact-seal'), graphic = $('.stamp-stage');
@@ -210,6 +210,8 @@
     let faceOrbit, workFrame, lastArt, stampFrame, spindle, finalOrbit;
     const spaceInk = space.getContext('2d');
     const source = buffer(), target = buffer(), paths = buffer();
+    const projectedSeat = [[0,0],[0,0],[0,0]];
+    const landing = {x:0,y:0,r:0,live:false};
     const top = el => el.getBoundingClientRect().top+scrollY;
 
     function reset() {
@@ -226,8 +228,10 @@
       portrait.style.removeProperty('transform');
       seal.style.removeProperty('scale');
       graphic.style.removeProperty('transform');
+      graphic.style.removeProperty('--stamp-fade');
       for (const trace of traces) trace.style.removeProperty('opacity');
       assembly.setTurn(0);
+      if (active.name==='profile') window.PortfolioStamp?.setEntrance(1);
       delete main.dataset.room;
       delete mast.dataset.turn;
       box.hidden = true;
@@ -358,6 +362,32 @@
         'rotateZ('+roll+'rad) rotateY('+yaw+'rad) '+move(-width/2,-height/2);
     }
 
+    function landCrest(face, t, y, dx, dy, scale) {
+      const stamp = window.PortfolioStamp;
+      const ready = assembly.ready;
+      const study = spread.dataset.activeSheet==='0';
+      stamp?.setEntrance(ready && study ? t : 1);
+      // Project the medallion and two scale references through the same
+      // matrix as the incoming Profile. Match the actual canvas camera.
+      const {w,h} = stampFrame;
+      const pose = stamp?.markSeat;
+      const live = study && graphic.dataset.stampMode==='webgl' && pose?.unit>0;
+      const x = w*.5+dx+((live ? pose.x : .5)-.5)*w*scale;
+      const cy = h*.5+dy+((live ? pose.y : .5)-.5)*h*scale;
+      const unit = (live ? pose.unit : Math.min(w,h)*.262)*scale;
+      const [center,right,below] = projectedSeat;
+      center[0] = x; center[1] = cy;
+      right[0] = x+unit; right[1] = cy;
+      below[0] = x; below[1] = cy+unit;
+      project(projectedSeat,stampFrame,face,y);
+      landing.x = center[0]; landing.y = center[1];
+      landing.r = Math.max(1,Math.hypot(right[0]-landing.x,right[1]-landing.y,
+        below[0]-landing.x,below[1]-landing.y)/Math.SQRT2);
+      landing.live = live;
+      graphic.style.setProperty('--stamp-fade',ready && !live ? ease(.829,.949,t) : 1);
+      assembly.setTurn(t,landing);
+    }
+
     function handoff(scene,t,lift,y) {
       if (!joinInk || scene.name==='archive') return;
       joins.hidden = false;
@@ -453,7 +483,6 @@
       }
       if (!scene) return;
       if (!active) enter(scene);
-      if (focus) assembly.setTurn(t);
       const sign = scene.sign;
       const drift = (.5-u)*sign;
       const color = scene.colors[Number(u>.5)];
@@ -471,10 +500,12 @@
       const out = focus ? smooth(t/.48) : u;
       const incoming = focus ? smooth((t-.52)/.48) : u;
       const planes = [plane(scene,0,out,lift),plane(scene,1,incoming,lift)];
+      const stampX = -width*.026*lift, stampY = height*(compact ? .01 : .045)*lift;
+      const stampScale = 1+(compact ? .095 : .18)*lift;
       if (scene.name==='entry') {
         portrait.style.transform = move(-width*.064*lift,0)+'scale('+(1+.16*lift)+')';
       } else if (scene.name==='profile') {
-        graphic.style.transform = move(-width*.026*lift,height*(compact ? .01 : .045)*lift)+'scale('+(1+(compact ? .095 : .18)*lift)+')';
+        graphic.style.transform = move(stampX,stampY)+'scale('+stampScale+')';
       } else if (scene.name==='contact') {
         seal.style.scale = 1+.55*lift;
       }
@@ -486,10 +517,12 @@
         el.style.transform = face.transform;
         const d = side ? 1-incoming : out;
         const front = el===dial || el===closing;
-        el.style.opacity = el===heading && side
+        const alpha = el===heading && side
           ? 1-smooth((d-.13)/.35)
           : 1-smooth((d-(front ? .53 : .32))/(front ? .40 : .54));
+        el.style.opacity = el===dial && focus ? alpha*ease(.59,.83,t) : alpha;
       }
+      if (focus) landCrest(scene.byElement.get(dial),t,y,stampX,stampY,stampScale);
       handoff(scene,t,lift,y);
     }
 

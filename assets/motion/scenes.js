@@ -55,8 +55,8 @@
     schedule();
   }
 
-  // Work can be the only visible chapter on a return. Wait for the artwork
-  // to land, then create GPU contexts as the visitor approaches their scenes.
+  // Warm the nearby scenes after the incoming artwork lands. The crest can
+  // start earlier when Work restores a position close to the turn.
   let arriving = document.documentElement.classList.contains('is-curtain-entering');
   const pending = new Set();
   function arrived() {
@@ -65,18 +65,20 @@
     pending.clear();
   }
 
-  function warmOnReturn(stages, mount, signal) {
+  function warmOnReturn(stages, mount, { signal, margin = 240, afterLanding = true } = {}) {
     if (!arriving) return false;
-    pending.add(() => {
+    const observe = () => {
       if (signal?.aborted) return;
       const observer = new IntersectionObserver(entries => {
         if (!entries.some(entry => entry.isIntersecting)) return;
         observer.disconnect();
-        whenStill(mount);
-      }, { rootMargin: '240px 0px' });
+        mount();
+      }, { rootMargin: margin + 'px 0px' });
       for (const stage of stages) observer.observe(stage);
       signal?.addEventListener('abort', () => observer.disconnect(), { once:true });
-    });
+    };
+    if (afterLanding) pending.add(observe);
+    else observe();
     return true;
   }
 
@@ -93,7 +95,7 @@
       mount();
     };
     const onReturn = warmOnReturn([document.querySelector('#assembly'), stage,
-      document.querySelector('#certificates')], activate);
+      document.querySelector('#certificates')], activate, { margin: 620 });
     const warmup = onReturn ? null : setTimeout(() => whenStill(activate), 900);
     const observer = new IntersectionObserver(([entry]) => {
       // The laptop pin can briefly place Profile inside the margin before

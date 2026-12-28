@@ -7,9 +7,9 @@ The site uses static HTML, CSS and JavaScript. GSAP, ScrollTrigger, Lenis, a cus
 ## Explore the site
 
 - Scroll or swipe to open the laptop and reveal the live portrait. **Skip intro** opens the portrait directly. Scroll back to reverse the sequence. Hover over the portrait or focus its orbit control to reveal the photo’s color.
-- **Index** shows the current chapter and previews destinations using artwork from the page. Use the section links to jump, **Escape** to close, or **Ctrl/Command + K** to search. The **Motion** setting in Index can override the system preference.
+- **Index** shows the current chapter and previews destinations with abstract ribbons that fold into a different shape for each chapter. Use the section links to jump, **Escape** to close, or **Ctrl/Command + K** to search. The **Motion** setting in Index can override the system preference.
 - Open a title or illustration in **Selected work** to see the corresponding interactive case study. **Selected work** on the case page returns to the originating entry. **Next case study** follows the catalog order.
-- Scroll through **Study**, **Build** and **Practice**, or select a Profile tab. In **Credentials**, use the arrows, tabs or a swipe to browse scans. Open a scan for zoom and pan.
+- The particle KL flies into the Profile gyroscope and becomes its gold center. Scroll through **Study**, **Build** and **Practice**, or select a Profile tab. In **Credentials**, use the arrows, tabs or a swipe to browse scans. Open a scan for zoom and pan.
 
 See the [design notes](docs/design.md) for the visual system and the [interaction and performance notes](docs/phase-1.md) for test coverage and measurements.
 
@@ -35,7 +35,7 @@ Open [the local preview](http://127.0.0.1:4173/). Rebuild after editing sources 
 | `scripts/sync-content.mjs` | Templates for generated catalog sections |
 | `scripts/build-bundles.mjs` | Bundle manifests, minification and version pins |
 
-The HTML currently references homepage bundles at **v27** and case-study bundles at **v25**. Publishing changed assets requires new version suffixes. Update the build pins and corresponding HTML references together so visitors with cached assets get the new files. Commit the generated files with their sources.
+The HTML currently references homepage bundles at **v28** and case-study bundles at **v26**. Publishing changed assets requires new version suffixes. Update the build pins and corresponding HTML references together so visitors with cached assets get the new files. Commit the generated files with their sources.
 
 ### Add, replace or reorder a project
 

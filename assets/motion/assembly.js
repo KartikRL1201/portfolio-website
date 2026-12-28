@@ -6,7 +6,7 @@
     layout(location=0) in vec3 position;
     layout(location=1) in vec3 seed;
     uniform vec2 viewport, center, pointer, bearing;
-    uniform float time, radius, yaw, pitch, scatter, morph, pixel, fade, topic;
+    uniform float time, radius, yaw, pitch, scatter, morph, pixel, fade, topic, seat;
     uniform highp int pass;
     out vec4 ink;
     out vec3 normal, local;
@@ -104,14 +104,15 @@
         // The same extruded KL shapes used by the physical Profile instrument.
         p=position;
         p.x+=sign(float(pass)-2.5)*scatter*.67;
-        float turn=yaw*.68+scatter*3.7+.14*sin(time*.54);
-        mat2 ry=rot(turn), rx=rot(pitch+.14*cos(time*.63)), rz=rot(.11+.09*sin(time*.37));
+        float turn=(yaw*.68+scatter*3.7+.14*sin(time*.54))*(1.-seat);
+        mat2 ry=rot(turn), rx=rot((pitch+.14*cos(time*.63))*(1.-seat)), rz=rot((.11+.09*sin(time*.37))*(1.-seat));
         p.xz=ry*p.xz; p.yz=rx*p.yz; p.xy=rz*p.xy;
         normal=seed;
         normal.xz=ry*normal.xz; normal.yz=rx*normal.yz; normal.xy=rz*normal.xy;
         ink.rgb=vec3(0.,step(.97,abs(seed.z)),0.);
       }
-      float perspective=4.5/max(1.,4.5-p.z);
+      float focal=pass==2 || pass==3 ? mix(4.5,6.95,seat) : 4.5;
+      float perspective=focal/max(1.,focal-p.z);
       vec2 screen=center+p.xy*vec2(1.,-1.)*radius*perspective;
       if(pass<2){
         vec2 d=(screen-pointer)/radius;
@@ -205,11 +206,11 @@
     }
     gl.useProgram(program);
     const u = {};
-    for (const name of ['pass','viewport','center','pointer','bearing','time','radius','yaw','pitch','scatter','morph','pixel','fade','topic']) {
+    for (const name of ['pass','viewport','center','pointer','bearing','time','radius','yaw','pitch','scatter','morph','pixel','fade','topic','seat']) {
       u[name] = gl.getUniformLocation(program, name);
     }
     const crest = window.KLStampFactory.createStampGroup(window.KLThree,
-      { scale: .029, depth: .17, bevelThickness: .022, bevelSize: .016 });
+      { scale: .029, depth: .175, bevelThickness: .028, bevelSize: .018 });
     const count = innerWidth < 760 ? 27000 : 52000;
 
     const meshes = crest.group.children.map(child => child.geometry);
@@ -252,7 +253,7 @@
         gl.uniform2f(u.viewport, w, h);
         gl.uniform1f(u.pixel, pixel);
       },
-      draw(x, y, radius, time, yaw, pitch, scatter, pointer, fade, morph) {
+      draw(x, y, radius, time, yaw, pitch, scatter, pointer, fade, morph, seating = 0, crestFade = fade) {
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.uniform2f(u.center, x, y - mastHeight);
         gl.uniform2f(u.pointer, pointer.x, pointer.y - mastHeight);
@@ -264,15 +265,18 @@
         gl.uniform1f(u.radius, radius);
         gl.uniform1f(u.fade, fade);
         gl.uniform1f(u.morph, morph);
+        gl.uniform1f(u.seat, seating);
         gl.enable(gl.DEPTH_TEST);
         gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        if (morph < 0) {
+        if (morph < 0 && crestFade > 0) {
+          gl.uniform1f(u.fade, crestFade);
           let first = count;
           meshes.forEach((mesh,i) => {
             gl.uniform1i(u.pass, 2+i);
             gl.drawArrays(gl.TRIANGLES, first, mesh.attributes.position.count);
             first += mesh.attributes.position.count;
           });
+          gl.uniform1f(u.fade, fade);
           gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         } else gl.disable(gl.DEPTH_TEST);
         gl.depthMask(false);
@@ -344,10 +348,17 @@
     const button = document.querySelector('.assembly-control');
     const fallback = button.querySelector('.assembly-fallback');
     let drag, dragged, turn = 0, yaw = 0, pitch = 0, travel = 0, burstAt = -Infinity;
-    function setTurn(t) {
-      if (travel === t) return;
+    let seat, starting = false, unavailable = false;
+    function syncControl() {
+      button.hidden = (!field && !unavailable) || travel < .32 || travel > .65;
+    }
+    function setTurn(t, landing) {
+      if (travel === t && !t) return;
+      if (Boolean(travel) !== Boolean(t)) canvas.classList.toggle('is-docking', Boolean(t));
       travel = t;
-      button.hidden = t < .32 || t > .68;
+      seat = landing;
+      if (t > 0 && !unavailable) prepareField();
+      syncControl();
       wake();
     }
 
@@ -404,25 +415,29 @@
       const glow = field && !showFace && profileY > mastHeight-target.r*1.4 && profileY < height+target.r*1.4
         ? smooth(dockEnd-height*.09,dockEnd,scroll)*(1-smooth(.08,.31,light.p)) : 0;
       const flying = field && light.strength && !showFace;
-      const sculpture = smooth(.17,.36,travel)*(1-smooth(.64,.84,travel));
-      const visible = Boolean(field && (showFace || glow || flying || sculpture));
+      const crest = smooth(.17,.36,travel)*(1-(seat?.live
+        ? smooth(.841,.859,travel) : smooth(.819,.938,travel)));
+      const sculpture = smooth(.17,.36,travel)*(1-smooth(.62,.90,travel));
+      const visible = Boolean(field && (showFace || glow || flying || sculpture || crest));
       if (canvas.hidden === visible) canvas.hidden = !visible;
-      if (!visible && !sculpture) return;
+      if (!visible && !(unavailable && !button.hidden)) return;
       wake();
       const delta = Math.min(64, now - previous);
       previous = now;
       phase += delta * .001;
       if (showFace) portrait(scroll, progress, pulse);
-      else if (sculpture) {
+      else if (sculpture || crest) {
         const follow = 1-Math.exp(-delta/92);
         yaw += (turn + (pointer.x < 0 ? 0 : (pointer.x/width-.5)*.7) - yaw)*follow;
         pitch += ((pointer.y < 0 ? 0 : (pointer.y/height-.5)*.7) - pitch)*follow;
         const elapsed = (now-burstAt)/1580;
-        const burst = smooth(0,.26,elapsed)*(1-smooth(.26,1,elapsed));
+        const dock = seat ? smooth(.51,.859,travel) : 0;
+        const burst = smooth(0,.26,elapsed)*(1-smooth(.26,1,elapsed))*(1-dock);
         const angle = yaw+(travel-.5)*5.4;
-        const radius = Math.min(width*.315,(height-mastHeight)*.315)*(.63+.37*sculpture);
-        const x = width*(.5+.32*(.5-travel)*(1-sculpture));
-        if (field) field.draw(x,(height+mastHeight)*.5,radius,phase,angle,pitch,burst,pointer,sculpture,-1);
+        const radius = Math.min(width,height-mastHeight)*.315*(.63+.37*sculpture);
+        const x = width*(.5+.32*(.5-travel)*(1-sculpture)), y = (height+mastHeight)*.5;
+        if (field) field.draw(mix(x,seat?.x ?? x,dock),mix(y,seat?.y ?? y,dock),
+          mix(radius,seat?.r ?? radius,dock),phase,angle,pitch,burst,pointer,sculpture,-1,dock,crest);
         else fallback.style.transform = 'perspective(600px) rotateY('+angle+'rad) scale('+(1+burst)+')';
       } else field.clear();
       if (glow) {
@@ -472,6 +487,7 @@
     }, { signal });
     cover.querySelector('.orbit-control').addEventListener('click', () => {
       pulseAt = performance.now();
+      prepareField();
       wake();
     }, { signal });
     window.addEventListener('scroll', wake, { signal, passive: true });
@@ -480,38 +496,56 @@
     ScrollTrigger.addEventListener('refresh', measure);
     measure();
 
-    canvas.addEventListener('webglcontextlost', () => {
+    canvas.addEventListener('webglcontextlost', event => {
+      event.preventDefault();
       field = null;
-      fallback.hidden = false;
+      showFallback();
       wake();
     }, { signal });
+    canvas.addEventListener('webglcontextrestored', prepareField, { signal });
+    function showFallback() {
+      unavailable = true;
+      fallback.hidden = false;
+      syncControl();
+    }
+    const decoded = photo.decode();
+    // The same decode is used by idle startup and by a quick scroll.
+    decoded.catch(() => {});
     async function prepareField() {
-      if (signal.aborted) return;
+      if (signal.aborted || starting || field) return;
+      starting = true;
       try {
+        await decoded;
+        if (signal.aborted) return;
         field = await createField(canvas, photo, signal);
         if (signal.aborted) { field?.dispose(); return; }
-        if (!field) return;
-        fallback.hidden = true;
+        if (!field) { showFallback(); return; }
         field.resize(width, height, mastHeight);
+        fallback.hidden = true;
+        unavailable = false;
+        syncControl();
         wake();
       } catch (err) {
         // Local file previews may disallow reading the portrait pixels.
         console.warn('Particle field unavailable', err);
+        if (!signal.aborted) showFallback();
+      } finally {
+        starting = false;
       }
     }
-    // A continuous swipe may not leave any fully idle scroll period.
-    // Let decoding and the opening paint finish, then bound the wait.
+    // Near the end of Work, start even while the arriving artwork or a
+    // swipe is moving. Other return positions can leave the GPU idle.
     const onReturn = window.PortfolioScenes.warmOnReturn(
-      [cover, document.querySelector('#assembly'), stamp],
-      () => photo.decode().then(prepareField).catch(() => {}), signal);
-    if (!onReturn) photo.decode().then(() => {
+      [cover, document.querySelector('#assembly'), stamp], prepareField,
+      { signal, margin: Math.round(innerHeight*.8), afterLanding: false });
+    if (!onReturn) decoded.then(() => {
       if (signal.aborted) return;
       if (window.requestIdleCallback) requestIdleCallback(prepareField, { timeout: 420 });
       else setTimeout(prepareField, 32);
     }).catch(() => {});
     function dispose() {
       button.hidden = true;
-      fallback.hidden = false;
+      fallback.hidden = true;
       controller.abort();
       cancelAnimationFrame(frame);
       ScrollTrigger.removeEventListener('refresh', measure);
@@ -519,6 +553,6 @@
       canvas.remove();
       depth.style.removeProperty('opacity');
     }
-    return {dispose, setTurn};
+    return {dispose, setTurn, get ready() { return Boolean(field); }};
   };
 })();

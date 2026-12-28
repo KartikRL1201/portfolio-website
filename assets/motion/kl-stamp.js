@@ -345,6 +345,7 @@
 
     return {
       group,
+      mark: stamp.group,
       update(t, state, drag, deploy) {
         const { winding, scrollSpin, impulse } = state;
         const unfold = 1 - deploy;
@@ -563,6 +564,7 @@
     let motionEnabled = true;
     let visible = false;
     let archiveProgress = 0, archiveTurn = 0, archiveAwake = false;
+    let entrance = 1;
     let dirty = false;
     let raf = 0;
     let settleTween = null;
@@ -731,6 +733,9 @@
     // Project the real parts after Three updates its world matrices. These
     // targets travel with the model, including during pointer tilt and drag.
     const point = T && new T.Vector3();
+    const markX = T && new T.Vector3();
+    const markY = T && new T.Vector3();
+    const markSeat = {x:.5, y:.5, unit:0};
     const pins = Array.from({ length: 4 }, () => {
       const el = document.createElement('span');
       el.className = 'stamp-point';
@@ -788,7 +793,9 @@
 
       const free = smooth(0,.28,archiveProgress);
       const profile = 1 - free;
-      turret.rotation.set(rxTotal*profile, ryTotal*profile, state.rz*profile);
+      // Keep the medallion face steady as the incoming crest seats.
+      const settle = smooth(.86,1,entrance);
+      turret.rotation.set(rxTotal*profile*settle, ryTotal*profile*settle, state.rz*profile*settle);
       turret.position.y = (.008 + state.lift * .032 + Math.sin(t * 1.4) * .025)*profile;
       lamp.value.set(.17*Math.cos(t*.52), .13*Math.sin(t*.74), 0);
       chassis.update(t, state, archiveProgress, archiveTurn, free);
@@ -800,6 +807,15 @@
         models.forEach((m) => {
           if (m && m.group.visible) m.update(t, state, dragDelta, m.deploy*profile);
         });
+      }
+      const mark = models[0]?.mark;
+      if (mark) {
+        mark.visible = entrance >= .859;
+        if (settle < 1 && currentIdx === 0) {
+          mark.parent.rotation.x *= settle;
+          mark.parent.rotation.y *= settle;
+          mark.parent.rotation.z *= settle;
+        }
       }
 
       if (keyLight) {
@@ -825,6 +841,14 @@
         }
       }
       renderer.render(scene, camera);
+      if (mark && currentIdx === 0 && archiveProgress < .01) {
+        point.set(0,0,0).applyMatrix4(mark.matrixWorld).project(camera);
+        markX.set(1,0,0).applyMatrix4(mark.matrixWorld).project(camera);
+        markY.set(0,1,0).applyMatrix4(mark.matrixWorld).project(camera);
+        markSeat.x = (1+point.x)/2;
+        markSeat.y = (1-point.y)/2;
+        markSeat.unit = Math.hypot((markX.x-point.x)*lastW,(markY.y-point.y)*lastH)*.5/Math.SQRT2;
+      }
       projectParts();
       const selected = pins[state.focusTier];
       onTelemetry?.({
@@ -1137,6 +1161,12 @@
 
     return {
       pulse,
+      setEntrance(progress) {
+        if (entrance === progress) return;
+        entrance = progress;
+        requestRender(true);
+      },
+      get markSeat() { return markSeat; },
       archive(progress, turn = 0, awake = false) {
         if (disposed || !motionEnabled) return;
         archiveProgress = clamp(progress);

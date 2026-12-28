@@ -3,6 +3,7 @@
 html[data-motion=on] .assembly{display:block;height:124svh;overflow-anchor:none}
 @media(max-width:760px){html[data-motion=on] .assembly{height:106svh}}
 .assembly-field{position:fixed;inset:var(--mast-height) 0 0;width:100%;height:calc(100% - var(--mast-height));pointer-events:none;z-index:2}
+.assembly-field.is-docking{z-index:4}
 html[data-motion=on] .work-head{position:relative;z-index:3}
 
 .assembly-control{
@@ -11,4 +12,4 @@ html[data-motion=on] .work-head{position:relative;z-index:3}
   background:transparent;cursor:grab;touch-action:pan-y pinch-zoom;user-select:none;
 }
 .assembly-control:active{cursor:grabbing}
-.assembly-fallback{font:800 min(32vw,26svh)/1 var(--display);color:var(--yellow);letter-spacing:-.055em;text-shadow:0 6px #2755ff,0 12px #183ebb}
+.assembly-fallback{display:inline-block;font:800 min(32vw,26svh)/1 var(--display);color:var(--yellow);letter-spacing:-.055em;text-shadow:0 6px #2755ff,0 12px #183ebb}

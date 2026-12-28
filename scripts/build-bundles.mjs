@@ -324,8 +324,8 @@ function writeRel(rel, content) {
   return Buffer.byteLength(content);
 }
 
-const V = 'v27';
-const caseVersion = 'v25';
+const V = 'v28';
+const caseVersion = 'v26';
 
 // 1. Main site CSS bundle (replaces 5 render-blocking stylesheets)
 const siteCss = minifyCss([
