@@ -1,48 +1,21 @@
-# Kartik Latthe — Portfolio
+# Kartik Latthe’s portfolio
 
-**Live Site:** [kartiklatthe.vercel.app](https://kartiklatthe.vercel.app/)
+[Live portfolio](https://kartiklatthe.vercel.app/) for Kartik Latthe, a computer science student in Bengaluru working on backend systems, APIs and machine learning.
 
-Personal engineering portfolio and interactive project showcase for Kartik Latthe — Computer Science student in Bengaluru focused on backend engineering, APIs, and machine learning.
+The site uses static HTML, CSS and JavaScript. GSAP, ScrollTrigger, Lenis, a custom Three.js bundle and the fonts are served locally. The build has no npm dependencies.
 
-Built as a static, dependency-free web application with all fonts, styles, and motion libraries self-hosted for instant loads and consistent rendering.
+## Explore the site
 
-## Experience
+- Scroll or swipe to open the laptop and reveal the live portrait. **Skip intro** opens the portrait directly. Scroll back to reverse the sequence. Hover over the portrait or focus its orbit control to reveal the photo’s color.
+- **Index** shows the current chapter and previews destinations using artwork from the page. Use the section links to jump, **Escape** to close, or **Ctrl/Command + K** to search. The **Motion** setting in Index can override the system preference.
+- Open a title or illustration in **Selected work** to see the corresponding interactive case study. **Selected work** on the case page returns to the originating entry. **Next case study** follows the catalog order.
+- Scroll through **Study**, **Build** and **Practice**, or select a Profile tab. In **Credentials**, use the arrows, tabs or a swipe to browse scans. Open a scan for zoom and pan.
 
-The portfolio opens on Kartik’s portrait and work, followed by Profile, Credentials and Contact. Scroll or swipe to open the live 3D laptop. Scroll back to reverse the camera or use **Skip intro** to jump to the portrait. The portfolio starts at the portrait if motion is off or WebGL is unavailable.
+See the [design notes](docs/design.md) for the visual system and the [interaction and performance notes](docs/phase-1.md) for test coverage and measurements.
 
-Open a project title to follow its illustration into the working demo. Use **Selected work** to return to that project.
+## Develop locally
 
-The [overhaul plan](docs/phase-1.md) tracks the design decisions, interaction rules and next steps. The site uses the same content on phones and desktops. Find **Motion** in **Index** to change the system default.
-
-## Project Structure
-
-```text
-.
-├── index.html                   # Main portfolio entry & synced sections
-├── styles.css                   # Core layout, design tokens & responsive rules
-├── portfolio.js                 # Navigation index, tab sync & clipboard interactions
-├── projects/                    # Standalone interactive case study pages
-│   ├── terrasentinel.html
-│   ├── intellitype.html
-│   └── admissions.html
-├── assets/
-│   ├── cover.css                # Opening composition, orbital artwork and transitions
-│   ├── data/                    # JSON catalogs for projects & certificates
-│   ├── motion/                  # GSAP scroll choreography, WebGL & FLIP viewers
-│   ├── vendor/                  # Vendored GSAP, Lenis & custom Three.js subset
-│   ├── fonts/                   # Self-hosted .woff2 fonts & OFL licenses
-│   └── certs/                   # Certificate scans (.webp)
-├── scripts/
-│   ├── build-bundles.mjs        # Minify and validate versioned JS and CSS
-│   └── sync-content.mjs         # Deterministic JSON -> HTML catalog sync
-├── 404.html                     # Custom not-found page
-├── robots.txt                   # Search engine crawl configuration
-└── _headers                     # Static security & cache headers (Cloudflare / Netlify)
-```
-
-## Local Development & Content Updates
-
-Use Node.js and Python 3. All browser libraries are vendored.
+Use Node.js and Python 3.
 
 ```sh
 npm run build
@@ -50,22 +23,28 @@ npm run check
 npm run preview
 ```
 
-Visit [the local preview](http://127.0.0.1:4173/). Rebuild after editing source or catalogs. The HTML pages reference versioned bundles. The check command compares both catalog output and minified bundles without changing files. When releasing new bundles, update the version in `scripts/build-bundles.mjs` and the HTML references together because the hosting headers cache versioned URLs for a year.
+Open [the local preview](http://127.0.0.1:4173/). Rebuild after editing sources or catalogs. `npm run check` verifies the generated HTML and bundles without rewriting them.
 
-### Add or reorder a project
+| Path | What to edit |
+| --- | --- |
+| `index.html`, `styles.css`, `portfolio.js` | Homepage structure, shared layout, Index and navigation |
+| `assets/cover.css`, `assets/typography.css` | Opening composition and shared typography |
+| `assets/motion/` | Scroll choreography, artwork transitions, WebGL scenes and scan viewer |
+| `projects/` | Case-study pages and shared case styles and interactions |
+| `assets/data/` | Project and certificate catalogs |
+| `scripts/sync-content.mjs` | Templates for generated catalog sections |
+| `scripts/build-bundles.mjs` | Bundle manifests, minification and version pins |
 
-1. Add a record to `assets/data/projects.json`. Supply a unique slug, title, domain, summary, tools, caseStudyUrl, githubUrl, image, width, height and alt. A plain illustration works. The existing three custom illustrations have optional interactive captions in `scripts/sync-content.mjs`. Theme colors and curtainSub are optional. For a custom social preview, set shareImage to a local 1200 × 630 JPEG under assets/share. It defaults to the portfolio preview.
-2. For a local case study, add the page under `projects/`. Keep the `data-arrival` script, the body’s `data-case`, the links’ `data-return-slug` attributes and the `SHARE` and `NEXT` comment pairs. The build fills these from the catalog. Put the demo inside `.cs-stage-visual` for the artwork transition. Write the project’s own title, description, narrative and demo in that page.
-3. Run the build and check commands. Catalog order sets the work list, search results, case numbers and next links. The final case returns to the portfolio.
+The HTML currently references homepage bundles at **v27** and case-study bundles at **v25**. Publishing changed assets requires new version suffixes. Update the build pins and corresponding HTML references together so visitors with cached assets get the new files. Commit the generated files with their sources.
+
+### Add, replace or reorder a project
+
+1. Edit `assets/data/projects.json`. Include a unique `slug`, `title`, `domain`, `summary`, `tools`, `caseStudyUrl`, `githubUrl`, `image`, `width`, `height` and `alt`. Custom demos are optional. A plain illustration works. Optional `shareImage` points to a local 1200 × 630 JPEG.
+2. For a local case, add an HTML page under `projects/`. Keep the `data-arrival` script, `data-case` on the body, return links with `data-return-slug`, and the generated `SHARE` and `NEXT` comment pairs. Place the artwork or demo in `.cs-stage-visual` for the page transition. Write the case narrative and any demo controls in the page.
+3. Run the build and check commands. Catalog order sets the Work list, search results, case numbers and next links. The last case points back to Work.
 
 ### Add a certificate
 
-Add the image under `assets/certs/` and one object to `assets/data/certificates.json`. Include a unique id, title, issuedDetail, credentialId, skills, image, width, height and alt. Supply merit only for additional information and verifyUrl only for an actual verification page. Rebuild and check the new tab and full-screen viewer. Avoid hand edits inside generated comment pairs.
+Put the scan under `assets/certs/` and add a record to `assets/data/certificates.json` with a unique `id`, `title`, `issuedDetail`, `credentialId`, `skills`, `image`, `width`, `height` and `alt`. Add `merit` if it applies and `verifyUrl` if a verification page exists. Rebuild and check the record and fullscreen scan. Edits inside generated comment pairs are overwritten by the build.
 
-## Links
-
-- **Portfolio:** [kartiklatthe.vercel.app](https://kartiklatthe.vercel.app/)
-- **GitHub:** [github.com/KartikRL1201](https://github.com/KartikRL1201)
-- **LinkedIn:** [linkedin.com/in/kartik-latthe-02568632b](https://www.linkedin.com/in/kartik-latthe-02568632b/)
-- **LeetCode:** [leetcode.com/u/KartikRL1201](https://leetcode.com/u/KartikRL1201/)
-- **Email:** [kartiklatthe9@gmail.com](mailto:kartiklatthe9@gmail.com)
+[Kartik on GitHub](https://github.com/KartikRL1201) · [LinkedIn](https://www.linkedin.com/in/kartik-latthe-02568632b/) · [LeetCode](https://leetcode.com/u/KartikRL1201/) · [Email](mailto:kartiklatthe9@gmail.com)

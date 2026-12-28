@@ -245,7 +245,7 @@
         group: 'Jump', label: link.querySelector('.index-name').textContent.trim(),
         hint: link.hash, run: () => navigate(link.hash),
       })),
-      ...Array.from(document.querySelectorAll('a[data-project]'), link => ({
+      ...Array.from(document.querySelectorAll('.project-link[data-project]'), link => ({
         group: 'Case study', label: link.querySelector('h3').textContent.trim(),
         hint: 'Open', run: () => link.click(),
       })),

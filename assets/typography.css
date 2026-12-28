@@ -149,25 +149,6 @@ li {
   font-weight: 650;
 }
 
-.index-num {
-  font-family: var(--mono);
-  font-size: 12.5px;
-  color: #a3b1d1;
-}
-
-.index-name {
-  font-family: var(--display);
-  font-optical-sizing: auto;
-  font-size: clamp(2.55rem, 5.7vw, 5.1rem);
-  font-weight: 800;
-  line-height: 0.94;
-  letter-spacing: -0.045em;
-}
-
-.index-foot {
-  font-size: 13.5px;
-}
-
 .motion-switch {
   min-height: 36px;
   padding: 4px 2px;
@@ -186,8 +167,9 @@ li {
 
 .work-domain { font: 500 var(--type-meta)/1.5 var(--mono); }
 .work-entry h3 {
-  font-size: clamp(1.875rem, 3.6vw, 3.7rem);
-  line-height: 1.12;
+  font-size: clamp(1.875rem, 3.45vw, 3.7rem);
+  line-height: 1.08;
+  text-wrap: balance;
   font-weight: 700;
   letter-spacing: -0.03em;
 }
@@ -220,7 +202,6 @@ li {
 }
 
 .sample,
-.plate-tag,
 .admit-slip,
 .seat-counter {
   font-family: var(--mono);
@@ -301,23 +282,24 @@ li {
 .cs-title {
   font-family: var(--display);
   font-optical-sizing: auto;
-  font-size: clamp(2.4rem, 1.7rem + 3.6vw, 4.7rem);
-  line-height: 0.98;
-  font-weight: 800;
+  font-size: clamp(2.2rem, 1.4rem + 4vw, 5.6rem);
+  line-height: 1.03;
+  text-wrap: balance;
+  font-weight: 710;
   letter-spacing: -0.038em;
 }
 
 .cs-thesis {
-  font-size: var(--type-lead);
-  line-height: 1.62;
+  font-size: clamp(1.0625rem, .95rem + .38vw, 1.3rem);
+  line-height: 1.5;
   color: #1f2430;
 }
 
 .cs-meta-item dt {
   font-family: var(--mono);
   font-size: 12.5px;
-  letter-spacing: 0.07em;
-  color: #474e61;
+  letter-spacing: 0.045em;
+  color: #2045b7;
 }
 
 .cs-meta-item dd {
@@ -350,7 +332,8 @@ li {
 .cs-section-label {
   font-family: var(--display);
   font-optical-sizing: auto;
-  font-size: clamp(1.25rem, 1.1rem + 0.65vw, 1.55rem);
+  font-size: clamp(1.35rem, 1rem + 1.12vw, 2.15rem);
+  line-height: 1.13;
   font-weight: 700;
   letter-spacing: -0.025em;
 }
@@ -377,14 +360,15 @@ li {
 .cs-decision-headline {
   font-family: var(--display);
   font-optical-sizing: auto;
-  font-size: clamp(1.35rem, 1.15rem + 1vw, 1.85rem);
-  line-height: 1.32;
+  font-size: clamp(1.55rem, 1.15rem + 1.28vw, 2.4rem);
+  line-height: 1.16;
+  text-wrap: balance;
   letter-spacing: -0.025em;
 }
 
 .cs-tool-tag {
   min-height: 36px;
-  padding: 4px 14px;
+  padding: 4px 0;
   font-family: var(--mono);
   font-size: 13.5px;
   color: var(--ink);
@@ -398,7 +382,9 @@ li {
 .cs-next-title {
   font-family: var(--display);
   font-optical-sizing: auto;
-  font-size: clamp(2rem, 1.4rem + 2.8vw, 3.6rem);
+  font-size: clamp(2rem, 1.4rem + 2.8vw, 3.85rem);
+  text-wrap: balance;
+  line-height: 1.07;
   letter-spacing: -0.035em;
 }
 
@@ -468,10 +454,6 @@ li {
     font-size: 13.5px;
   }
 
-  .index-name {
-    font-size: clamp(2.15rem, 10.4vw, 3.15rem);
-  }
-
   .work-band h2, #certificates h2, .contact-main h2 {
     font-size: 10.5vw;
   }
@@ -481,7 +463,6 @@ li {
   }
 
   .sample,
-  .plate-tag,
   .admit-slip,
   .seat-counter {
     font-size: 12.5px;
@@ -497,7 +478,7 @@ li {
 
   .cs-tool-tag {
     min-height: 36px;
-    padding: 0 14px;
+    padding: 0;
     font-size: 13px;
   }
 }

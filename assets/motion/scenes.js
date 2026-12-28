@@ -1,6 +1,24 @@
 // Delay nonessential scene setup until navigation settles.
 (() => {
 
+  // An opaque Index covers the WebGL and canvas scenes only once it has
+  // finished opening. Resume before the first frame of the exit animation.
+  let covered = false;
+  const visibility = new Set();
+  function notifyVisibility() {
+    for (const update of visibility) update();
+  }
+  document.addEventListener('visibilitychange', notifyVisibility);
+  function setCovered(value) {
+    if (covered === value) return;
+    covered = value;
+    notifyVisibility();
+  }
+  function onVisibility(update) {
+    visibility.add(update);
+    return () => visibility.delete(update);
+  }
+
   // Run one setup job per idle period. An intervening gesture or section jump
   // postpones it, even if the browser had already scheduled the callback.
   const jobs = new Set();
@@ -37,6 +55,31 @@
     schedule();
   }
 
+  // Work can be the only visible chapter on a return. Wait for the artwork
+  // to land, then create GPU contexts as the visitor approaches their scenes.
+  let arriving = document.documentElement.classList.contains('is-curtain-entering');
+  const pending = new Set();
+  function arrived() {
+    arriving = false;
+    for (const start of pending) start();
+    pending.clear();
+  }
+
+  function warmOnReturn(stages, mount, signal) {
+    if (!arriving) return false;
+    pending.add(() => {
+      if (signal?.aborted) return;
+      const observer = new IntersectionObserver(entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        observer.disconnect();
+        whenStill(mount);
+      }, { rootMargin: '240px 0px' });
+      for (const stage of stages) observer.observe(stage);
+      signal?.addEventListener('abort', () => observer.disconnect(), { once:true });
+    });
+    return true;
+  }
+
   function whenNear(stage, mount) {
     // Warm the Profile during a pause in the intro. If the visitor keeps
     // scrolling, start during Work even when there is no idle interval.
@@ -49,7 +92,9 @@
       preference.disconnect();
       mount();
     };
-    const warmup = setTimeout(() => whenStill(activate), 900);
+    const onReturn = warmOnReturn([document.querySelector('#assembly'), stage,
+      document.querySelector('#certificates')], activate);
+    const warmup = onReturn ? null : setTimeout(() => whenStill(activate), 900);
     const observer = new IntersectionObserver(([entry]) => {
       // The laptop pin can briefly place Profile inside the margin before
       // the initial layout settles. Leave the GPU to the intro in that case.
@@ -64,9 +109,13 @@
       else whenStill(activate);
     });
     preference.observe(document.documentElement, { attributeOldValue:true, attributeFilter:['data-motion'] });
-    observer.observe(stage);
+    if (!onReturn) observer.observe(stage);
     if (location.hash === '#notebook' || location.hash === '#certificates') activate();
   }
 
-  window.PortfolioScenes = { whenNear, whenStill, noteScroll, moving };
+  window.PortfolioScenes = {
+    whenNear, whenStill, noteScroll, moving, warmOnReturn, arrived,
+    setCovered, onVisibility,
+    get hidden() { return covered || document.hidden; },
+  };
 })();

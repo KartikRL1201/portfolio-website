@@ -15,18 +15,18 @@
   let sealOrbit;
   let scrollLocked = false;
   let choice, stop, scroller, smoothHandle, active = false, introduced = false, surveyed = false;
-  let tabTween, kickOrbitFn, portalTrigger, coverLinks, pauseLaptop;
+  let tabTween, portalTrigger, coverLinks, pauseLaptop;
   let shotWidth = window.innerWidth, shotProgress = 0;
   try { choice = localStorage.getItem('portfolio-motion'); } catch { /* Storage is optional. */ }
 
   // A chosen destination bypasses the pinned camera distance. Wheel, swipe
   // and scrollbar input still drive the actual camera in either direction.
-  function scrollToSection(el, immediate = false) {
+  function scrollToSection(el, immediate = false, portrait = false) {
     if (!el) return;
     const top = el.id === 'top';
     if (immediate) {
       coverLinks?.cancel();
-      const y = top ? 0 : el.getBoundingClientRect().top + scrollY - $('.mast').offsetHeight;
+      const y = top ? (portrait ? portalTrigger?.end || 0 : 0) : el.getBoundingClientRect().top + scrollY - $('.mast').offsetHeight;
       window.PortfolioMotion.scrollToY(Math.round(y));
       return;
     }
@@ -319,7 +319,7 @@
       const layers = groups.map((el) => wrap([el]));
       art.append(svg);
       art.classList.add('has-layers');
-      return { layers, keys, sheet, route, probe };
+      return { layers, keys, sheet, probe, routeAt: route && window.PortfolioContinuity.samplePath(route) };
     })();
     artCache.set(art, task);
     return task;
@@ -328,18 +328,18 @@
   function illustrate(art, parts, signal, disposers) {
     const entry = art.closest('.work-entry');
     const link = $('.project-link', entry);
-    const { keys, layers, sheet, route, probe } = parts;
+    const { keys, layers, sheet, routeAt, probe } = parts;
     const tl = gsap.timeline({ paused: true });
     if (keys) {
       layers.forEach((key, i) => tl.to(key, { y: 15, duration: .11, ease: 'power2.in' }, i * .095).to(key, { y: 0, duration: .31, ease: 'back.out(1.55)' }, i * .095 + .11));
-      if (route) {
-        const state = { p: 0 }, len = route.getTotalLength();
+      if (routeAt) {
+        const state = { p: 0 };
         tl.to(state, {
           p: 1,
           duration: .59,
           ease: 'power1.inOut',
           onUpdate() {
-            const pt = route.getPointAtLength(state.p * len);
+            const pt = routeAt(state.p);
             probe.setAttribute('cx', pt.x);
             probe.setAttribute('cy', pt.y);
             probe.setAttribute('opacity', Math.min(1, state.p * 12, (1 - state.p) * 12));
@@ -363,7 +363,6 @@
       let activeKeyIdx = -1;
       const haloX = gsap.quickTo(halo, 'attr:cx', { duration: .2, ease: 'power2.out' });
       const haloY = gsap.quickTo(halo, 'attr:cy', { duration: .2, ease: 'power2.out' });
-      const routeLen = route?.getTotalLength?.() || 0;
 
       const updateDecodePair = (idx) => {
         if (idx === activeKeyIdx) return;
@@ -393,8 +392,8 @@
         });
         updateDecodePair(bestIdx);
 
-        if (route && probe && routeLen) {
-          const pt = route.getPointAtLength(clamp(0, 1, (sx - 110) / 560) * routeLen);
+        if (routeAt) {
+          const pt = routeAt((sx - 110) / 560);
           probe.setAttribute('cx', pt.x);
           probe.setAttribute('cy', pt.y);
           probe.setAttribute('opacity', '1');
@@ -469,12 +468,18 @@
     }, { threshold: 0.25 });
     vis.observe(art);
     entry._playSvgVisual = play;
-    disposers.push(() => { vis.disconnect(); tl.revert(); probe?.setAttribute('opacity', '0'); });
+    disposers.push(() => {
+      vis.disconnect();
+      delete entry._playSvgVisual;
+      tl.revert();
+      probe?.setAttribute('opacity', '0');
+    });
   }
 
-  const bead = $('.satellite'), arc = $('.orbit-arc'), circumference = arc.getTotalLength();
+  const bead = $('.satellite'), arc = $('.orbit-arc');
+  const orbitAt = window.PortfolioContinuity.sampleEllipse(arc);
   function placeOrbit(phase) {
-    const p = ((phase % 1) + 1) % 1, pt = arc.getPointAtLength(p * circumference);
+    const pt = orbitAt(((phase % 1) + 1) % 1);
     bead.setAttribute('transform', `translate(${pt.x} ${pt.y})`);
   }
   placeOrbit(.94);
@@ -635,7 +640,7 @@
           skewY: i => 8 - i * 9, duration: .4, stagger: .065, ease: 'power2.out',
         })
         .to(ribbons, { xPercent: 0, yPercent: 0, skewY: 0, stagger: .055, duration: .68, ease: 'power3.out' });
-      kickOrbitFn = () => {
+      const kickOrbit = () => {
         pulse.restart();
         gsap.to(orbit, {
           hand: orbit.hand + 1,
@@ -647,10 +652,9 @@
       };
       const spin = $('.orbit-control');
       spin.hidden = false;
-      spin.addEventListener('click', kickOrbitFn, { signal });
+      spin.addEventListener('click', kickOrbit, { signal });
       disposers.push(() => {
         spin.hidden = true;
-        kickOrbitFn = null;
         gsap.killTweensOf(orbit);
       });
 
@@ -696,7 +700,7 @@
         if (signal.aborted) return;
         runInCtx(() => {
           const { traceWork } = window.PortfolioContinuity;
-          disposers.push(traceWork(arc, bead, orbit, plotOrbit));
+          disposers.push(traceWork(arc, bead, orbit, plotOrbit, orbitAt(.99)));
 
           const rule = $('.scroll-progress');
           if (rule) {
@@ -958,22 +962,18 @@
       }
     },
 
-    setIndexChapter(name) {
-      window.PortfolioNavFX?.setChapter?.(name);
-    },
-
-    openIndex(panel, _trigger, _backdrop, _isMobile, onReady) {
+    openIndex(chapter, onReady, source) {
       scroller?.stop();
       pauseLaptop?.(true);
       if (window.PortfolioNavFX?.open) {
-        window.PortfolioNavFX.open(panel.dataset.preview || 'portrait', onReady);
+        window.PortfolioNavFX.open(chapter, onReady, source);
       } else {
         onReady?.();
       }
     },
-    closeIndex(_panel, _trigger, _backdrop, _isMobile, done) {
+    closeIndex(done, destination, anchor) {
       if (window.PortfolioNavFX?.close) {
-        window.PortfolioNavFX.close(done);
+        window.PortfolioNavFX.close(done, destination, anchor);
       } else {
         done?.();
       }
@@ -984,7 +984,6 @@
     },
     lockScroll() { scrollLocked = true; scroller?.stop(); },
     unlockScroll() { scrollLocked = false; scroller?.start(); },
-    kickOrbit() { kickOrbitFn?.(); },
     scrollToElement: scrollToSection,
     scrollToY(y, duration = 0) {
       if (smoothHandle) smoothHandle.scrollTo(y, duration ? {duration} : { immediate:true, force:true });

@@ -1,5 +1,5 @@
 // Keep the live demos responsible for selection. These physical layers only
-// read their events, and never intercept taps, hover or the range control.
+// read their events, and never intercept taps, hover or demo controls.
 window.mountExhibit = function mountExhibit() {
   const controller = new AbortController();
   const { signal } = controller;
@@ -64,12 +64,7 @@ window.mountExhibit = function mountExhibit() {
         { transform: 'rotate(-13deg) scale(1.2)', opacity: 0 },
       ], 1120, 220);
     }
-    let nextRain = 0;
-    listen(art.closest('figure').querySelector('input'), 'input', () => {
-      if (performance.now() < nextRain) return;
-      nextRain = performance.now() + 950;
-      shower();
-    });
+    listen(art.closest('figure').querySelector('[data-next-slice]'), 'click', shower);
     listen(art, 'pointerdown', shower);
     return shower;
   }

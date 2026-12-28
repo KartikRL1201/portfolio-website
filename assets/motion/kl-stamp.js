@@ -862,7 +862,7 @@
     function renderFrame(ts = performance.now()) {
       raf = 0;
       if (!renderer || !scene || !camera || !turret) return;
-      if (contextLost || document.hidden || !(visible || archiveAwake) ||
+      if (contextLost || window.PortfolioScenes.hidden || !(visible || archiveAwake) ||
           document.documentElement.classList.contains('cert-lb-open')) return;
       if (!software || dirty || dragState.active || ts - lastFrameTs >= 32) {
         if (lastFrameTs && motionEnabled) elapsed += Math.min(64, ts - lastFrameTs) * .001;
@@ -881,7 +881,7 @@
         return;
       }
       if (force) dirty = true;
-      if ((visible || archiveAwake) && !document.hidden && !raf) {
+      if ((visible || archiveAwake) && !window.PortfolioScenes.hidden && !raf) {
         raf = requestAnimationFrame(renderFrame);
       }
     }
@@ -1126,14 +1126,14 @@
     });
     resizeObserver.observe(stage);
     function onVisChange() {
-      if (document.hidden && raf) {
+      if (window.PortfolioScenes.hidden && raf) {
         cancelAnimationFrame(raf);
         raf = 0;
-      } else if (!document.hidden && (visible || archiveAwake) && initialized) {
+      } else if (!window.PortfolioScenes.hidden && (visible || archiveAwake) && initialized) {
         requestRender(true);
       }
     }
-    document.addEventListener('visibilitychange', onVisChange);
+    const stopVisibility = window.PortfolioScenes.onVisibility(onVisChange);
 
     return {
       pulse,
@@ -1196,7 +1196,7 @@
         resizeObserver.disconnect();
         canvas?.removeEventListener('webglcontextlost', onContextLost);
         canvas?.removeEventListener('webglcontextrestored', onContextRestored);
-        document.removeEventListener('visibilitychange', onVisChange);
+        stopVisibility();
         hoverScope.removeEventListener('pointerenter', refreshHoverBox);
         hoverScope.removeEventListener('pointermove', onWideHover);
         hoverScope.removeEventListener('pointerleave', onWideLeave);

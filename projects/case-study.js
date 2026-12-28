@@ -16,7 +16,12 @@
 
   const arrival = window.PortfolioTransition?.revealArrival?.();
 
-  // Route curtain transitions back to Home or to Next Case Study
+  // Keep the origin with this history entry across reloads and Back.
+  // Opening the URL in a new tab starts a separate visit.
+  const entryOrigin = arrival?.entryOrigin || history.state?.entryOrigin;
+  if (arrival?.entryOrigin) history.replaceState({ ...history.state, entryOrigin }, '');
+
+  // Use the original row even after following several case studies.
   document.addEventListener('click', (e) => {
     const link = e.target.closest('a[data-transition]');
     if (!link || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
@@ -24,15 +29,14 @@
     if (!window.PortfolioTransition?.navigateTo) return;
     e.preventDefault();
     const kind = link.dataset.transition;
-    const returnSlug = link.dataset.returnSlug || document.body.dataset.case || null;
-    let origin = null;
-    if (kind === 'origin') {
-      try { origin = JSON.parse(sessionStorage.getItem('kl-entry-origin') || 'null'); } catch {}
-    }
-    window.PortfolioTransition?.navigateTo(link.href, {
-      source: kind === 'case' ? $('.cs-next-thumb', link) : kind === 'home' ? $('.cs-stage-visual') : null,
-      art: kind === 'home' ? document.body.dataset.art : null,
-      themeKey: (kind === 'home' || kind === 'origin') ? 'home' : kind === 'portfolio' ? 'portfolio' : (link.dataset.targetCase || 'home'),
+    const home = kind === 'home' || kind === 'origin';
+    const returnSlug = home ? entryOrigin?.slug || link.dataset.returnSlug || document.body.dataset.case : null;
+    const sameArt = returnSlug === document.body.dataset.case;
+    window.PortfolioTransition.navigateTo(link.href, {
+      entryOrigin, returnSlug,
+      source: kind === 'case' ? $('.cs-next-thumb', link) : sameArt ? $('.cs-stage-visual') : null,
+      art: sameArt ? document.body.dataset.art : null,
+      themeKey: home ? 'home' : kind === 'portfolio' ? 'portfolio' : (link.dataset.targetCase || 'home'),
       theme: kind === 'case' ? {
         num: link.dataset.num,
         title: link.querySelector('.cs-next-title span').textContent,
@@ -41,8 +45,6 @@
         accent: link.dataset.themeAccent,
       } : null,
       from: document.body.dataset.case || 'case',
-      returnSlug: kind === 'origin' ? (origin?.slug || returnSlug) : (kind === 'home' ? returnSlug : null),
-      returnScrollY: kind === 'origin' && typeof origin?.scrollY === 'number' ? origin.scrollY : null,
     });
   });
 
@@ -149,48 +151,34 @@
     if (kind === 'terrasentinel') {
       const fills = $$('.cs-shap-fill');
       const terrainPlate = $('.terrain-plate');
-      const rainInput = $('.cs-rain-range');
-      const rainVal = $('[data-rain-val]');
+      const scenarios = $$('[data-rain]', stage);
       const rainRisk = $('[data-rain-risk]');
-
-      if (fills.length) {
-        if (animate) gsap.from(fills, {
-          scaleX: 0,
-          duration: .65,
-          stagger: .08,
-          ease: 'power3.out',
-          scrollTrigger: { trigger: '.cs-shap-strip', start: 'top 95%', once: true },
+      let slice = 31 / 44;
+      let rainfall = .48;
+      function updateWeights() {
+        const t = rainfall;
+        const weights = [.28 + t * .66, .60 + t * .22, .56 - t * .14, .45 - t * .10];
+        fills.forEach((fill, i) => {
+          const offset = (slice - .5) * (i % 2 === 0 ? .26 : -.18);
+          fill.style.transform = `scaleX(${clamp(weights[i] + offset, .22, .96).toFixed(3)})`;
         });
-        let slice = .5;
-        function updateWeights(t) {
-          const weights = [0.28 + t * 0.66, 0.60 + t * 0.22, 0.56 - t * 0.14, 0.45 - t * 0.10];
-          fills.forEach((fill, idx) => {
-            const offset = (slice - .5) * (idx % 2 === 0 ? .26 : -.18);
-            fill.style.transform = `scaleX(${clamp(weights[idx] + offset, .22, .96).toFixed(3)})`;
-          });
-        }
-        const applyRain = (mm) => {
-          const t = clamp((mm - 40) / 220, 0, 1);
-          const score = (0.24 + t * 0.71).toFixed(2);
-          const grade = t < 0.3 ? 'Low' : t < 0.6 ? 'Elevated' : t < 0.82 ? 'High' : 'Critical';
-          if (rainVal) rainVal.textContent = `${mm} mm/hr`;
-          if (rainRisk) rainRisk.textContent = `${grade} (${score})`;
-          updateWeights(t);
-        };
-        if (rainInput) {
-          applyRain(Number(rainInput.value));
-          rainInput.addEventListener('input', () => {
-            const mm = Number(rainInput.value) || 145;
-            applyRain(mm);
-          });
-        }
-        if (terrainPlate) {
-          terrainPlate.addEventListener('terrain:slice', e => {
-            slice = e.detail.ratio;
-            updateWeights(rainInput ? (rainInput.valueAsNumber - 40) / 220 : .48);
-          });
-        }
       }
+      function applyRain(button) {
+        rainfall = clamp((Number(button.dataset.rain) - 40) / 220, 0, 1);
+        const score = (.24 + rainfall * .71).toFixed(2);
+        const grade = rainfall < .3 ? 'Low' : rainfall < .6 ? 'Elevated' : rainfall < .82 ? 'High' : 'Critical';
+        scenarios.forEach(option => option.setAttribute('aria-pressed', String(button === option)));
+        rainRisk.textContent = `${grade} (${score})`;
+        updateWeights();
+      }
+      scenarios.forEach(button => {
+        if (button.getAttribute('aria-pressed') === 'true') applyRain(button);
+        button.addEventListener('click', () => applyRain(button));
+      });
+      terrainPlate?.addEventListener('terrain:slice', e => {
+        slice = e.detail.ratio;
+        updateWeights();
+      });
     }
 
     if (kind === 'intellitype') {

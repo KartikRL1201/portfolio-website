@@ -34,9 +34,8 @@ function pad2(n) {
 const illustrations = new Map([
   ['terrasentinel', {
     titleId: 'terra-title', entry: 'project-terra', plate: 'terrain-plate', bar: 'terrain-bar',
-    caption: `<span class="terrain-flow">Rainfall + terrain → Landslide risk</span>
-                  <input class="terrain-slice" type="range" min="1" max="44" value="31" aria-label="Terrain cross section" hidden>
-                  <span class="terrain-progress" aria-hidden="true"></span>`,
+    caption: `<span class="terrain-flow">Ridge cross section <samp data-slice-label>S31</samp></span>
+                  <button type="button" class="plate-action" data-next-slice hidden>Next slice <svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>`,
   }],
   ['intellitype', {
     titleId: 'type-title', entry: 'project-type', plate: 'type-plate', bar: 'type-bar',
@@ -77,12 +76,14 @@ function renderProjects(projects) {
                 <div class="plate-art">
                   <img src="${escapeHtml(p.image)}" data-parallax-art alt="${escapeHtml(p.alt)}" width="${p.width}" height="${p.height}" loading="lazy" decoding="async">${canvasLine}
                   <span class="plate-sheen" aria-hidden="true"></span>
-                </div>${captionBlock}
+                </div>
+                <a class="plate-link" data-project href="${escapeHtml(p.caseStudyUrl)}" aria-label="Open ${escapeHtml(p.title)} case study">Case study <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>${captionBlock}
               </figure>`;
 
       const bodyBlock = `              <div class="work-entry-body">
                 <a class="project-link work-entry-trigger" href="${escapeHtml(p.caseStudyUrl)}" data-project aria-labelledby="${titleId}">
                   <div class="work-entry-top">
+                    <span class="work-number">${pad2(idx + 1)}</span>
                     <span class="work-domain">${escapeHtml(p.domain)}</span>
                   </div>
                   <div class="project-line">
@@ -246,7 +247,7 @@ function renderNext(project, idx) {
     : 'data-transition="origin"';
   return `      <a class="cs-next-link" href="${escapeHtml(href)}" ${attrs}>
         <div>
-          <span class="cs-next-kicker">${project ? 'Next case study · ' + pad2(idx + 1) : 'End of case studies'}</span>
+          <span class="cs-next-kicker">${project ? 'Next case study · ' + pad2(idx + 1) + ' / ' + pad2(projects.length) : 'Selected work · ' + pad2(projects.length) + ' / ' + pad2(projects.length)}</span>
           <div class="cs-next-title">
             <span>${project ? escapeHtml(project.title) : 'Back to selected work'}</span>
             <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
@@ -278,6 +279,7 @@ projects.forEach((project, idx) => {
   const html = fs.readFileSync(filename, 'utf8');
   if (!html.includes('<!-- NEXT:START -->')) return;
   const withArt = syncShare(syncArrival(html), project)
+    .replace(/<h1 class="cs-title">[^<]*<\/h1>/, () => `<h1 class="cs-title">${escapeHtml(project.title)}</h1>`)
     .replace(/(<a class="cs-repo" href=")[^"]*"/, (_, prefix) => prefix + escapeHtml(project.githubUrl) + '"')
     .replace(/data-case="[^"]*"(?: data-art="[^"]*")?/,
       () => 'data-case="' + escapeHtml(project.slug) + '" data-art="../' + escapeHtml(project.image) + '"')

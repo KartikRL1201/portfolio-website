@@ -18,6 +18,7 @@ html.is-curtain-entering::before{
   overflow:hidden;
   pointer-events:none;
 }
+.art-flight>div,.art-flight img{will-change:transform}
 .art-flight>div{
   display:flex;
   align-items:center;
@@ -281,13 +282,15 @@ html[data-motion="off"] .laptop-hud{display:none!important}
 }
 .pile-token{
   position:absolute;
+  display:inline-grid;
+  place-items:center;
   left:0;
   top:0;
   pointer-events:auto;
   min-height:28px;
   padding:0 12px;
   border-radius:9999px;
-  font:700 11.5px/1 var(--mono);
+  font:700 11.5px/1.2 var(--mono);
   border:1.5px solid #17191e;
   cursor:pointer;
   user-select:none;

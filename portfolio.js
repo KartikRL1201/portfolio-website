@@ -5,11 +5,6 @@ for (const link of document.querySelectorAll('a[data-project]')) {
     if (!/^https?:$/.test(location.protocol) && location.protocol !== 'file:') return;
     if (!window.PortfolioTransition?.navigateTo) return;
     event.preventDefault();
-    // Native Back restores a pixel offset. Remember if the WebGL fallback
-    // removed the pin, including in browsers that block session storage.
-    if (document.documentElement.dataset.motion === 'on' && !document.querySelector('.has-laptop')) {
-      history.replaceState({ ...history.state, noLaptop: true }, '');
-    }
     const entry = link.closest('.work-entry');
     const slug = entry?.dataset.slug || window.PortfolioTransition?.slugFromUrl(link.href);
     const theme = entry?.dataset.themeBg ? {
@@ -19,16 +14,28 @@ for (const link of document.querySelectorAll('a[data-project]')) {
       bg: entry.dataset.themeBg,
       accent: entry.dataset.themeAccent || '#facc15',
     } : null;
-    try {
-      sessionStorage.setItem('kl-entry-origin', JSON.stringify({ scrollY: Math.round(window.scrollY), slug, ts: Date.now() }));
-    } catch {}
-    window.PortfolioTransition?.navigateTo?.(link.href, {
+    // Palette actions can activate a link several chapters away.
+    const rect = link.getBoundingClientRect();
+    const visible = rect.bottom > mast.offsetHeight && rect.top < innerHeight;
+    const entryOrigin = {
+      slug, preview: link.classList.contains('plate-link'),
+      scrollY: visible ? Math.round(scrollY) : null, width: innerWidth, height: innerHeight,
+      motion: document.documentElement.dataset.motion,
+      pinned: Boolean(document.querySelector('.has-laptop')),
+    };
+    history.replaceState({
+      ...history.state,
+      noLaptop: entryOrigin.motion === 'on' && !entryOrigin.pinned,
+      workOrigin: visible ? entryOrigin : null,
+    }, '');
+    window.PortfolioTransition.navigateTo(link.href, {
+      entryOrigin,
       themeKey: slug, theme, from: 'home', source: entry?.querySelector('.plate-art'),
     });
   });
 }
 
-// Fullscreen Spatial Index Navigation Drawer (`menuOverlay` + `curveCover` + Constellation Stage).
+// Chapter navigation and focus management.
 const mast = document.querySelector('.mast');
 const indexTrigger = document.querySelector('.index-trigger');
 const indexPanel = document.getElementById('site-index');
@@ -47,10 +54,11 @@ if (indexTrigger && indexPanel && indexClose) {
   let indexOpen = false;
   let activeChapter = 'portrait';
 
-  function setPreview(destName) {
-    if (!destName) return;
-    indexPanel.dataset.preview = destName;
-    window.PortfolioMotion?.setIndexChapter?.(destName);
+  function chapterAnchor(name) {
+    return document.querySelector({
+      portrait:'.portrait', work:'.work-head', notebook:'.stamp-stage',
+      certificates:'.cert-base', contact:'.contact-seal'
+    }[name] || '.portrait');
   }
 
   function nearestSection() {
@@ -70,25 +78,20 @@ if (indexTrigger && indexPanel && indexClose) {
   function syncCurrentChapter(destName) {
     activeChapter = destName;
     indexDests.forEach((item) => {
-      item.dataset.current = String(item.dataset.dest === destName);
+      const current = item.dataset.dest === destName;
+      if (current) item.setAttribute('aria-current','location');
+      else item.removeAttribute('aria-current');
     });
-    setPreview(destName);
   }
 
   let hotEl = null;
 
   function setHoverFocus(destEl) {
-    indexList?.classList.toggle('has-hover', Boolean(destEl));
-    if (hotEl && hotEl !== destEl) {
-      hotEl.classList.remove('is-hot');
-      window.PortfolioNavFX?.setHot?.(hotEl, false);
-    }
-    if (destEl && destEl !== hotEl) {
-      destEl.classList.add('is-hot');
-      window.PortfolioNavFX?.setHot?.(destEl, true);
-    }
-    hotEl = destEl || null;
-    setPreview(destEl?.dataset?.dest || activeChapter);
+    if (destEl === hotEl) return;
+    hotEl?.classList.remove('is-hot');
+    hotEl = destEl;
+    hotEl?.classList.add('is-hot');
+    window.PortfolioNavFX?.setChapter(hotEl?.dataset.dest || activeChapter);
   }
 
   function syncModalState(open) {
@@ -120,19 +123,22 @@ if (indexTrigger && indexPanel && indexClose) {
     indexTrigger.setAttribute('aria-expanded', 'true');
     indexPanel.hidden = false;
     syncModalState(true);
+    indexPanel.focus({ preventScroll: true });
     const animate = window.PortfolioMotion?.openIndex;
     if (animate) {
-      animate(indexPanel, indexTrigger, null, false, () => {
-        if (indexOpen && !indexPanel.contains(document.activeElement)) indexPanel.focus({ preventScroll: true });
-      });
+      animate(activeChapter, () => {
+        if (!indexOpen) return;
+        window.PortfolioScenes.setCovered(true);
+      }, chapterAnchor(activeChapter));
     } else {
-      indexPanel.focus({ preventScroll: true });
+      window.PortfolioScenes.setCovered(true);
     }
   }
 
   function closeIndex({ returnFocus = true, scrollTarget = null, onClosed } = {}) {
     if (!indexOpen) return;
     indexOpen = false;
+    window.PortfolioScenes.setCovered(false);
     mast?.classList.remove('is-index-open');
     bgLandmarks.forEach((el) => { el.inert = false; });
     if (scrollTarget) {
@@ -141,7 +147,7 @@ if (indexTrigger && indexPanel && indexClose) {
       if (location.hash !== fragment) history.pushState(null, '', fragment);
       scrollTarget.tabIndex = -1;
       scrollTarget.focus({ preventScroll: true });
-      if (window.PortfolioMotion) window.PortfolioMotion.scrollToElement(scrollTarget, true);
+      if (window.PortfolioMotion) window.PortfolioMotion.scrollToElement(scrollTarget, true, true);
       else scrollTarget.scrollIntoView();
     }
     const animateClose = window.PortfolioMotion?.closeIndex;
@@ -149,7 +155,9 @@ if (indexTrigger && indexPanel && indexClose) {
       finishClose(returnFocus);
       onClosed?.();
     };
-    if (animateClose) animateClose(indexPanel, indexTrigger, null, false, done);
+    const destination = indexDests.find(link=>link.hash==='#'+scrollTarget?.id)?.dataset.dest;
+    if (animateClose) animateClose(done,
+      destination, chapterAnchor(destination || activeChapter));
     else done();
   }
 
@@ -159,13 +167,11 @@ if (indexTrigger && indexPanel && indexClose) {
   });
   indexClose.addEventListener('click', () => closeIndex({ returnFocus: true }));
 
-  indexList?.addEventListener('pointermove', (e) => {
-    if (!indexOpen || e.pointerType !== 'mouse') return;
-    const dest = e.target.closest?.('.index-dest');
-    if (dest && dest !== hotEl) setHoverFocus(dest);
-  }, { passive: true });
   indexList?.addEventListener('pointerleave', () => {
-    if (indexOpen) setHoverFocus(null);
+    if (indexOpen) setHoverFocus(indexList.querySelector('.index-dest:focus-visible'));
+  });
+  indexList?.addEventListener('focusout', e => {
+    if (indexOpen && !indexList.contains(e.relatedTarget)) setHoverFocus(null);
   });
 
   const handleNavClick = (link) => (e) => {
@@ -181,7 +187,7 @@ if (indexTrigger && indexPanel && indexClose) {
 
   indexDests.forEach((dest) => {
     dest.addEventListener('pointerenter', (e) => {
-      if (e.pointerType === 'mouse') setHoverFocus(dest);
+      if (indexOpen && e.pointerType === 'mouse') setHoverFocus(dest);
     });
     dest.addEventListener('pointerdown', () => setHoverFocus(dest));
     dest.addEventListener('pointercancel', () => setHoverFocus(null));
@@ -384,21 +390,47 @@ if (workStage && workEntries.length) {
     });
   });
 
+  function focusOrigin(idx, origin) {
+    const entry = workEntries[idx];
+    if (!entry) return;
+    // In landscape the illustration and title may be a full screen apart.
+    const selectors = origin?.preview ? ['.plate-link', '.project-link'] : ['.project-link', '.plate-link'];
+    for (const selector of selectors) {
+      const link = entry.querySelector(selector);
+      const rect = link?.getBoundingClientRect();
+      if (rect && rect.bottom > mast.offsetHeight && rect.top < innerHeight) {
+        link.focus({ preventScroll: true });
+        break;
+      }
+    }
+  }
+
+  // Native Back owns the scroll offset but can lose focus after a full reload.
+  window.addEventListener('pageshow', event => {
+    const origin = history.state?.workOrigin;
+    if (!origin || (!event.persisted && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward')) return;
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body) {
+        focusOrigin(workEntries.findIndex(entry => entry.dataset.slug === origin.slug), origin);
+      }
+    });
+  });
+
   // Restore the original position once, then let the visitor take over.
   // A slow font or image load must not pull the page back after a new gesture.
   applyWorkSelection(0);
   window.PortfolioTransition?.revealArrival?.((token) => {
     if (!token) return;
-    const exact = Number.isFinite(token.returnScrollY);
+    const origin = token.entryOrigin;
+    const exact = Number.isFinite(origin?.scrollY) && origin.width === innerWidth &&
+      origin.height === innerHeight && origin.motion === document.documentElement.dataset.motion &&
+      origin.pinned === Boolean(document.querySelector('.has-laptop'));
     const idx = workEntries.findIndex(entry => entry.dataset.slug === token.returnSlug);
-    if (!exact && idx < 0) return;
-    if (exact) {
-      try { sessionStorage.removeItem('kl-entry-origin'); } catch {}
-    }
+    if (idx < 0) return;
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-    if (idx >= 0) applyWorkSelection(idx);
+    applyWorkSelection(idx);
     const restore = () => {
-      if (exact) window.PortfolioMotion?.scrollToY(token.returnScrollY);
+      if (exact) window.PortfolioMotion?.scrollToY(origin.scrollY);
       else window.PortfolioMotion?.scrollToWork(idx, false);
     };
     restore();
@@ -407,13 +439,9 @@ if (workStage && workEntries.length) {
     requestAnimationFrame(() => {
       if (scrollY !== restored || document.activeElement !== document.body) return;
       if (!exact) restore();
-      const link = workEntries[idx]?.querySelector('.project-link');
-      const rect = link?.getBoundingClientRect();
-      if (rect && rect.bottom > mast.offsetHeight && rect.top < innerHeight) {
-        link.focus({ preventScroll: true });
-      }
+      focusOrigin(idx, origin);
     });
-  });
+  }, window.PortfolioScenes.arrived);
 }
 
 // Copy email + ping ripple pulse; closing seal interactive pulse.

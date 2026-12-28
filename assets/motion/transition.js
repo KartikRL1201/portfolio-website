@@ -143,7 +143,7 @@
       themeKey: opts.themeKey || slug,
       theme: opts.theme || null,
       returnSlug: opts.returnSlug || null,
-      returnScrollY: typeof opts.returnScrollY === 'number' ? opts.returnScrollY : null,
+      entryOrigin: opts.entryOrigin || null,
       from: opts.from || 'home',
     };
 

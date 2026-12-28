@@ -1,15 +1,8 @@
-// Kinetic effects for #notebook (Study / Build / Practice) + Smooth Ink-to-Dot
-// Matrix cursor dissolve across Hero, Notebook, Selected Work & Credentials.
-// Pure mouse-and-scroll reactive craft with viewport/visibility-gated RAF loops.
+// Letterform trails and interactive notebook instruments.
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const clamp = (lo, hi, v) => Math.max(lo, Math.min(hi, v));
-  const smoothstep = (e0, e1, x) => {
-    const t = clamp(0, 1, (x - e0) / (e1 - e0 || 1));
-    return t * t * (3 - 2 * t);
-  };
-
   let motionOn = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let activeTurn = null;
   let currentSheetIdx = 0;
@@ -82,7 +75,7 @@
     };
   }
 
-  // --- Smooth Localized Pioneer / Inaacionalikil Ink-to-Dots Dissolve Engine ---
+  // --- Sample ink once, then lift staggered rows of ink along the stroke ---
   function createDotMatrixField(stageEl) {
     const textEl = $('.dot-text', stageEl);
     const canvas = $('.dot-particles', stageEl);
@@ -93,8 +86,7 @@
     const theme = stageEl.dataset.dotTheme || 'light';
     const padX = Number(stageEl.dataset.dotPadX || 32);
     const padY = Number(stageEl.dataset.dotPadY || 24);
-    const radius = Number(stageEl.dataset.dotRadius || 84);
-    const forceMul = Number(stageEl.dataset.dotForce || 5.4);
+    const span = Number(stageEl.dataset.dotSpan || 84);
     const step = Number(stageEl.dataset.dotStep || 3);
     const sparks = DOT_THEMES[theme] || DOT_THEMES.light;
     const isHero = stageEl.classList.contains('dot-stage--hero');
@@ -106,18 +98,12 @@
     let inView = false;
     let heat = 0;
     let burstHeat = 0;
-    let holeR = 0;
     let sampledW = 0;
     let sampledH = 0;
-    const ptr = { x: 0, y: 0, inside: false };
+    const ptr = { x: 0, y: 0, ux: 1, uy: 0, inside: false };
 
-    function clearVisualMask() {
-      delete textEl.dataset.dotActive;
-      textEl.style.removeProperty('--dot-x');
-      textEl.style.removeProperty('--dot-y');
-      textEl.style.removeProperty('--dot-r');
-      textEl.style.removeProperty('--dot-core');
-      textEl.style.removeProperty('--dot-mid');
+    function clearTrail() {
+      heat = burstHeat = 0;
       textEl.style.removeProperty('opacity');
       canvas.style.opacity = '0';
     }
@@ -210,90 +196,62 @@
 
     function stepFrame() {
       raf = 0;
-      if (!inView || !motionOn || !pts.length || document.hidden || window.PortfolioScenes.moving()) {
-        clearVisualMask();
+      if (!inView || !motionOn || !pts.length || window.PortfolioScenes.hidden || window.PortfolioScenes.moving()) {
+        clearTrail();
         return;
       }
 
-      const targetHeat = ptr.inside ? 1 : 0;
-      heat += (targetHeat - heat) * (ptr.inside ? 0.14 : 0.11);
-      const targetR = ptr.inside ? radius * 1.18 : 0;
-      holeR += (targetR - holeR) * (ptr.inside ? 0.15 : 0.12);
-      burstHeat *= 0.89;
-
-      const dpr = canvas.width / Math.max(1, w);
+      // A wedge trails the pen. Each row peels away on a slightly
+      // different bearing. Keep the underlying ink intact at all times.
+      const dpr = canvas.width / w;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
-
-      let anyMoving = ptr.inside || heat > 0.015 || burstHeat > 0.02;
-      const pushR = radius * Math.max(0.3, heat);
-
-      for (let i = 0; i < pts.length; i++) {
-        const p = pts[i];
-        const dxC = p.x - ptr.x;
-        const dyC = p.y - ptr.y;
-        const distC = Math.hypot(dxC, dyC);
-
-        if (ptr.inside && distC < pushR && distC > 1) {
-          const force = ((pushR - distC) / pushR) * forceMul * Math.max(0.25, heat);
-          p.vx += (dxC / distC) * force;
-          p.vy += (dyC / distC) * force;
+      const { x, y, ux, uy } = ptr;
+      for (const p of pts) {
+        const dx = p.ox - x, dy = p.oy - y;
+        const along = (dx * ux + dy * uy) / span;
+        const across = (dy * ux - dx * uy) / span;
+        const wake = Math.max(0, 1 - Math.abs(along + .34) / .94);
+        const blade = Math.max(0, 1 - Math.abs(across + .28 * along) / (.08 + .23 * wake));
+        const lift = wake * blade * heat;
+        let alpha = lift;
+        if (lift > .01) {
+          const rake = (p.oy % 11) / 11;
+          const pull = span * lift * (.23 + .42 * rake);
+          p.vx += (ux + uy * .55) * pull * .25;
+          p.vy += (uy - ux * .55) * pull * .25;
         }
-        p.vx += (p.ox - p.x) * 0.18;
-        p.vy += (p.oy - p.y) * 0.18;
-        p.vx *= 0.74;
-        p.vy *= 0.74;
+        if (!p.vx && !p.vy && !burstHeat) continue;
+        p.vx = (p.vx + (p.ox - p.x) * .19) * .69;
+        p.vy = (p.vy + (p.oy - p.y) * .19) * .69;
         p.x += p.vx;
         p.y += p.vy;
-
-        const disp = Math.abs(p.ox - p.x) + Math.abs(p.oy - p.y);
-        if (Math.abs(p.vx) > 0.08 || Math.abs(p.vy) > 0.08 || disp > 0.28) {
-          anyMoving = true;
+        const disp = Math.abs(p.x - p.ox) + Math.abs(p.y - p.oy);
+        if (disp < .25 && Math.abs(p.vx) + Math.abs(p.vy) < .2) {
+          p.x = p.ox;
+          p.y = p.oy;
+          p.vx = p.vy = 0;
         }
-
-        // Compute smooth particle fade so dots emerge organically inside the dissolving aperture or burst
-        let alpha = burstHeat;
-        if (heat > 0.01) {
-          const localMask = 1 - smoothstep(holeR * 0.52, holeR * 1.14, distC);
-          const motionAlpha = clamp(0, 1, disp * 0.14);
-          alpha = Math.max(alpha, Math.max(localMask, motionAlpha) * heat);
-        }
-        if (alpha <= 0.025) continue;
-        ctx.globalAlpha = clamp(0, 1, alpha);
+        alpha = Math.max(alpha, burstHeat, Math.min(1, disp / 12) * heat * 3);
+        if (alpha < .035) continue;
+        ctx.globalAlpha = Math.min(.95, alpha);
         ctx.fillStyle = p.c;
-        ctx.fillRect(p.x - p.s * 0.5, p.y - p.s * 0.5, p.s, p.s);
+        ctx.fillRect(p.x, p.y, p.s + Math.min(5, Math.abs(p.vx)), p.s);
       }
-      ctx.globalAlpha = 1;
-
-      if (anyMoving) {
-        canvas.style.opacity = '1';
-        if (burstHeat > 0.03) {
-          textEl.style.opacity = (1 - burstHeat * 0.92).toFixed(3);
-        } else {
-          textEl.style.removeProperty('opacity');
-        }
-        if (heat > 0.012) {
-          textEl.dataset.dotActive = 'true';
-          textEl.style.setProperty('--dot-x', `${(ptr.x - padX).toFixed(1)}px`);
-          textEl.style.setProperty('--dot-y', `${(ptr.y - padY).toFixed(1)}px`);
-          textEl.style.setProperty('--dot-r', `${holeR.toFixed(1)}px`);
-          textEl.style.setProperty('--dot-core', clamp(0, 1, 1 - heat).toFixed(3));
-          textEl.style.setProperty('--dot-mid', clamp(0, 1, 1 - heat * 0.62).toFixed(3));
-        } else {
-          delete textEl.dataset.dotActive;
-        }
-        raf = requestAnimationFrame(stepFrame);
-      } else {
-        heat = 0;
-        burstHeat = 0;
-        holeR = 0;
-        clearVisualMask();
+      heat *= .84;
+      burstHeat *= .86;
+      if (heat < .015 && burstHeat < .02) {
+        clearTrail();
+        return;
       }
+      canvas.style.opacity = '1';
+      if (burstHeat > .03) textEl.style.opacity = 1 - burstHeat * .85;
+      else textEl.style.removeProperty('opacity');
+      raf = requestAnimationFrame(stepFrame);
     }
 
-    const kick = () => {
+    const kick = (r = textEl.getBoundingClientRect()) => {
       if (!inView || !motionOn || window.PortfolioScenes.moving()) return;
-      const r = textEl.getBoundingClientRect();
       if (!pts.length || Math.round(r.width) !== sampledW || Math.round(r.height) !== sampledH) {
         if (!sample()) return;
       }
@@ -326,25 +284,29 @@
       if (e.pointerType !== 'mouse' || !fineMouse.matches || !motionOn) return;
       if (isHero && stageEl.closest('.is-projecting')) return;
       const r = textEl.getBoundingClientRect();
-      ptr.x = e.clientX - r.left + padX;
-      ptr.y = e.clientY - r.top + padY;
+      const x = e.clientX - r.left + padX;
+      const y = e.clientY - r.top + padY;
+      const dx = x - ptr.x, dy = y - ptr.y;
+      const speed = Math.hypot(dx, dy);
+      if (ptr.inside && speed > .4) {
+        ptr.ux = dx / speed;
+        ptr.uy = dy / speed;
+        heat = Math.min(1, heat + speed / 24);
+        kick(r);
+      }
+      ptr.x = x;
+      ptr.y = y;
       ptr.inside = true;
-      kick();
     };
-    const onLeave = () => {
-      ptr.inside = false;
-      if (heat > 0.015 || raf) kick();
-    };
+    const onLeave = () => { ptr.inside = false; };
 
     const io = new IntersectionObserver(([entry]) => {
       inView = Boolean(entry?.isIntersecting);
       if (!inView && raf) {
         cancelAnimationFrame(raf);
         raf = 0;
-        heat = 0;
-        burstHeat = 0;
-        holeR = 0;
-        clearVisualMask();
+        ptr.inside = false;
+        clearTrail();
       }
     }, { rootMargin: '100px' });
     io.observe(stageEl);
@@ -375,7 +337,7 @@
         stageEl.removeEventListener('pointermove', onMove);
         stageEl.removeEventListener('pointerleave', onLeave);
         stageEl.removeEventListener('pointerdown', onDown);
-        clearVisualMask();
+        clearTrail();
       },
     };
   }
@@ -388,7 +350,7 @@
     let prevTs = performance.now();
     function tick(ts) {
       sealState.raf = 0;
-      if (!sealState.inView || !motionOn || document.hidden) return;
+      if (!sealState.inView || !motionOn || window.PortfolioScenes.hidden) return;
       const dt = Math.min(0.05, Math.max(0.008, (ts - prevTs) * 0.001));
       prevTs = ts;
       sealState.boost *= Math.pow(0.08, dt);
@@ -412,18 +374,18 @@
     io.observe(band);
 
     const onVis = () => {
-      if (!document.hidden && sealState.inView && !sealState.raf) {
+      if (!window.PortfolioScenes.hidden && sealState.inView && !sealState.raf) {
         prevTs = performance.now();
         sealState.raf = requestAnimationFrame(tick);
       }
     };
-    document.addEventListener('visibilitychange', onVis);
+    const stopVisibility = window.PortfolioScenes.onVisibility(onVis);
 
     return () => {
       if (sealState.raf) cancelAnimationFrame(sealState.raf);
       sealState.raf = 0;
       io.disconnect();
-      document.removeEventListener('visibilitychange', onVis);
+      stopVisibility();
       rings.forEach((ring) => ring.style.removeProperty('transform'));
     };
   }
@@ -595,7 +557,7 @@
 
     function tick(ts) {
       raf = 0;
-      if (!motionOn || !desktopQuery.matches || !inView || currentSheetIdx !== 1 || document.hidden) return;
+      if (!motionOn || !desktopQuery.matches || !inView || currentSheetIdx !== 1 || window.PortfolioScenes.hidden) return;
       if (!wMajor || !wMinor) measure();
 
       const dt = Math.min(0.05, Math.max(0.008, (ts - prevTs) * 0.001));
@@ -620,7 +582,7 @@
     }
 
     function syncRun() {
-      const shouldRun = motionOn && desktopQuery.matches && inView && currentSheetIdx === 1 && !document.hidden;
+      const shouldRun = motionOn && desktopQuery.matches && inView && currentSheetIdx === 1 && !window.PortfolioScenes.hidden;
       if (shouldRun) {
         ensureClones();
         if (!raf) {
@@ -675,8 +637,7 @@
     });
     ro.observe(theater);
 
-    const onVis = () => syncRun();
-    document.addEventListener('visibilitychange', onVis);
+    const stopVisibility = window.PortfolioScenes.onVisibility(syncRun);
     window.addEventListener('scroll', onScroll, { passive: true });
     theater.addEventListener('pointerenter', onEnterTheater, { passive: true });
     theater.addEventListener('pointermove', onMove, { passive: true });
@@ -693,7 +654,7 @@
         raf = 0;
         io.disconnect();
         ro.disconnect();
-        document.removeEventListener('visibilitychange', onVis);
+        stopVisibility();
         window.removeEventListener('scroll', onScroll);
         theater.removeEventListener('pointerenter', onEnterTheater);
         theater.removeEventListener('pointermove', onMove);
@@ -877,7 +838,7 @@
 
     function draw(ts = performance.now()) {
       raf = 0;
-      if (!w || !h || currentSheetIdx !== 2 || document.hidden) return;
+      if (!w || !h || currentSheetIdx !== 2 || window.PortfolioScenes.hidden) return;
       const t = motionOn ? ts * .001 : 0;
       const group = clusters[focusCluster];
       if (!group && hovered < 0 && motionOn && ts - pulseStart > 2400) {
@@ -909,7 +870,7 @@
     function syncRun() {
       cancelAnimationFrame(raf);
       raf = 0;
-      if (currentSheetIdx === 2 && !document.hidden) {
+      if (currentSheetIdx === 2 && !window.PortfolioScenes.hidden) {
         resize();
         draw();
       }
@@ -999,8 +960,7 @@
     });
     ro.observe(wrap);
 
-    const onVis = () => syncRun();
-    document.addEventListener('visibilitychange', onVis);
+    const stopVisibility = window.PortfolioScenes.onVisibility(syncRun);
     wrap.addEventListener('pointermove', onMove, { passive: true });
     wrap.addEventListener('pointerleave', onLeave);
     wrap.addEventListener('click', onTap);
@@ -1016,7 +976,7 @@
         raf = 0;
         io.disconnect();
         ro.disconnect();
-        document.removeEventListener('visibilitychange', onVis);
+        stopVisibility();
         wrap.removeEventListener('pointermove', onMove);
         wrap.removeEventListener('pointerleave', onLeave);
         wrap.removeEventListener('click', onTap);

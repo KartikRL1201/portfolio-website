@@ -1,5 +1,4 @@
-// A continuous 44-slice elevation visualization of the same ridge field as terrasentinel.svg.
-// The range takes over from playback as soon as it receives focus.
+// A continuous 44-slice elevation field. The static preview shows slice 31.
 window.createTerrain = function createTerrain() {
   const plate = document.querySelector('.terrain-plate');
   const canvas = plate?.querySelector('canvas.relief');
@@ -7,9 +6,10 @@ window.createTerrain = function createTerrain() {
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx || !window.ResizeObserver) return null;
 
-  const slider = plate.querySelector('.terrain-slice');
+  const page = window.PortfolioScenes || document;
+  const step = plate.querySelector('[data-next-slice]');
+  const readout = plate.querySelector('[data-slice-label]');
   let manual = false;
-  const progressBar = plate.querySelector('.terrain-progress');
   const fallbackImg = plate.querySelector('.plate-art > img');
   // Leave the illustration in place until the first live frame is ready.
   canvas.style.visibility = 'hidden';
@@ -45,13 +45,13 @@ window.createTerrain = function createTerrain() {
 
   function updateReadout() {
     const n = clamp(round(state.cut), 1, rows);
-    if (slider) slider.value = n;
-    if (progressBar) progressBar.style.transform = `scaleX(${n / rows})`;
+    if (readout) readout.textContent = 'S' + String(n).padStart(2, '0');
     plate.dispatchEvent(new CustomEvent('terrain:slice', { detail: { slice: n, ratio: n / rows } }));
   }
 
   let lastCut = -1;
   function invalidate() {
+    if (!visible || page.hidden) return;
     if (window.PortfolioScenes?.moving()) {
       window.PortfolioScenes.whenStill(invalidate);
       return;
@@ -60,7 +60,7 @@ window.createTerrain = function createTerrain() {
     if (slice === lastCut) return;
     lastCut = slice;
     updateReadout();
-    if (visible && !document.hidden && !frame) frame = requestAnimationFrame(paint);
+    if (!frame) frame = requestAnimationFrame(paint);
   }
 
   function projectRow(j, fraction, dx, dy, ax, ay, outX, outY) {
@@ -154,7 +154,7 @@ window.createTerrain = function createTerrain() {
 
   function paint(initial = false) {
     frame = 0;
-    if ((!visible && initial !== true) || document.hidden || !width || !height) return;
+    if ((!visible && initial !== true) || page.hidden || !width || !height) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(mountainCache, 0, 0);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -229,10 +229,9 @@ window.createTerrain = function createTerrain() {
   function syncLoop() {
     loopTl?.kill();
     loopTl = null;
-    if (manual || !motion || !visible || pointerHovering || !window.gsap) return;
+    if (manual || !motion || !visible || page.hidden || pointerHovering || !window.gsap) return;
     loopTl = gsap.timeline({ repeat: -1, yoyo: true })
-      .fromTo(state, { cut: 22 }, {
-        cut: 37,
+      .to(state, { cut: state.cut > 29 ? 22 : 37,
         duration: 4.8,
         ease: 'sine.inOut',
         onUpdate: invalidate,
@@ -260,18 +259,13 @@ window.createTerrain = function createTerrain() {
     }
   }
 
-  if (slider) {
-    slider.hidden = false;
-    if (slider.labels?.length) slider.labels[0].hidden = false;
-    const takeControl = () => {
+  if (step) {
+    step.hidden = false;
+    step.addEventListener('click', () => {
       manual = true;
       loopTl?.kill();
       steerTween?.kill();
-    };
-    slider.addEventListener('focus', takeControl);
-    slider.addEventListener('input', () => {
-      takeControl();
-      state.cut = slider.valueAsNumber;
+      state.cut = round(state.cut) % rows + 1;
       invalidate();
     });
   }
@@ -296,55 +290,45 @@ window.createTerrain = function createTerrain() {
     syncLoop();
   });
   hitArea.addEventListener('click', (e) => {
-    if (e.pointerType !== 'mouse') scrubToClientX(e.clientX);
+    if (e.pointerType === 'touch') {
+      manual = true;
+      scrubToClientX(e.clientX);
+    }
   });
 
   canvas.hidden = false;
-  // Prepare the ridge while the visitor reads the cover, outside the first
-  // Work scroll. A late load keeps the SVG visible until scrolling settles.
-  const prepare = () => {
+  let dirtySize = true;
+  function prepare() {
+    if (!visible || page.hidden || !dirtySize) return;
     dirtySize = false;
     size();
-  };
-
-  let dirtySize = true;
-  let inRange = false;
-  let ro = null;
-
-  const observer = new IntersectionObserver(([entry]) => {
-    const near = Boolean(entry?.isIntersecting);
-    visible = near;
-    lastCut = -1;
-    if (near) {
-      if (!inRange) inRange = true;
-      if (dirtySize) {
-        if (window.PortfolioScenes?.moving()) window.PortfolioScenes.whenStill(prepare);
-        else prepare();
-      }
-      invalidate();
-      syncLoop();
-    } else {
+  }
+  function refresh() {
+    if (page.hidden || !visible) {
       loopTl?.kill();
-      loopTl = null;
+      steerTween?.kill();
+      return;
     }
-  }, { rootMargin: '450px 0px' });
+    if (window.PortfolioScenes?.moving()) window.PortfolioScenes.whenStill(prepare);
+    else prepare();
+    lastCut = -1;
+    invalidate();
+    syncLoop();
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    refresh();
+  });
   observer.observe(canvas);
-  ro = new ResizeObserver(() => {
+  const ro = new ResizeObserver(() => {
     dirtySize = true;
+    if (!visible) return;
     if (window.PortfolioScenes) window.PortfolioScenes.whenStill(prepare);
-    else if (visible || inRange) prepare();
+    else prepare();
   });
   ro.observe(canvas);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      loopTl?.kill();
-      loopTl = null;
-    } else if (visible) {
-      lastCut = -1;
-      invalidate();
-      syncLoop();
-    }
-  });
+  if (window.PortfolioScenes) window.PortfolioScenes.onVisibility(refresh);
+  else document.addEventListener('visibilitychange', refresh);
 
   return {
     enable(active) {
@@ -359,10 +343,10 @@ window.createTerrain = function createTerrain() {
       }
     },
     enter() {
-      if (manual || !motion || !window.gsap) return;
+      if (manual || !visible || page.hidden || pointerHovering || !motion || !window.gsap) return;
       loopTl?.kill();
-      loopTl = gsap.fromTo(state, { cut: 14 }, {
-        cut: 32,
+      loopTl = gsap.to(state, {
+        cut: 36,
         duration: .95,
         ease: 'power3.out',
         onUpdate: invalidate,

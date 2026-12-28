@@ -45,12 +45,14 @@
     const gallery = document.querySelector('.cert-gallery');
     const seal = document.querySelector('.contact-seal');
     const bead = seal?.querySelector('.contact-bead');
-    if (!rows.length || !lab || !baseplate || !gallery || !bead) return () => {};
+    const contactBand = document.querySelector('.contact-band');
+    if (!rows.length || !lab || !baseplate || !gallery || !bead || !contactBand) return () => {};
     const layer = document.createElement('div');
     layer.className = 'work-orbit';
     track.after(layer);
     const legs = [];
     let origin, handoff, gather, resume, atSeal, liftOff, touchDown;
+    let previousLayout = [];
 
     // A leg uses one cubic for both the printed line and the travelling
     // point. Extra contours only fan out where the line crosses the page.
@@ -87,58 +89,23 @@
       const spindle = baseplate.getBoundingClientRect();
       const cards = gallery.getBoundingClientRect();
       const contact = seal.getBoundingClientRect();
-      const closing = document.querySelector('.contact-band').getBoundingClientRect().top - base.top;
+      const closing = contactBand.getBoundingClientRect().top - base.top;
       const edge = Math.max(10, margin * .45);
       const w = base.width;
       const seam = lab.getBoundingClientRect().top - base.top;
-      origin = [margin, base.height * .88];
-      layer.replaceChildren();
-      legs.length = 0;
-      let x = edge, y = entries[0].top - base.top, at = y;
-      leg(origin[1], at, [...origin, edge, origin[1], edge, origin[1] + 24, x, y]);
 
-      for (let i = 1; i < entries.length; i++) {
-        const bottom = entries[i - 1].bottom - base.top;
-        const gap = entries[i].top - base.top - bottom;
-        const next = i % 2 ? w - edge : edge;
-        const bend = gap * .55;
-        // Give the crossing more scroll distance than its vertical height.
-        const lead = Math.min(gap * .85, entries[i - 1].height * .3, entries[i].height * .3);
-        leg(at, bottom - lead, [x, y, x, y + 36, x, bottom - bend - 36, x, bottom - bend]);
-        y = bottom + gap + bend;
-        at = bottom + gap + lead;
-        leg(bottom - lead, at, [x, bottom - bend, x, bottom + gap * 1.7,
-          next, bottom - gap * .7, next, y], gap * .55);
-        x = next;
+      // ScrollTrigger can refresh several times during startup. Reuse the
+      // paths for the same layout, even when the scroll limits have changed.
+      const layout = [margin, w, base.height, seam, closing,
+        spindle.top - base.top, spindle.left - base.left, spindle.width, spindle.height,
+        cards.bottom - base.top, contact.top - base.top, contact.left - base.left,
+        contact.width, contact.height,
+        ...entries.flatMap(r => [r.top - base.top, r.bottom - base.top])];
+      const unchanged = layout.every((value, i) => Math.abs(value - previousLayout[i]) < .05);
+      if (!unchanged) {
+        previousLayout = layout;
+        buildLegs();
       }
-
-      // The project line winds into the particle field. While the bezel
-      // is the moving object, the original satellite stays off the page.
-      gather = seam;
-      leg(at, gather, [x,y,x,seam-30,w*.5,seam-100,w*.5,seam],32);
-
-      // A gold tick leaves the turntable, clearing the scan buttons on its
-      // way to the closing KL. The two tracks never overlap the Profile.
-      resume = spindle.top - base.top + spindle.height*.5;
-      const lead = spindle.left - base.left + spindle.width*.05;
-      const exit = Math.max(resume+20,cards.bottom-base.top);
-      leg(resume,exit,[lead,resume,lead-60,resume,edge,resume,edge,exit]);
-
-      // Stay outside the fanned scans and the controls on the stacked layout.
-      // Cross the paper edge below the last credential, then join the actual
-      // orbit at its right-hand tip (48% radius, tilted by -22 degrees).
-      const padding = closing - (cards.bottom - base.top);
-      const fold = closing - padding * .32;
-      const span = padding * .58;
-      const right = w - edge;
-      const angle = -22 * Math.PI / 180;
-      const rx = contact.width * .48;
-      const tip = contact.left - base.left + contact.width / 2 + rx * Math.cos(angle);
-      handoff = contact.top - base.top + contact.height / 2 + rx * Math.sin(angle);
-      const straight = (fold - span - exit) / 3;
-      leg(exit, fold - span, [edge, exit, edge, exit + straight, edge, exit + straight * 2, edge, fold - span]);
-      leg(fold - span, fold + span, [edge, fold - span, edge, fold + span, right, fold - span, right, fold + span], span * .7);
-      leg(fold + span, handoff, [right, fold + span, right, handoff - 90, tip - 24, handoff - 60, tip, handoff]);
 
       // Keep the point near the middle of the viewport as each section
       // passes. Reserve the last part of the scroll for the closing orbit.
@@ -146,6 +113,57 @@
       liftOff = gather - innerHeight*.48;
       atSeal = Math.min(travel-120,handoff-innerHeight*.32);
       touchDown = Math.min(atSeal-120,resume-innerHeight*.32);
+
+      function buildLegs() {
+        origin = [margin, base.height * .88];
+        layer.replaceChildren();
+        legs.length = 0;
+        let x = edge, y = entries[0].top - base.top, at = y;
+        leg(origin[1], at, [...origin, edge, origin[1], edge, origin[1] + 24, x, y]);
+
+        for (let i = 1; i < entries.length; i++) {
+          const bottom = entries[i - 1].bottom - base.top;
+          const gap = entries[i].top - base.top - bottom;
+          const next = i % 2 ? w - edge : edge;
+          const bend = gap * .55;
+          // Give the crossing more scroll distance than its vertical height.
+          const lead = Math.min(gap * .85, entries[i - 1].height * .3, entries[i].height * .3);
+          leg(at, bottom - lead, [x, y, x, y + 36, x, bottom - bend - 36, x, bottom - bend]);
+          y = bottom + gap + bend;
+          at = bottom + gap + lead;
+          leg(bottom - lead, at, [x, bottom - bend, x, bottom + gap * 1.7,
+            next, bottom - gap * .7, next, y], gap * .55);
+          x = next;
+        }
+
+        // The project line winds into the particle field. While the bezel
+        // is the moving object, the original satellite stays off the page.
+        gather = seam;
+        leg(at, gather, [x,y,x,seam-30,w*.5,seam-100,w*.5,seam],32);
+
+        // A gold tick leaves the turntable, clearing the scan buttons on its
+        // way to the closing KL. The two tracks never overlap the Profile.
+        resume = spindle.top - base.top + spindle.height*.5;
+        const lead = spindle.left - base.left + spindle.width*.05;
+        const exit = Math.max(resume+20,cards.bottom-base.top);
+        leg(resume,exit,[lead,resume,lead-60,resume,edge,resume,edge,exit]);
+
+        // Stay outside the fanned scans and the controls on the stacked layout.
+        // Cross the paper edge below the last credential, then join the actual
+        // orbit at its right-hand tip (48% radius, tilted by -22 degrees).
+        const padding = closing - (cards.bottom - base.top);
+        const fold = closing - padding * .32;
+        const span = padding * .58;
+        const right = w - edge;
+        const angle = -22 * Math.PI / 180;
+        const rx = contact.width * .48;
+        const tip = contact.left - base.left + contact.width / 2 + rx * Math.cos(angle);
+        handoff = contact.top - base.top + contact.height / 2 + rx * Math.sin(angle);
+        const straight = (fold - span - exit) / 3;
+        leg(exit, fold - span, [edge, exit, edge, exit + straight, edge, exit + straight * 2, edge, fold - span]);
+        leg(fold - span, fold + span, [edge, fold - span, edge, fold + span, right, fold - span, right, fold + span], span * .7);
+        leg(fold + span, handoff, [right, fold + span, right, handoff - 90, tip - 24, handoff - 60, tip, handoff]);
+      }
     }
 
     function paint(self) {
@@ -198,34 +216,65 @@
     };
   }
 
-  function traceWork(arc, bead, orbit, plotOrbit) {
+  // Read SVG geometry in one pass. Animation and pointer frames then use
+  // the same arc-length coordinates without forcing style or layout updates.
+  function samplePath(path, steps = 96) {
+    const length = path.getTotalLength();
+    const points = Array.from({length:steps + 1}, (_,i) => path.getPointAtLength(length*i/steps));
+    return progress => interpolate(points, Math.max(0, Math.min(1, progress)) * steps);
+  }
+
+  function interpolate(points, index) {
+    const start = Math.min(points.length - 2, Math.floor(index));
+    const a = points[start], b = points[start + 1], t = index - start;
+    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+  }
+
+  // The portrait uses an ellipse. Build its arc-length table from the
+  // radii to avoid hundreds of browser path measurements at startup.
+  function sampleEllipse(ellipse, steps = 360) {
+    const [cx, cy, rx, ry] = ['cx', 'cy', 'rx', 'ry'].map(key => ellipse[key].baseVal.value);
+    const points = [];
+    let length = 0;
+    for (let i = 0; i <= steps; i++) {
+      const angle = i * 2 * Math.PI / steps;
+      const x = cx + rx * Math.cos(angle), y = cy + ry * Math.sin(angle);
+      if (i) length += Math.hypot(x - points[i - 1].x, y - points[i - 1].y);
+      points.push({ x, y, length });
+    }
+    return progress => {
+      const distance = Math.max(0, Math.min(1, progress)) * length;
+      let low = 0, high = steps;
+      while (high - low > 1) {
+        const middle = (low + high) >> 1;
+        if (points[middle].length > distance) high = middle;
+        else low = middle;
+      }
+      const start = points[low].length;
+      return interpolate(points, low + (distance - start) / (points[high].length - start));
+    };
+  }
+
+  function traceWork(arc, bead, orbit, plotOrbit, departure) {
     const track = document.querySelector('.orbit-path');
     const line = track.querySelector('path');
     const marker = document.querySelector('.work-satellite');
     const heading = document.querySelector('.work-head');
     const original = [track.getAttribute('viewBox'), line.getAttribute('d')];
     const state = { progress: 0 };
-    // Sample geometry only after a resize. Reading an SVG point during a
-    // scroll tick can force synchronous layout after other scene transforms.
-    const points = [];
-    const steps = 96;
+    let pointAt, previousPath;
     function draw() {
-      if (!points.length) return;
-      const index = state.progress * steps;
-      const start = Math.min(steps - 1, Math.floor(index));
-      const a = points[start], b = points[start + 1];
-      const x = a.x + (b.x - a.x) * (index - start);
-      const y = a.y + (b.y - a.y) * (index - start);
+      if (!pointAt) return;
+      const { x, y } = pointAt(state.progress);
       line.style.strokeDashoffset = String(1 - state.progress);
       marker.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
     }
     function measure() {
       if (arc.closest('.is-projecting')) {
-        points.length = 0;
+        pointAt = null;
         return;
       }
       const bounds = track.getBoundingClientRect();
-      const departure = arc.getPointAtLength(arc.getTotalLength() * .99);
       const point = new DOMPoint(departure.x, departure.y).matrixTransform(arc.getScreenCTM());
       const x = point.x - bounds.left, y = point.y - bounds.top;
       const w = bounds.width, h = bounds.height;
@@ -233,20 +282,21 @@
       if (!w || !h) return;
       // Stay in the outer gutter until we have passed the intro controls.
       const edge = w * .978;
-      track.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
-      line.setAttribute('d', [
+      const path = [
         'M', x, y,
         'C', edge, y * .89, edge, y * .46, edge, -12,
         'C', edge, h * .56, w * .38, h * .9, endX, h * .88,
-      ].join(' '));
-      const length = line.getTotalLength();
-      for (let i = 0; i <= steps; i++) points[i] = line.getPointAtLength(length * i / steps);
+      ].join(' ');
+      if (pointAt && path === previousPath) return;
+      previousPath = path;
+      track.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      line.setAttribute('d', path);
+      pointAt = samplePath(line);
       draw();
     }
     // The opening temporarily projects the portrait into the laptop bezel.
-    const measureOnce = () => { if (!points.length) measure(); };
+    const measureOnce = () => { if (!pointAt) measure(); };
     window.addEventListener('portfolio:opened', measureOnce);
-    measure();
     gsap.set(marker, { left: 0, top: 0 });
     const sequence = gsap.timeline({
       defaults: { ease: 'none', duration: 1 },
@@ -275,5 +325,5 @@
     };
   }
 
-  window.PortfolioContinuity = { coverLinks, traceWork };
+  window.PortfolioContinuity = { coverLinks, traceWork, samplePath, sampleEllipse };
 })();

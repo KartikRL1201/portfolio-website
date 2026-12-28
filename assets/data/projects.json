@@ -13,9 +13,9 @@
       "themeBg": "#102f2b",
       "themeAccent": "#ffdb55",
       "curtainSub": "Geospatial ML",
-      "image": "assets/terrasentinel.svg",
-      "width": 780,
-      "height": 370,
+      "image": "assets/terrasentinel.webp",
+      "width": 1898,
+      "height": 882,
       "alt": "Illustrated relief model of a mountain ridge",
       "shareImage": "assets/share/terrasentinel.jpg"
     },

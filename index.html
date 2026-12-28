@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-interactive-src="assets/site-interactive.v25.min.js" data-below-src="assets/site-below.v25.min.js">
+<html lang="en" data-interactive-src="assets/site-interactive.v27.min.js" data-below-src="assets/site-below.v27.min.js">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -23,7 +23,7 @@
   <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/kartik-cutout.webp" as="image" type="image/webp" fetchpriority="high">
-  <link rel="stylesheet" href="assets/site.v25.min.css">
+  <link rel="stylesheet" href="assets/site.v27.min.css">
   <script data-arrival>
     try {
       const token = JSON.parse(sessionStorage.getItem('kl-route-transition'));
@@ -47,8 +47,8 @@
       }
     } catch {}
   </script>
-  <script src="assets/site-boot.v25.min.js" defer></script>
-  <script src="assets/site-core.v25.min.js" defer></script>
+  <script src="assets/site-boot.v27.min.js" defer></script>
+  <script src="assets/site-core.v27.min.js" defer></script>
 </head>
 <body id="top">
   <div class="scroll-progress" aria-hidden="true"></div>
@@ -89,13 +89,7 @@
     </div>
   </header>
 
-  <div id="site-index" class="index-panel" role="dialog" aria-modal="true" aria-label="Portfolio navigation" data-preview="portrait" tabindex="-1" hidden>
-    <div class="index-shutter" aria-hidden="true">
-      <div class="index-shutter-blade is-cobalt"></div>
-      <div class="index-shutter-blade is-void"></div>
-    </div>
-    <canvas class="nav-fx-canvas" aria-hidden="true"></canvas>
-
+  <div id="site-index" class="index-panel" role="dialog" aria-modal="true" aria-label="Portfolio navigation" tabindex="-1" hidden>
     <div class="index-panel-inner wrap">
       <div class="index-bar">
         <a class="index-brand" href="#top" aria-label="Kartik Latthe, home">
@@ -118,43 +112,47 @@
         <nav class="index-nav" aria-label="Sections">
           <ul class="index-list">
             <li>
-              <a class="index-dest" href="#top" data-dest="portrait" data-current="true" aria-label="01 Portrait">
+              <a class="index-dest" href="#top" data-dest="portrait" aria-current="location" aria-label="01 Portrait">
                 <span class="index-num" aria-hidden="true">01</span>
                 <span class="index-name">Portrait</span>
-                <span class="index-trail" aria-hidden="true"></span>
+                <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
               </a>
             </li>
             <li>
               <a class="index-dest" href="#projects" data-dest="work" aria-label="02 Work">
                 <span class="index-num" aria-hidden="true">02</span>
                 <span class="index-name">Work</span>
-                <span class="index-trail" aria-hidden="true"></span>
+                <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
               </a>
             </li>
             <li>
               <a class="index-dest" href="#notebook" data-dest="notebook" aria-label="03 Profile">
                 <span class="index-num" aria-hidden="true">03</span>
                 <span class="index-name">Profile</span>
-                <span class="index-trail" aria-hidden="true"></span>
+                <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
               </a>
             </li>
             <li>
               <a class="index-dest" href="#certificates" data-dest="certificates" aria-label="04 Credentials">
                 <span class="index-num" aria-hidden="true">04</span>
                 <span class="index-name">Credentials</span>
-                <span class="index-trail" aria-hidden="true"></span>
+                <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
               </a>
             </li>
             <li>
               <a class="index-dest" href="#contact" data-dest="contact" aria-label="05 Contact">
                 <span class="index-num" aria-hidden="true">05</span>
                 <span class="index-name">Contact</span>
-                <span class="index-trail" aria-hidden="true"></span>
+                <svg class="icon" aria-hidden="true"><use href="#ne"/></svg>
               </a>
             </li>
           </ul>
         </nav>
-        <div class="nav-sculpture-slot" aria-hidden="true"></div>
+        <div class="index-map" aria-hidden="true">
+          <canvas class="nav-fx-canvas"></canvas>
+          <div class="index-art"></div>
+          <span class="index-caption"></span>
+        </div>
       </div>
 
       <div class="index-foot">
@@ -183,7 +181,7 @@
       <section class="cover" aria-labelledby="name">
         <div class="wrap cover-grid">
           <div class="cover-copy">
-            <div class="dot-stage dot-stage--hero" data-dot-stage data-dot-theme="cover" data-dot-pad-x="36" data-dot-pad-y="28" data-dot-radius="96">
+            <div class="dot-stage dot-stage--hero" data-dot-stage data-dot-theme="cover" data-dot-pad-x="36" data-dot-pad-y="28" data-dot-span="96">
               <h1 id="name" class="dot-text" aria-label="Kartik Latthe"><span class="name-window" aria-hidden="true"><span class="name-ink">Kartik</span></span><span class="name-window" aria-hidden="true"><span class="name-ink">Latthe<span class="name-stop">.</span></span></span></h1>
               <canvas class="dot-particles" aria-hidden="true"></canvas>
             </div>
@@ -238,7 +236,7 @@
         </div>
         <div class="wrap work-curtain-inner">
           <div class="section-head work-head">
-            <div class="dot-stage dot-stage--section" data-dot-stage data-dot-theme="dark" data-dot-pad-x="28" data-dot-pad-y="22" data-dot-radius="78">
+            <div class="dot-stage dot-stage--section" data-dot-stage data-dot-theme="dark" data-dot-pad-x="28" data-dot-pad-y="22" data-dot-span="78">
               <h2 id="work-title" class="dot-text" data-split-reveal>Selected work</h2>
               <canvas class="dot-particles" aria-hidden="true"></canvas>
             </div>
@@ -253,20 +251,21 @@
             <article class="work-entry project project-terra" data-entry="0" data-slug="terrasentinel" data-active="true" data-theme-bg="#102f2b" data-theme-accent="#ffdb55" data-theme-sub="Geospatial ML">
               <figure class="plate terrain-plate">
                 <div class="plate-art">
-                  <img src="assets/terrasentinel.svg" data-parallax-art alt="Illustrated relief model of a mountain ridge" width="780" height="370" loading="lazy" decoding="async">
+                  <img src="assets/terrasentinel.webp" data-parallax-art alt="Illustrated relief model of a mountain ridge" width="1898" height="882" loading="lazy" decoding="async">
                   <canvas class="relief" data-parallax-art aria-hidden="true" hidden></canvas>
                   <span class="plate-sheen" aria-hidden="true"></span>
                 </div>
+                <a class="plate-link" data-project href="projects/terrasentinel.html" aria-label="Open TerraSentinel case study">Case study <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
                 <figcaption class="plate-bar terrain-bar">
-                  <span class="terrain-flow">Rainfall + terrain → Landslide risk</span>
-                  <input class="terrain-slice" type="range" min="1" max="44" value="31" aria-label="Terrain cross section" hidden>
-                  <span class="terrain-progress" aria-hidden="true"></span>
+                  <span class="terrain-flow">Ridge cross section <samp data-slice-label>S31</samp></span>
+                  <button type="button" class="plate-action" data-next-slice hidden>Next slice <svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
                 </figcaption>
               </figure>
 
               <div class="work-entry-body">
                 <a class="project-link work-entry-trigger" href="projects/terrasentinel.html" data-project aria-labelledby="terra-title">
                   <div class="work-entry-top">
+                    <span class="work-number">01</span>
                     <span class="work-domain">Geospatial ML · SIH 2026</span>
                   </div>
                   <div class="project-line">
@@ -286,6 +285,7 @@
               <div class="work-entry-body">
                 <a class="project-link work-entry-trigger" href="projects/intellitype.html" data-project aria-labelledby="type-title">
                   <div class="work-entry-top">
+                    <span class="work-number">02</span>
                     <span class="work-domain">Probabilistic decoding · 2026</span>
                   </div>
                   <div class="project-line">
@@ -305,6 +305,7 @@
                   <img src="assets/intellitype.svg" data-parallax-art alt="Four raised keycaps spelling TYPE" width="780" height="370" loading="lazy" decoding="async">
                   <span class="plate-sheen" aria-hidden="true"></span>
                 </div>
+                <a class="plate-link" data-project href="projects/intellitype.html" aria-label="Open IntelliType case study">Case study <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
                 <figcaption class="plate-bar type-bar">
                   <span class="type-pair" aria-live="polite" aria-atomic="true">
                     <samp class="kl-raw">hel<em>k</em>o</samp>
@@ -322,6 +323,7 @@
                   <img src="assets/admissions.svg" data-parallax-art alt="An admissions folder with an application record and enrollment chart" width="780" height="370" loading="lazy" decoding="async">
                   <span class="plate-sheen" aria-hidden="true"></span>
                 </div>
+                <a class="plate-link" data-project href="projects/admissions.html" aria-label="Open College Admission System case study">Case study <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
                 <figcaption class="plate-bar admit-bar">
                   <div class="admit-slips" aria-live="polite" aria-atomic="true">
                     <span class="admit-slip" data-outcome="assigned">Req A · Assigned</span>
@@ -335,6 +337,7 @@
               <div class="work-entry-body">
                 <a class="project-link work-entry-trigger" href="projects/admissions.html" data-project aria-labelledby="admit-title">
                   <div class="work-entry-top">
+                    <span class="work-number">03</span>
                     <span class="work-domain">Full-stack portal · 2026</span>
                   </div>
                   <div class="project-line">
@@ -366,7 +369,7 @@
         <div class="notebook-pin">
           <div class="profile-heading">
             <div class="profile-name">
-              <div class="notebook-headline-stage dot-stage" data-dot-stage data-dot-theme="cover" data-dot-pad-x="44" data-dot-pad-y="32" data-dot-radius="92">
+              <div class="notebook-headline-stage dot-stage" data-dot-stage data-dot-theme="cover" data-dot-pad-x="44" data-dot-pad-y="32" data-dot-span="92">
                 <h2 id="notebook-title" class="dot-text">Profile</h2>
                 <canvas class="notebook-title-particles dot-particles" aria-hidden="true"></canvas>
               </div>
@@ -468,7 +471,7 @@
                       <div class="record-fold">
                         <div class="record-leaf study-stats" aria-label="Academic milestones">
                           <div class="study-stat nb-particle-stat" data-stat="8.61">
-                            <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-radius="68" data-dot-burst="1">
+                            <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-span="68" data-dot-burst="1">
                               <span class="stat-value dot-text">8.61</span>
                               <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
                             </div>
@@ -476,7 +479,7 @@
                           </div>
 
                           <div class="study-stat nb-particle-stat" data-stat="91%">
-                            <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-radius="68" data-dot-burst="1">
+                            <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-span="68" data-dot-burst="1">
                               <span class="stat-value dot-text">91%</span>
                               <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
                             </div>
@@ -486,14 +489,14 @@
                           <div class="study-stat-stack" aria-label="School academic records">
                             <div class="study-stat-mini" data-stat="95.68%">
                               <span class="mini-label">Class X · Secondary</span>
-                              <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="18" data-dot-pad-y="12" data-dot-radius="46" data-dot-step="2" data-dot-burst="1">
+                              <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="18" data-dot-pad-y="12" data-dot-span="46" data-dot-step="2" data-dot-burst="1">
                                 <strong class="mini-val dot-text">95.68%</strong>
                                 <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
                               </div>
                             </div>
                             <div class="study-stat-mini" data-stat="90.83%">
                               <span class="mini-label">Class XII · PUC II</span>
-                              <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="18" data-dot-pad-y="12" data-dot-radius="46" data-dot-step="2" data-dot-burst="1">
+                              <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="light" data-dot-pad-x="18" data-dot-pad-y="12" data-dot-span="46" data-dot-step="2" data-dot-burst="1">
                                 <strong class="mini-val dot-text">90.83%</strong>
                                 <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
                               </div>
@@ -614,7 +617,7 @@
                   <div class="study-editorial practice-editorial">
                     <div class="study-ed-top">
                       <div class="study-ed-heading">
-                        <div class="dot-stage" data-dot-stage data-dot-theme="cover" data-dot-pad-x="22" data-dot-pad-y="16" data-dot-radius="64">
+                        <div class="dot-stage" data-dot-stage data-dot-theme="cover" data-dot-pad-x="22" data-dot-pad-y="16" data-dot-span="64">
                           <h3 class="dot-text">Algorithmic practice</h3>
                           <canvas class="dot-particles" aria-hidden="true"></canvas>
                         </div>
@@ -687,7 +690,7 @@
                   <!-- Connections between problem categories -->
                   <div class="practice-bottom-stage" aria-label="Algorithmic problem solving graph topology">
                     <div class="study-stat nb-particle-stat" data-stat="04">
-                      <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="cover" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-radius="68">
+                      <div class="stat-figure-stage dot-stage" data-dot-stage data-dot-theme="cover" data-dot-pad-x="32" data-dot-pad-y="20" data-dot-span="68">
                         <span class="stat-value dot-text">04</span>
                         <canvas class="stat-particles dot-particles" aria-hidden="true"></canvas>
                       </div>
@@ -742,7 +745,7 @@
         </svg>
         <div class="cert-gallery" data-selected="0">
           <div class="section-head cert-head">
-            <div class="dot-stage dot-stage--section" data-dot-stage data-dot-theme="light" data-dot-pad-x="28" data-dot-pad-y="22" data-dot-radius="78">
+            <div class="dot-stage dot-stage--section" data-dot-stage data-dot-theme="light" data-dot-pad-x="28" data-dot-pad-y="22" data-dot-span="78">
               <h2 id="certificates-title" class="dot-text" data-split-reveal>Credentials</h2>
               <canvas class="dot-particles" aria-hidden="true"></canvas>
             </div>

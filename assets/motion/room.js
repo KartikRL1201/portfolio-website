@@ -60,25 +60,25 @@
 
   // Project the open rings above and below the visitor. Fixed angular
   // divisions move with the camera so its direction stays legible at rest.
-  function drawSpace(canvas, width, height, yaw, bank, lift, light) {
-    const ctx = canvas.getContext('2d');
+  const samples = Array.from({length:81}, (_,i) => {
+    const a = (i-40)*.024;
+    return { a, tan:Math.tan(a), cos:Math.cos(a), x:0, y:0, depth:0 };
+  });
+
+  function drawSpace(ctx, width, height, yaw, bank, lift, light) {
     if (!ctx) return;
-    const scale = Math.min(1.5,devicePixelRatio,1600/width);
-    const w = Math.round(width*scale), h = Math.round(height*scale);
-    if (canvas.width!==w || canvas.height!==h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-    ctx.setTransform(w,0,0,h,0,0);
     ctx.clearRect(0,0,1,1);
     const focal = width<760 ? .55 : .69;
     const edge = .414-.14*lift;
     const blue = light ? '#254abe' : '#729aff';
     const highlight = light ? '#90620b' : '#ffd55c';
     const radius = a => 1+.072*Math.sin(3*(a+yaw))+.025*Math.sin(5*(a+yaw));
-    function point(a,level) {
-      const x = focal*Math.tan(a);
-      return [.5+x,.5+level/(Math.cos(a)*radius(a))+x*bank];
+    // Every ring uses the same camera rays. Project each ray once per frame.
+    for (const ray of samples) {
+      const x = focal*ray.tan;
+      ray.x = .5+x;
+      ray.y = .5+x*bank;
+      ray.depth = 1/(ray.cos*radius(ray.a));
     }
     function stroke(color, alpha, size=1) {
       ctx.strokeStyle = color;
@@ -89,21 +89,22 @@
     for (const side of [-1,1]) {
       for (let j=0; j<11; j++) {
         ctx.beginPath();
-        for (let i=-40; i<=40; i++) {
-          const a = i*.024;
-          const [x,y] = point(a,side*(edge+j*.012));
-          ctx.lineTo(x,y);
-        }
+        const level = side*(edge+j*.012);
+        for (const ray of samples) ctx.lineTo(ray.x,ray.y+level*ray.depth);
         stroke(j===2 ? highlight : blue, j===0 ? .87 : j===2 ? .54 : .34-j*.02,j===0 ? 1.35 : .88);
       }
       const step = Math.PI/108;
-      for (let i=Math.floor((yaw-1)/step); i<=(yaw+1)/step; i++) {
-        const a = i*step-yaw;
-        const strong = i%9===0;
+      for (const strong of [false,true]) {
         ctx.beginPath();
-        ctx.moveTo(...point(a,side*(edge-(strong ? .027 : .012))));
-        ctx.lineTo(...point(a,side*(edge+(strong ? .083 : .03))));
-        stroke(strong ? highlight : blue,strong ? .82 : .58, strong ? 1.35 : 1);
+        for (let i=Math.floor((yaw-1)/step); i<=(yaw+1)/step; i++) {
+          if ((i%9===0)!==strong) continue;
+          const a = i*step-yaw;
+          const x = focal*Math.tan(a), y = .5+x*bank;
+          const depth = side/(Math.cos(a)*radius(a));
+          ctx.moveTo(.5+x,y+depth*(edge-(strong ? .027 : .012)));
+          ctx.lineTo(.5+x,y+depth*(edge+(strong ? .083 : .03)));
+        }
+        stroke(strong ? highlight : blue,strong ? .82 : .58,strong ? 1.35 : 1);
       }
     }
     // Receding meridians in the peripheral vision, open in the middle.
@@ -116,6 +117,69 @@
         stroke(blue,i===0 ? .65 : .31-i*.025);
       }
     }
+  }
+
+  const lerp = (a,b,t) => a+(b-a)*t;
+  const ease = (a,b,t) => smooth((t-a)/(b-a));
+  const loop = Array.from({length:97},(_,i) => {
+    const a = i*Math.PI/48;
+    return [i%48===24 ? 0 : Math.cos(a), i%48===0 ? 0 : Math.sin(a)];
+  });
+
+  function superellipse(power) {
+    return loop.map(pair => pair.map(v => Math.sign(v)*Math.abs(v)**power));
+  }
+  const catalogFrame = superellipse(.13), plateFrame = superellipse(.12);
+  const buffer = () => loop.map(() => [0,0]);
+
+  function contour(out,width,height,x,y,angle,shape=loop) {
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    for (let i=0; i<shape.length; i++) {
+      const u = shape[i][0]*width, v = shape[i][1]*height;
+      out[i][0] = x+u*cos-v*sin;
+      out[i][1] = y+u*sin+v*cos;
+    }
+    return out;
+  }
+
+  // Project in place using the live face's transform and measured origin.
+  function project(points,box,face,scroll) {
+    const m = face.matrix ??= new DOMMatrix(face.transform);
+    const top = face.y-scroll;
+    for (const pt of points) {
+      const u = box.x+pt[0], v = box.y+pt[1];
+      const w = m.m14*u + m.m24*v + m.m44;
+      pt[0] = w > 0 ? (m.m11*u + m.m21*v + m.m41)/w + box.faceX : 0;
+      pt[1] = w > 0 ? (m.m12*u + m.m22*v + m.m42)/w + top : 0;
+    }
+    return points;
+  }
+
+  function drawJoin(ctx, paths, a, b, t, color, opacity, tickColor, pulse) {
+    if (opacity < .005) return;
+    ctx.globalAlpha = opacity;
+    ctx.lineWidth = 1.25;
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    for (let i=0; i<a.length; i++) {
+      const x = lerp(a[i][0],b[i][0],t), y = lerp(a[i][1],b[i][1],t);
+      if (!i) ctx.moveTo(x,y);
+      else ctx.lineTo(x,y);
+      paths[i][0] = x;
+      paths[i][1] = y;
+    }
+    ctx.stroke();
+    ctx.globalAlpha = opacity*.86;
+    ctx.strokeStyle = tickColor;
+    ctx.beginPath();
+    for (let i=0; i<a.length-1; i+=4) {
+      const [x,y] = paths[i], [nx,ny] = paths[i+1];
+      const dx = nx-x, dy = ny-y, mag = Math.hypot(dx,dy) || 1;
+      const size = (i%12 ? 3 : 8) * pulse;
+      ctx.moveTo(x,y);
+      ctx.lineTo(x+dy/mag*size,y-dx/mag*size);
+    }
+    ctx.stroke();
   }
 
   window.mountRoom = function mountRoom(assembly) {
@@ -132,13 +196,29 @@
     const title = $('.cover-grid'), foot = $('.cover-foot'), portrait = $('.portrait');
     const gallery = $('.cert-gallery'), closing = $('.contact-closing');
     const seal = $('.contact-seal'), graphic = $('.stamp-stage');
+    const joins = document.createElement('canvas');
+    joins.className = 'room-joins';
+    joins.setAttribute('aria-hidden','true');
+    joins.hidden = true;
+    space.after(joins);
+    const joinInk = joins.getContext('2d');
+    const signal = $('.orbit-signal'), head = $('.work-head');
+    const plinth = $('.cert-base'), contactOrbit = $('.contact-orbit');
     const traces = [...main.querySelectorAll('.work-orbit,.work-trace')];
     const parts = [title,foot,page,heading,text,dial,gallery,closing,graphic];
     let scenes = [], active, width, height, header, compact, certArrival, certExit, lastScroll = -1;
+    let faceOrbit, workFrame, lastArt, stampFrame, spindle, finalOrbit;
+    const spaceInk = space.getContext('2d');
+    const source = buffer(), target = buffer(), paths = buffer();
     const top = el => el.getBoundingClientRect().top+scrollY;
 
     function reset() {
       if (!active) return;
+      joins.hidden = true;
+      signal.style.removeProperty('opacity');
+      head.style.removeProperty('--frame-alpha');
+      plinth.style.removeProperty('opacity');
+      contactOrbit.style.removeProperty('opacity');
       for (const {el} of active.faces) {
         el.classList.remove('room-face');
         for (const key of ['transform','opacity','clip-path']) el.style.removeProperty(key);
@@ -171,6 +251,30 @@
       const exit = Math.max(last-height*.84, lastRow ? top(lastRow)-height*.09 : 0);
       const rects = new Map(parts.map(el => [el,el.getBoundingClientRect()]));
       const pinY = pin.getBoundingClientRect().top;
+      function relative(el, parent) {
+        const r = el.getBoundingClientRect(), p = rects.get(parent);
+        return { x:r.left-p.left, y:r.top-p.top, w:r.width,h:r.height,faceX:p.left };
+      }
+      // The portrait's projection into the laptop changes its DOM bounds.
+      // Its untranslated layout gives the coordinates of the open orbit.
+      faceOrbit = {x:portrait.offsetLeft-title.offsetLeft,y:portrait.offsetTop-title.offsetTop,
+        w:portrait.offsetWidth,h:portrait.offsetHeight,faceX:rects.get(title).left};
+      workFrame = relative(head,page);
+      lastArt = relative(lastRow?.querySelector('.plate-art') || page,page);
+      stampFrame = relative(graphic,dial);
+      spindle = relative(plinth,gallery);
+      finalOrbit = relative(seal,closing);
+      const scale = Math.min(1.5,devicePixelRatio,1600/width);
+      const pixel = Math.min(devicePixelRatio,1.25,1440/width);
+      function resize(canvas,w,h) {
+        if (canvas.width !== w) canvas.width = w;
+        if (canvas.height !== h) canvas.height = h;
+      }
+      resize(space,Math.round(width*scale),Math.round(height*scale));
+      spaceInk?.setTransform(space.width,0,0,space.height,0,0);
+      resize(joins,Math.round(width*pixel),Math.round(innerHeight*pixel));
+      joinInk?.setTransform(pixel,0,0,pixel,0,0);
+
       function scene(name, start, end, sign, from, to, colors, depth, rise, angle) {
         const faces = [];
         if (end-start < 2) return;
@@ -183,10 +287,11 @@
             if (pin.contains(el)) y = yBook + r.top-pinY + (side ? 0 : window.PortfolioReel.travel);
             if (el===title || el===foot) y = yWork-$('.cover').offsetHeight+el.offsetTop;
             const local = y-(side ? end : start)-header;
-            faces.push({el,side,x:r.left,y,local,h:r.height});
+            faces.push({el,side,x:r.left,y,local,h:r.height,transform:null,matrix:null});
           }
         }
-        scenes.push({name,start,end,sign,faces,colors,depth,rise,angle});
+        const byElement = new Map(faces.map(face => [face.el,face]));
+        scenes.push({name,start,end,sign,faces,byElement,colors,depth,rise,angle});
       }
       scenes = [];
       const first = yWork-header, bookStart = yBook-header, certStart = yCert-header;
@@ -253,6 +358,80 @@
         'rotateZ('+roll+'rad) rotateY('+yaw+'rad) '+move(-width/2,-height/2);
     }
 
+    function handoff(scene,t,lift,y) {
+      if (!joinInk || scene.name==='archive') return;
+      joins.hidden = false;
+      joinInk.clearRect(0,0,width,innerHeight);
+      const faces = scene.byElement;
+      const cobalt = '#749fff', brass = '#ffd15b';
+      let a,b,u,opacity;
+      if (scene.name==='entry') {
+        // The tilted orbit unwinds into the first catalog rule.
+        u = ease(.11,.86,t);
+        const [cx,cy] = [.5083*faceOrbit.w,.5519*faceOrbit.h];
+        const scale = 1+.16*lift;
+        const local = contour(source,faceOrbit.w*.52*scale,faceOrbit.h*.1944*scale,
+          cx-width*.064*lift+(cx-faceOrbit.w/2)*(scale-1),
+          cy+(cy-faceOrbit.h/2)*(scale-1),-.384);
+        const frame = contour(target,workFrame.w*.5+12,workFrame.h*.5+11,
+          workFrame.w*.5,workFrame.h*.5,0,catalogFrame);
+        a = project(local,faceOrbit,faces.get(title),y);
+        b = project(frame,workFrame,faces.get(page),y);
+        opacity = ease(.01,.17,t)*(1-ease(.84,.999,t));
+        signal.style.opacity = 1-ease(.025,.2,t);
+        head.style.setProperty('--frame-alpha',ease(.76,.985,t));
+        drawJoin(joinInk,paths,a,b,u,cobalt,opacity*.91,brass,.7+lift*.55);
+      } else if (scene.name==='profile') {
+        // Two edges unlatch from the last illustration. They revolve
+        // around the live gyroscope, then seat around the Profile stamp.
+        const r = Math.min(width,height)*.315;
+        const centerY = header+height*.5;
+        const rStamp = Math.min(stampFrame.w,stampFrame.h)*.39;
+        const entering = t < .52;
+        const opening = entering && project(contour(source,lastArt.w*.51,lastArt.h*.53,
+          lastArt.w*.5,lastArt.h*.5,0,plateFrame),lastArt,faces.get(page),y);
+        for (const i of [0,1]) {
+          const d = i ? -1 : 1;
+          const spin = d*(t-.28)*3.4;
+          const hoop = contour(entering ? target : source,r*(.87+i*.18),r*(.17+.57*Math.abs(Math.cos(spin))),
+            width*.5,centerY,spin+d*.53);
+          const seat = !entering && contour(target,rStamp*(1.04+i*.09),rStamp*(.72+i*.17),
+            stampFrame.w*.5-width*.026*lift,stampFrame.h*.5+height*(compact ? .01 : .045)*lift,d*.19);
+          a = entering ? opening : hoop;
+          b = entering ? hoop : project(seat,stampFrame,faces.get(dial),y);
+          u = entering ? ease(.06+i*.06,.43+i*.04,t) : ease(.55+i*.06,.94,t);
+          opacity = ease(.018+i*.03,.17+i*.04,t)*(1-ease(.84,.995,t))*(.92-i*.15);
+          drawJoin(joinInk,paths,a,b,u,i ? cobalt : brass,opacity,i ? brass : cobalt,lift);
+        }
+      } else {
+        // Lift the machined rings from the plinth and roll them over its
+        // paper edge. The wider ring shares the closing orbit's exact pose.
+        const [x,y0] = [spindle.w*.5,spindle.h*.5];
+        const [cx,cy] = [finalOrbit.w*.5,finalOrbit.h*.5];
+        const arrive = ease(.19,.89,t);
+        const roll = Math.sin(arrive*Math.PI);
+        const scale = 1+.55*lift;
+        for (const i of [0,1,2]) {
+          const from = contour(source,spindle.w*(.5-i*.026),spindle.h*(.38-i*.047),x,y0-i*4,0);
+          const to = contour(target,finalOrbit.w*(.48-i*.025)*scale,finalOrbit.h*(.21-i*.02)*scale,cx,cy,-.384);
+          a = project(from,spindle,faces.get(gallery),y);
+          b = project(to,finalOrbit,faces.get(closing),y);
+          // The rim briefly shows its edge as the last two rings fan out.
+          const centerY = lerp(a[0][1]+a[48][1],b[0][1]+b[48][1],arrive)*.5;
+          const dx = roll*width*.085, dy = roll*(height*.11+i*14);
+          for (let k=0; k<a.length; k++) {
+            const q = lerp(a[k][1],b[k][1],arrive);
+            a[k][0] = lerp(a[k][0],b[k][0],arrive)+dx;
+            a[k][1] = q+(centerY-q)*roll*.85-dy;
+          }
+          opacity = ease(.02+i*.035,.19+i*.05,t)*(1-ease(.81-i*.04,.999-i*.035,t));
+          drawJoin(joinInk,paths,a,a,0,i===1 ? '#9e782f' : cobalt,opacity,i===1 ? brass : '#eee8d7',roll);
+        }
+        plinth.style.opacity = 1-ease(.05,.35,t);
+        contactOrbit.style.opacity = ease(.74,.98,t);
+      }
+    }
+
     function paint() {
       const y = scrollY;
       if (!scenes.length || y === lastScroll) return;
@@ -261,21 +440,21 @@
       lastScroll = y;
       const t = scene ? (y-scene.start)/(scene.end-scene.start) : 0;
       const focus = scene?.name==='profile';
-      const intensity = Math.sin(Math.PI*smooth(t));
+      const u = smooth(t), lift = Math.sin(Math.PI*u);
       const yaw = scenes.reduce((angle,s) =>
         angle+s.sign*1.57*smooth((y-s.start)/(s.end-s.start)), y*.00014);
       const reveal = smooth((y-scenes[0].start+height*.16)/(height*.16));
       space.hidden = !reveal;
       if (reveal) {
-        const pitch = Math.sin(yaw*2)*.05+(scene?.sign || 0)*intensity*.17;
+        const pitch = Math.sin(yaw*2)*.05+(scene?.sign || 0)*lift*.17;
         const paperSide = y > certArrival && y < certExit;
-        drawSpace(space,width,height,yaw,pitch,intensity,paperSide);
-        space.style.opacity = reveal*(.42+.51*intensity);
+        drawSpace(spaceInk,width,height,yaw,pitch,lift,paperSide);
+        space.style.opacity = reveal*(.42+.51*lift);
       }
       if (!scene) return;
       if (!active) enter(scene);
       if (focus) assembly.setTurn(t);
-      const u = smooth(t), lift = Math.sin(Math.PI*u), sign = scene.sign;
+      const sign = scene.sign;
       const drift = (.5-u)*sign;
       const color = scene.colors[Number(u>.5)];
       const theme = color===ink ? 'dark' : color===paper ? 'light' : 'instrument';
@@ -299,15 +478,19 @@
       } else if (scene.name==='contact') {
         seal.style.scale = 1+.55*lift;
       }
-      for (const {el,side,x,y:origin,local} of scene.faces) {
+      for (const face of scene.faces) {
+        const {el,side,x,y:origin,local} = face;
         const matrix = el===dial ? plane(scene,side,incoming,lift,true) : planes[side];
-        el.style.transform = move(width/2-x,header+height/2-origin+y)+matrix+move(x,local);
+        face.transform = move(width/2-x,header+height/2-origin+y)+matrix+move(x,local);
+        face.matrix = null;
+        el.style.transform = face.transform;
         const d = side ? 1-incoming : out;
         const front = el===dial || el===closing;
         el.style.opacity = el===heading && side
           ? 1-smooth((d-.13)/.35)
           : 1-smooth((d-(front ? .53 : .32))/(front ? .40 : .54));
       }
+      handoff(scene,t,lift,y);
     }
 
     // Tabbing can reach an item on the far side of the camera. Bring
@@ -329,7 +512,7 @@
       start:0, end:'max',
       onUpdate() { if (!ScrollTrigger.isRefreshing) paint(); },
     });
-    measure();
+    // The caller refreshes after all the scene tracks have been mounted.
     return () => {
       ScrollTrigger.removeEventListener('refreshInit',reset);
       ScrollTrigger.removeEventListener('refresh',measure);
@@ -337,6 +520,7 @@
       path.kill();
       reset();
       space.remove();
+      joins.remove();
       box.remove();
     };
   };

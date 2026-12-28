@@ -5,7 +5,7 @@
     precision highp float;
     layout(location=0) in vec3 position;
     layout(location=1) in vec3 seed;
-    uniform vec2 viewport, center, pointer;
+    uniform vec2 viewport, center, pointer, bearing;
     uniform float time, radius, yaw, pitch, scatter, morph, pixel, fade, topic;
     uniform highp int pass;
     out vec4 ink;
@@ -115,8 +115,11 @@
       vec2 screen=center+p.xy*vec2(1.,-1.)*radius*perspective;
       if(pass<2){
         vec2 d=(screen-pointer)/radius;
-        float force=exp(-dot(d,d)*20.);
-        screen+=force*d*radius*1.35;
+        vec2 normal=vec2(-bearing.y,bearing.x);
+        float along=dot(d,bearing);
+        float band=dot(d,normal)+.23*along+.045*sin(17.*along+time*3.);
+        float force=max(0.,1.-abs(band)*7.)*max(0.,1.-abs(along+.12)*1.65);
+        screen+=force*radius*(bearing*.19-normal*.085);
         ink.rgb+=vec3(.42,.33,.06)*force;
       }
       gl_PointSize=clamp(size*pixel*perspective*clamp(radius/246.,.64,1.5),1.,7.);
@@ -202,7 +205,7 @@
     }
     gl.useProgram(program);
     const u = {};
-    for (const name of ['pass','viewport','center','pointer','time','radius','yaw','pitch','scatter','morph','pixel','fade','topic']) {
+    for (const name of ['pass','viewport','center','pointer','bearing','time','radius','yaw','pitch','scatter','morph','pixel','fade','topic']) {
       u[name] = gl.getUniformLocation(program, name);
     }
     const crest = window.KLStampFactory.createStampGroup(window.KLThree,
@@ -253,6 +256,7 @@
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.uniform2f(u.center, x, y - mastHeight);
         gl.uniform2f(u.pointer, pointer.x, pointer.y - mastHeight);
+        gl.uniform2f(u.bearing, pointer.ux, pointer.uy);
         gl.uniform1f(u.time, time);
         gl.uniform1f(u.yaw, yaw);
         gl.uniform1f(u.pitch, pitch);
@@ -336,7 +340,7 @@
     let field, frame, previous = 0, mastHeight;
     let width, height, dockEnd, workTop, revealLength, face, target;
     let phase = 0, pulseAt = -Infinity;
-    const pointer = { x: -1000, y: -1000 };
+    const pointer = { x: -1000, y: -1000, ux: 1, uy: 0 };
     const button = document.querySelector('.assembly-control');
     const fallback = button.querySelector('.assembly-fallback');
     let drag, dragged, turn = 0, yaw = 0, pitch = 0, travel = 0, burstAt = -Infinity;
@@ -348,7 +352,7 @@
     }
 
     function wake() {
-      if (!frame && !signal.aborted && !document.hidden) frame = requestAnimationFrame(paint);
+      if (!frame && !signal.aborted && !window.PortfolioScenes.hidden) frame = requestAnimationFrame(paint);
     }
     function anchor(el, scale) {
       const r = el.getBoundingClientRect();
@@ -387,6 +391,7 @@
 
     function paint(now) {
       frame = 0;
+      if (window.PortfolioScenes.hidden) return;
       const scroll = scrollY;
       const progress = (scroll + height - workTop) / revealLength;
       const pulsing = now - pulseAt < 1650;
@@ -395,9 +400,9 @@
       if (showFace) depth.style.opacity = 1 - pulse * (1 - smooth(0,.3,progress));
       else if (depth.style.opacity) depth.style.removeProperty('opacity');
       const profileY = target.y + window.PortfolioReel.shift - scroll;
-      const glow = field && !showFace && profileY > mastHeight-target.r*1.4 && profileY < height+target.r*1.4
-        ? smooth(dockEnd-height*.09,dockEnd,scroll) : 0;
       const light = window.PortfolioArchive.light;
+      const glow = field && !showFace && profileY > mastHeight-target.r*1.4 && profileY < height+target.r*1.4
+        ? smooth(dockEnd-height*.09,dockEnd,scroll)*(1-smooth(.08,.31,light.p)) : 0;
       const flying = field && light.strength && !showFace;
       const sculpture = smooth(.17,.36,travel)*(1-smooth(.64,.84,travel));
       const visible = Boolean(field && (showFace || glow || flying || sculpture));
@@ -421,9 +426,8 @@
         else fallback.style.transform = 'perspective(600px) rotateY('+angle+'rad) scale('+(1+burst)+')';
       } else field.clear();
       if (glow) {
-        const hold = 1-smooth(.08,.31,light.p);
-        if (hold) field.illuminate(target.x, profileY, target.r, phase, pointer,
-          glow*hold,window.PortfolioInstrument.state);
+        field.illuminate(target.x, profileY, target.r, phase, pointer,
+          glow,window.PortfolioInstrument.state);
       }
       if (flying) field.transport(light, scroll, phase);
     }
@@ -436,13 +440,19 @@
     }, { signal });
     window.addEventListener('pointermove', e => {
       if (!e.isPrimary) return;
+      const dx = e.clientX - pointer.x, dy = e.clientY - pointer.y;
+      const speed = Math.hypot(dx, dy);
+      if (speed > 1 && pointer.x >= 0) {
+        pointer.ux = dx / speed;
+        pointer.uy = dy / speed;
+      }
       pointer.x = e.clientX;
       pointer.y = e.clientY;
       if (!canvas.hidden) wake();
       if (drag?.id !== e.pointerId) return;
-      const dx = e.clientX - drag.x;
-      if (Math.abs(dx) > 5) dragged = true;
-      turn = drag.turn + dx * 8 / width;
+      const shift = e.clientX - drag.x;
+      if (Math.abs(shift) > 5) dragged = true;
+      turn = drag.turn + shift * 8 / width;
     }, { signal, passive: true });
     button.addEventListener('lostpointercapture', () => { drag = null; }, { signal });
     document.documentElement.addEventListener('pointerleave', () => {
@@ -466,7 +476,7 @@
     }, { signal });
     window.addEventListener('scroll', wake, { signal, passive: true });
     window.addEventListener('resize', measure, { signal });
-    document.addEventListener('visibilitychange', wake, { signal });
+    signal.addEventListener('abort', window.PortfolioScenes.onVisibility(wake), { once:true });
     ScrollTrigger.addEventListener('refresh', measure);
     measure();
 
@@ -491,7 +501,10 @@
     }
     // A continuous swipe may not leave any fully idle scroll period.
     // Let decoding and the opening paint finish, then bound the wait.
-    photo.decode().then(() => {
+    const onReturn = window.PortfolioScenes.warmOnReturn(
+      [cover, document.querySelector('#assembly'), stamp],
+      () => photo.decode().then(prepareField).catch(() => {}), signal);
+    if (!onReturn) photo.decode().then(() => {
       if (signal.aborted) return;
       if (window.requestIdleCallback) requestIdleCallback(prepareField, { timeout: 420 });
       else setTimeout(prepareField, 32);

@@ -101,12 +101,17 @@
   filter:grayscale(1) contrast(1.1);
   mask-image:linear-gradient(#000 65%,rgba(0,0,0,.86) 78%,transparent 99%);
 }
+.cover-portal:not(.is-projecting) .portrait:has(.orbit-control:is(:focus-visible,:active)) .cutout{filter:none}
+@media(hover:hover) and (pointer:fine){
+  .cover-portal:not(.is-projecting) .portrait:hover .cutout{filter:none}
+}
+html[data-motion=on] .cover-portal:not(.is-projecting) .cutout{transition:filter .36s var(--ease)}
 .orbit-signal{overflow:visible;fill:none}
 .orbit-arc{stroke:#e8ebff;stroke-width:1;stroke-opacity:.74;stroke-dasharray:68 14 18}
 .satellite circle:first-child{fill:var(--yellow)}
 .satellite circle+circle{stroke:var(--yellow);stroke-width:1.1}
 .orbit-control{pointer-events:auto;border:0;background:none;border-radius:50%;touch-action:pan-y pinch-zoom}
-.work-trace{position:relative;height:clamp(76px,9vw,150px)}
+.work-trace{position:relative;height:clamp(48px,5.2vw,90px)}
 .orbit-path{display:block;width:100%;height:100%;fill:none;stroke:#547dff;stroke-width:1.25}
 .work-satellite{position:absolute;top:88%;left:6%;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--yellow)}
 .section-curve{position:absolute;overflow:visible;inset:-1px 0 auto;width:100%;height:clamp(42px,6vw,100px);transform-origin:top;pointer-events:none}
