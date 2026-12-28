@@ -803,8 +803,10 @@
             arts.forEach((el) => observer.observe(el));
             disposers.push(() => observer.disconnect());
           }
-          disposers.push(window.mountExhibit(), window.PortfolioReel.mount(), window.mountAssembly(),
-            window.PortfolioInstrument.mount(), window.PortfolioArchive.mount(), window.mountRoom());
+          disposers.push(window.mountExhibit(), window.PortfolioReel.mount());
+          const assembly = window.mountAssembly();
+          disposers.push(assembly.dispose, window.PortfolioInstrument.mount(),
+            window.PortfolioArchive.mount(), window.mountRoom(assembly));
           ScrollTrigger.sort();
           ScrollTrigger.refresh();
         });

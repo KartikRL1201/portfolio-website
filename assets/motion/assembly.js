@@ -1,4 +1,5 @@
-// Share the point field between the portrait, instrument and archive.
+// Two scroll transitions share a point buffer. Each point knows where it
+// came from in the portrait, and its place in the KL gyroscope.
 (() => {
   const vertex = `#version 300 es
     precision highp float;
@@ -8,6 +9,7 @@
     uniform float time, radius, yaw, pitch, scatter, morph, pixel, fade, topic;
     uniform highp int pass;
     out vec4 ink;
+    out vec3 normal, local;
     const float tau = 6.2831853;
     mat2 rot(float a) { float c=cos(a),s=sin(a); return mat2(c,s,-s,c); }
 
@@ -15,6 +17,8 @@
       vec3 p;
       vec3 blue=vec3(.075,.27,1.), ice=vec3(.5,.86,1.), gold=vec3(1.,.73,.14);
       float size=1., alpha=1.;
+      normal=vec3(0.);
+      local=position;
       if(pass==0) {
         // Convert the photograph to a cloud, then fold it into a relief map.
         float t=smoothstep(.02, .95, morph*1.25-seed.z*.22);
@@ -36,9 +40,38 @@
         ink.rgb=mix(mix(portrait,land,t),mix(blue,ice,seed.y),lift*.92);
         size=1.75+seed.z*1.35;
         alpha=(.85-.48*lift)*(.6+position.z*.6);
+      } else if(pass==1) {
+        // Three independently precessing gimbals. Each consists of many
+        // fine twisted filaments, with bright machined edges and passing sparks.
+        float ring=floor(seed.z*3.);
+        float s=fract(seed.z*3.);
+        float strand=floor(seed.y*36.)/35.;
+        float a=seed.x*tau+time*(.12+ring*.05)+yaw*.55;
+        float winding=3.*a+strand*2.75+time*.36;
+        float r=.83+ring*.26+.085*cos(winding)+.065*strand;
+        p=vec3(r*cos(a),r*sin(a),.14*sin(winding));
+        p.yz=rot(.45+ring*.51+.19*sin(.55*time+ring)+pitch)*p.yz;
+        p.xy=rot(ring*2.21+.32+yaw*.52)*p.xy;
+        p.xz=rot(yaw*.8+.12*sin(.37*time))*p.xz;
+        float spark=pow(max(0.,cos(a*2.-time*1.8+ring*1.5)),12.);
+        float shine=.12+.88*pow(.5+.5*sin(winding+1.),3.);
+        float rim=step(.975,strand)+1.-step(.025,strand);
+        ink.rgb=mix(blue,ice,shine*.78+rim*.22);
+        if(s>.96) ink.rgb=gold;
+        size=.9+1.05*shine+.7*spark+rim*.38;
+        alpha=.3+shine*.39+spark*.27+rim*.25;
+        if(s<.18){
+          p*=1.+pow(s/.18,4.)*1.15;
+          p.z+=(seed.y-.5)*1.7;
+          size=.9+seed.y*1.5;
+          alpha=.22+spark*.45;
+        }
+        p*=1.+scatter*(.35+seed.y*1.65);
+        p.xy=rot(scatter*(seed.y-.5)*4.)*p.xy;
+        p.z+=scatter*(seed.z-.5)*2.;
       } else if(pass==4) {
         ${window.PortfolioInstrument.filaments}
-      } else {
+      } else if(pass==5) {
         // Run the dial's filaments through the detached ring. A helix of
         // printed lines unfurls as the spindle opens on the paper.
         float t = morph;
@@ -67,6 +100,16 @@
         if(i>.92 || dust>.5 && seed.x<.56) ink.rgb = mix(gold,vec3(.8,.46,.02),deploy);
         alpha = (.46+.38*spark+.14*dust)*(1.-deploy*.31);
         size = 1.27+.61*spark+1.07*dust;
+      } else {
+        // The same extruded KL shapes used by the physical Profile instrument.
+        p=position;
+        p.x+=sign(float(pass)-2.5)*scatter*.67;
+        float turn=yaw*.68+scatter*3.7+.14*sin(time*.54);
+        mat2 ry=rot(turn), rx=rot(pitch+.14*cos(time*.63)), rz=rot(.11+.09*sin(time*.37));
+        p.xz=ry*p.xz; p.yz=rx*p.yz; p.xy=rz*p.xy;
+        normal=seed;
+        normal.xz=ry*normal.xz; normal.yz=rx*normal.yz; normal.xy=rz*normal.xy;
+        ink.rgb=vec3(0.,step(.97,abs(seed.z)),0.);
       }
       float perspective=4.5/max(1.,4.5-p.z);
       vec2 screen=center+p.xy*vec2(1.,-1.)*radius*perspective;
@@ -82,12 +125,27 @@
     }`;
   const fragment = `#version 300 es
     precision highp float;
+    uniform highp int pass;
     in vec4 ink;
+    in vec3 normal, local;
     out vec4 color;
     void main(){
-      vec2 uv=gl_PointCoord-.5;
-      float edge=1.-smoothstep(.095,.25,dot(uv,uv));
-      color=vec4(ink.rgb,ink.a*edge);
+      if(pass<2 || pass>=4) {
+        vec2 uv=gl_PointCoord-.5;
+        float edge=1.-smoothstep(.095,.25,dot(uv,uv));
+        color=vec4(ink.rgb,ink.a*edge);
+      } else {
+        vec3 n=normalize(normal);
+        vec3 v=normalize(vec3(-local.xy*.3,1.));
+        vec3 reflected=reflect(-v,n);
+        float glint=pow(abs(sin(reflected.y*4.+reflected.x*2.+local.x*1.6)),10.);
+        float side=.5+.5*dot(n,normalize(vec3(-.45,.8,.75)));
+        vec3 metal=mix(vec3(.02,.07,.36),vec3(.24,.56,1.),side*side);
+        metal+=glint*vec3(.45,.7,1.);
+        vec3 brass=mix(vec3(1.,.49,.0),vec3(1.,.93,.42),clamp(.52+local.y*.98-local.x*.41,0.,1.));
+        brass+=glint*vec3(.13,.17,.26);
+        color=vec4(mix(metal,brass,ink.g),ink.a);
+      }
     }`;
 
   function cloud(image, count, data) {
@@ -147,10 +205,23 @@
     for (const name of ['pass','viewport','center','pointer','time','radius','yaw','pitch','scatter','morph','pixel','fade','topic']) {
       u[name] = gl.getUniformLocation(program, name);
     }
+    const crest = window.KLStampFactory.createStampGroup(window.KLThree,
+      { scale: .029, depth: .17, bevelThickness: .022, bevelSize: .016 });
     const count = innerWidth < 760 ? 27000 : 52000;
 
-    const data = new Float32Array(count * 6);
+    const meshes = crest.group.children.map(child => child.geometry);
+    const data = new Float32Array(count * 6 + meshes.reduce((n, m) => n + m.attributes.position.count * 6, 0));
     cloud(image, count, data);
+    let offset = count * 6;
+    for (const mesh of meshes) {
+      const { position, normal } = mesh.attributes;
+      for (let i = 0; i < position.count; i++) {
+        data.set(position.array.subarray(3*i, 3*i+3), offset);
+        data.set(normal.array.subarray(3*i, 3*i+3), offset+3);
+        offset += 6;
+      }
+    }
+    crest.dispose();
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
@@ -178,17 +249,32 @@
         gl.uniform2f(u.viewport, w, h);
         gl.uniform1f(u.pixel, pixel);
       },
-      draw(x, y, radius, time, pointer, fade, morph) {
-        gl.clear(gl.COLOR_BUFFER_BIT);
+      draw(x, y, radius, time, yaw, pitch, scatter, pointer, fade, morph) {
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.uniform2f(u.center, x, y - mastHeight);
         gl.uniform2f(u.pointer, pointer.x, pointer.y - mastHeight);
         gl.uniform1f(u.time, time);
+        gl.uniform1f(u.yaw, yaw);
+        gl.uniform1f(u.pitch, pitch);
+        gl.uniform1f(u.scatter, scatter);
         gl.uniform1f(u.radius, radius);
         gl.uniform1f(u.fade, fade);
         gl.uniform1f(u.morph, morph);
+        gl.enable(gl.DEPTH_TEST);
         gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        gl.uniform1i(u.pass, 0);
+        if (morph < 0) {
+          let first = count;
+          meshes.forEach((mesh,i) => {
+            gl.uniform1i(u.pass, 2+i);
+            gl.drawArrays(gl.TRIANGLES, first, mesh.attributes.position.count);
+            first += mesh.attributes.position.count;
+          });
+          gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        } else gl.disable(gl.DEPTH_TEST);
+        gl.depthMask(false);
+        gl.uniform1i(u.pass, morph < 0 ? 1 : 0);
         gl.drawArrays(gl.POINTS, 0, count);
+        gl.depthMask(true);
       },
       illuminate(x, y, radius, time, pointer, fade, { progress, topic, impulse }) {
         gl.disable(gl.DEPTH_TEST);
@@ -228,6 +314,7 @@
   }
 
   const clamp = n => Math.min(1, Math.max(0, n));
+  const mix = (a, b, t) => a + (b - a) * t;
   function smooth(a, b, n) {
     const t = clamp((n - a) / (b - a));
     return t * t * (3 - 2 * t);
@@ -250,6 +337,15 @@
     let width, height, dockEnd, workTop, revealLength, face, target;
     let phase = 0, pulseAt = -Infinity;
     const pointer = { x: -1000, y: -1000 };
+    const button = document.querySelector('.assembly-control');
+    const fallback = button.querySelector('.assembly-fallback');
+    let drag, dragged, turn = 0, yaw = 0, pitch = 0, travel = 0, burstAt = -Infinity;
+    function setTurn(t) {
+      if (travel === t) return;
+      travel = t;
+      button.hidden = t < .32 || t > .68;
+      wake();
+    }
 
     function wake() {
       if (!frame && !signal.aborted && !document.hidden) frame = requestAnimationFrame(paint);
@@ -286,7 +382,7 @@
     function portrait(scroll, progress, pulse) {
       // Fade the tap response out as the portrait turns away.
       const fade = pulse * (1 - smooth(0, .3, progress));
-      field.draw(face.x, face.y-scroll, face.r, phase, pointer, fade, pulse*.34);
+      field.draw(face.x, face.y-scroll, face.r, phase, 0, 0, 0, pointer, fade, pulse*.34);
     }
 
     function paint(now) {
@@ -303,15 +399,27 @@
         ? smooth(dockEnd-height*.09,dockEnd,scroll) : 0;
       const light = window.PortfolioArchive.light;
       const flying = field && light.strength && !showFace;
-      const visible = Boolean(field && (showFace || glow || flying));
+      const sculpture = smooth(.17,.36,travel)*(1-smooth(.64,.84,travel));
+      const visible = Boolean(field && (showFace || glow || flying || sculpture));
       if (canvas.hidden === visible) canvas.hidden = !visible;
-      if (!visible) return;
+      if (!visible && !sculpture) return;
       wake();
       const delta = Math.min(64, now - previous);
       previous = now;
       phase += delta * .001;
       if (showFace) portrait(scroll, progress, pulse);
-      else field.clear();
+      else if (sculpture) {
+        const follow = 1-Math.exp(-delta/92);
+        yaw += (turn + (pointer.x < 0 ? 0 : (pointer.x/width-.5)*.7) - yaw)*follow;
+        pitch += ((pointer.y < 0 ? 0 : (pointer.y/height-.5)*.7) - pitch)*follow;
+        const elapsed = (now-burstAt)/1580;
+        const burst = smooth(0,.26,elapsed)*(1-smooth(.26,1,elapsed));
+        const angle = yaw+(travel-.5)*5.4;
+        const radius = Math.min(width*.315,(height-mastHeight)*.315)*(.63+.37*sculpture);
+        const x = width*(.5+.32*(.5-travel)*(1-sculpture));
+        if (field) field.draw(x,(height+mastHeight)*.5,radius,phase,angle,pitch,burst,pointer,sculpture,-1);
+        else fallback.style.transform = 'perspective(600px) rotateY('+angle+'rad) scale('+(1+burst)+')';
+      } else field.clear();
       if (glow) {
         const hold = 1-smooth(.08,.31,light.p);
         if (hold) field.illuminate(target.x, profileY, target.r, phase, pointer,
@@ -320,15 +428,37 @@
       if (flying) field.transport(light, scroll, phase);
     }
 
+    button.addEventListener('pointerdown', e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      dragged = false;
+      drag = { id: e.pointerId, x: e.clientX, turn };
+      button.setPointerCapture(drag.id);
+    }, { signal });
     window.addEventListener('pointermove', e => {
       if (!e.isPrimary) return;
       pointer.x = e.clientX;
       pointer.y = e.clientY;
       if (!canvas.hidden) wake();
+      if (drag?.id !== e.pointerId) return;
+      const dx = e.clientX - drag.x;
+      if (Math.abs(dx) > 5) dragged = true;
+      turn = drag.turn + dx * 8 / width;
     }, { signal, passive: true });
+    button.addEventListener('lostpointercapture', () => { drag = null; }, { signal });
     document.documentElement.addEventListener('pointerleave', () => {
       pointer.x = pointer.y = -1000;
       if (!canvas.hidden) wake();
+    }, { signal });
+    button.addEventListener('click', e => {
+      if (dragged && e.detail) return;
+      burstAt = performance.now();
+      wake();
+    }, { signal });
+    button.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      turn += e.key === 'ArrowRight' ? .9 : -.9;
+      wake();
     }, { signal });
     cover.querySelector('.orbit-control').addEventListener('click', () => {
       pulseAt = performance.now();
@@ -342,6 +472,7 @@
 
     canvas.addEventListener('webglcontextlost', () => {
       field = null;
+      fallback.hidden = false;
       wake();
     }, { signal });
     async function prepareField() {
@@ -350,6 +481,7 @@
         field = await createField(canvas, photo, signal);
         if (signal.aborted) { field?.dispose(); return; }
         if (!field) return;
+        fallback.hidden = true;
         field.resize(width, height, mastHeight);
         wake();
       } catch (err) {
@@ -364,13 +496,16 @@
       if (window.requestIdleCallback) requestIdleCallback(prepareField, { timeout: 420 });
       else setTimeout(prepareField, 32);
     }).catch(() => {});
-    return () => {
+    function dispose() {
+      button.hidden = true;
+      fallback.hidden = false;
       controller.abort();
       cancelAnimationFrame(frame);
       ScrollTrigger.removeEventListener('refresh', measure);
       field?.dispose();
       canvas.remove();
       depth.style.removeProperty('opacity');
-    };
+    }
+    return {dispose, setTurn};
   };
 })();

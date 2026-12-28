@@ -58,10 +58,74 @@
     }
   }
 
-  window.mountRoom = function mountRoom() {
+  // Project the open rings above and below the visitor. Fixed angular
+  // divisions move with the camera so its direction stays legible at rest.
+  function drawSpace(canvas, width, height, yaw, bank, lift, light) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const scale = Math.min(1.5,devicePixelRatio,1600/width);
+    const w = Math.round(width*scale), h = Math.round(height*scale);
+    if (canvas.width!==w || canvas.height!==h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    ctx.setTransform(w,0,0,h,0,0);
+    ctx.clearRect(0,0,1,1);
+    const focal = width<760 ? .55 : .69;
+    const edge = .414-.14*lift;
+    const blue = light ? '#254abe' : '#729aff';
+    const highlight = light ? '#90620b' : '#ffd55c';
+    const radius = a => 1+.072*Math.sin(3*(a+yaw))+.025*Math.sin(5*(a+yaw));
+    function point(a,level) {
+      const x = focal*Math.tan(a);
+      return [.5+x,.5+level/(Math.cos(a)*radius(a))+x*bank];
+    }
+    function stroke(color, alpha, size=1) {
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = size/height;
+      ctx.stroke();
+    }
+    for (const side of [-1,1]) {
+      for (let j=0; j<11; j++) {
+        ctx.beginPath();
+        for (let i=-40; i<=40; i++) {
+          const a = i*.024;
+          const [x,y] = point(a,side*(edge+j*.012));
+          ctx.lineTo(x,y);
+        }
+        stroke(j===2 ? highlight : blue, j===0 ? .87 : j===2 ? .54 : .34-j*.02,j===0 ? 1.35 : .88);
+      }
+      const step = Math.PI/108;
+      for (let i=Math.floor((yaw-1)/step); i<=(yaw+1)/step; i++) {
+        const a = i*step-yaw;
+        const strong = i%9===0;
+        ctx.beginPath();
+        ctx.moveTo(...point(a,side*(edge-(strong ? .027 : .012))));
+        ctx.lineTo(...point(a,side*(edge+(strong ? .083 : .03))));
+        stroke(strong ? highlight : blue,strong ? .82 : .58, strong ? 1.35 : 1);
+      }
+    }
+    // Receding meridians in the peripheral vision, open in the middle.
+    for (const side of [-1,1]) {
+      for (let i=0;i<9;i++) {
+        const x = side*(.47+i*.008+.02*Math.sin(yaw*3)-lift*.075);
+        ctx.beginPath();
+        ctx.moveTo(.5+x*1.28,0);
+        ctx.bezierCurveTo(.5+x*.89,.32+bank,.5+x*.89,.68+bank,.5+x*1.28,1);
+        stroke(blue,i===0 ? .65 : .31-i*.025);
+      }
+    }
+  }
+
+  window.mountRoom = function mountRoom(assembly) {
     const main = $('#main'), book = $('#notebook'), work = $('#projects');
     const cert = $('#certificates'), contact = $('#contact'), lab = $('#assembly');
     const box = atmosphere(), [light,sweep,far,near] = box.children;
+    const space = document.createElement('canvas');
+    space.className = 'room-space';
+    space.setAttribute('aria-hidden','true');
+    box.after(space);
     const mast = $('.mast'), pin = $('.notebook-pin');
     const page = $('.work-curtain-inner'), heading = $('.profile-heading');
     const text = $('.notebook-right'), dial = $('.notebook-left');
@@ -70,7 +134,7 @@
     const seal = $('.contact-seal'), graphic = $('.stamp-stage');
     const traces = [...main.querySelectorAll('.work-orbit,.work-trace')];
     const parts = [title,foot,page,heading,text,dial,gallery,closing,graphic];
-    let scenes = [], active, width, height, header, compact, lastScroll = -1;
+    let scenes = [], active, width, height, header, compact, certArrival, certExit, lastScroll = -1;
     const top = el => el.getBoundingClientRect().top+scrollY;
 
     function reset() {
@@ -83,6 +147,7 @@
       seal.style.removeProperty('scale');
       graphic.style.removeProperty('transform');
       for (const trace of traces) trace.style.removeProperty('opacity');
+      assembly.setTurn(0);
       delete main.dataset.room;
       delete mast.dataset.turn;
       box.hidden = true;
@@ -126,6 +191,8 @@
       scenes = [];
       const first = yWork-header, bookStart = yBook-header, certStart = yCert-header;
       const lastStart = Math.min(yLast-header, document.documentElement.scrollHeight-innerHeight);
+      certArrival = certStart-height*.5;
+      certExit = lastStart-height*.5;
       scene('entry',yWork-innerHeight,first,-1,[title,foot],[page],[ink,ink,'#1a3181'],.17,-.065,.91);
       scene('profile',Math.max(first+height*.12,exit-header),bookStart,1,
         [page],[heading,text,dial],[ink,cobalt,'#204ee6'],.27,.076,1.14);
@@ -177,8 +244,8 @@
       const dir = scene.sign*(side ? 1 : -1);
       const focal = width*(compact ? 1.18 : .94);
       const z = width*(scene.depth*lift+.28*d*d-(foreground ? .19*lift : 0));
-      const yaw = -dir*d*scene.angle*(compact ? .76 : 1)*(foreground ? .58 : 1);
-      const offset = dir*width*(d*.72+.54*d*d*d);
+      const yaw = -dir*d*scene.angle*(compact ? 1.13 : 1.46)*(foreground ? .58 : 1);
+      const offset = dir*width*(d*.62+.62*d*d*d);
       const roll = scene.rise*lift*dir*(scene.name==='contact' ? .82 : .38);
       const rise = scene.rise*height*lift*(side ? 1 : -1);
       const ratio = 1+z/focal;
@@ -188,13 +255,26 @@
 
     function paint() {
       const y = scrollY;
-      if (y === lastScroll) return;
+      if (!scenes.length || y === lastScroll) return;
       const scene = scenes.find(s => y>s.start+1 && y<s.end-1);
       if (active && active!==scene) reset();
       lastScroll = y;
+      const t = scene ? (y-scene.start)/(scene.end-scene.start) : 0;
+      const focus = scene?.name==='profile';
+      const intensity = Math.sin(Math.PI*smooth(t));
+      const yaw = scenes.reduce((angle,s) =>
+        angle+s.sign*1.57*smooth((y-s.start)/(s.end-s.start)), y*.00014);
+      const reveal = smooth((y-scenes[0].start+height*.16)/(height*.16));
+      space.hidden = !reveal;
+      if (reveal) {
+        const pitch = Math.sin(yaw*2)*.05+(scene?.sign || 0)*intensity*.17;
+        const paperSide = y > certArrival && y < certExit;
+        drawSpace(space,width,height,yaw,pitch,intensity,paperSide);
+        space.style.opacity = reveal*(.42+.51*intensity);
+      }
       if (!scene) return;
       if (!active) enter(scene);
-      const t = (y-scene.start)/(scene.end-scene.start);
+      if (focus) assembly.setTurn(t);
       const u = smooth(t), lift = Math.sin(Math.PI*u), sign = scene.sign;
       const drift = (.5-u)*sign;
       const color = scene.colors[Number(u>.5)];
@@ -208,7 +288,10 @@
       near.style.opacity = lift*.78;
       far.style.opacity = lift*.85;
       for (const trace of traces) trace.style.opacity = 1-smooth(lift*5);
-      const planes = [plane(scene,0,u,lift),plane(scene,1,u,lift)];
+      // Ease the work out of view, cross the crest, then turn toward Profile.
+      const out = focus ? smooth(t/.48) : u;
+      const incoming = focus ? smooth((t-.52)/.48) : u;
+      const planes = [plane(scene,0,out,lift),plane(scene,1,incoming,lift)];
       if (scene.name==='entry') {
         portrait.style.transform = move(-width*.064*lift,0)+'scale('+(1+.16*lift)+')';
       } else if (scene.name==='profile') {
@@ -217,9 +300,9 @@
         seal.style.scale = 1+.55*lift;
       }
       for (const {el,side,x,y:origin,local} of scene.faces) {
-        const matrix = el===dial ? plane(scene,side,u,lift,true) : planes[side];
+        const matrix = el===dial ? plane(scene,side,incoming,lift,true) : planes[side];
         el.style.transform = move(width/2-x,header+height/2-origin+y)+matrix+move(x,local);
-        const d = side ? 1-u : u;
+        const d = side ? 1-incoming : out;
         const front = el===dial || el===closing;
         el.style.opacity = el===heading && side
           ? 1-smooth((d-.13)/.35)
@@ -253,6 +336,7 @@
       main.removeEventListener('focusin',focus);
       path.kill();
       reset();
+      space.remove();
       box.remove();
     };
   };

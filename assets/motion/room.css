@@ -53,3 +53,8 @@ main[data-room="contact"] .contact-closing{z-index:5}
 .mast[data-turn=light]{background:var(--notebook);color:var(--ink)}
 .mast[data-turn=light] .index-dots span{background:var(--cover)}
 .mast[data-turn=light] :is(.mast-link,.index-trigger):hover{color:var(--cover)}
+
+.room-space{
+  position:fixed;top:var(--mast-height);left:0;width:100%;
+  height:calc(100% - var(--mast-height));z-index:1;pointer-events:none;
+}
