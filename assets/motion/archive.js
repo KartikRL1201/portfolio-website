@@ -230,6 +230,10 @@
       ? mix(source.y-scroll,viewportHeight*.22,smooth(.28,1,leave))
       : mix(startY,viewportHeight*.43,leave);
     const y = scroll+mix(lift,restY,smooth(0,1,t))-viewportHeight*(longRoute ? .02 : .07)*arc;
+    // Match the wall's scroll compensation while the ring travels on
+    // its own. At rest it inherits the movement of the Profile or gallery.
+    const inFlight = window.PortfolioScenes.scrollTimeline && value > 0 && value < 1;
+    const canvasY = y-source.y-(inFlight ? scrollY : 0);
     // The room projects the gallery from its landing position while
     // the flying ring stays in document coordinates.
     scanShift = compact ? landing-scroll : 0;
@@ -241,8 +245,9 @@
     light.strength = smooth(.03,.31,progress)*(1-smooth(.8,1,progress));
     if (longRoute) light.strength *= 1-.8*smooth(.28,.4,progress)*(1-smooth(.51,.6,progress));
     light.p = progress;
+    canvas.classList.toggle('is-in-flight',inFlight);
     canvas.style.transform = progress === 0 ? '' : 'translate3d('+(x-source.x).toFixed(2)+'px,'+
-      (y-source.y).toFixed(2)+'px,0) scale('+(size/source.size).toFixed(4)+')';
+      canvasY.toFixed(2)+'px,0) scale('+(size/source.size).toFixed(4)+')';
     leader.style.opacity = 1-smooth(0,.03,progress);
     dial.style.opacity = 1-smooth(.08,compact ? .41 : .62,progress);
     dial.style.rotate = progress*105+'deg';
@@ -281,6 +286,7 @@
       light.p = light.strength = 0;
       scrollwork.classList.remove('is-live');
       canvas.style.removeProperty('transform');
+      canvas.classList.remove('is-in-flight');
       for (const el of [leader,dial]) el.style.removeProperty('opacity');
       for (const el of controls) el.style.removeProperty('opacity');
       dial.style.removeProperty('rotate');

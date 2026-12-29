@@ -36,6 +36,17 @@ main[data-room] .room-face{
   position:relative;
   z-index:4;
 }
+@keyframes hold-wall{
+  from{translate:0 0}
+  to{translate:0 var(--room-travel)}
+}
+@supports (animation-timeline:scroll(root y)){
+  main[data-room] .room-face,.stamp-canvas.is-in-flight{
+    animation:hold-wall linear both;
+    animation-timeline:scroll(root y);
+    animation-range:0px var(--room-travel);
+  }
+}
 main[data-room] :is(.cert-band,.contact-band,.notebook-band){overflow:visible}
 main[data-room="entry"] :is(.cover-portal,.cover){overflow:visible;background:transparent}
 main[data-room="entry"] :is(.pin-spacer,.cover-portal){z-index:3}

@@ -183,6 +183,7 @@
   }
 
   window.mountRoom = function mountRoom(assembly) {
+    const { scrollTimeline } = window.PortfolioScenes;
     const main = $('#main'), book = $('#notebook'), work = $('#projects');
     const cert = $('#certificates'), contact = $('#contact'), lab = $('#assembly');
     const box = atmosphere(), [light,sweep,far,near] = box.children;
@@ -305,7 +306,9 @@
       }
       scenes = [];
       const first = yWork-header, bookStart = yBook-header, certStart = yCert-header;
-      const lastStart = Math.min(yLast-header, document.documentElement.scrollHeight-innerHeight);
+      const travel = document.documentElement.scrollHeight-innerHeight;
+      if (scrollTimeline) main.style.setProperty('--room-travel',travel+'px');
+      const lastStart = Math.min(yLast-header,travel);
       certArrival = certStart-height*.5;
       certExit = lastStart-height*.5;
       scene('entry',yWork-innerHeight,first,-1,[title,foot],[page],[ink,ink,'#1a3181'],.17,-.065,.91);
@@ -519,6 +522,10 @@
       const out = focus ? smooth(t/.48) : u;
       const incoming = focus ? smooth((t-.52)/.48) : u;
       const planes = [plane(scene,0,out,lift),plane(scene,1,incoming,lift)];
+      // Native scrolling can move the page before the next JS frame.
+      // The CSS timeline cancels that motion on the same compositor frame.
+      // Only apply the offset here when the browser needs the fallback.
+      const scroll = scrollTimeline ? 0 : y;
       const stampX = -width*.026*lift, stampY = height*(compact ? .01 : .045)*lift;
       const stampScale = 1+(compact ? .095 : .18)*lift;
       if (scene.name==='entry') {
@@ -531,7 +538,7 @@
       for (const face of scene.faces) {
         const {el,side,x,y:origin,local} = face;
         const matrix = el===dial ? plane(scene,side,incoming,lift,true) : planes[side];
-        face.transform = move(width/2-x,header+height/2-origin+y)+matrix+move(x,local);
+        face.transform = move(width/2-x,header+height/2-origin+scroll)+matrix+move(x,local);
         face.matrix = null;
         el.style.transform = face.transform;
         const d = side ? 1-incoming : out;
@@ -541,8 +548,8 @@
           : 1-smooth((d-(front ? .53 : .32))/(front ? .40 : .54));
         el.style.opacity = el===dial && focus ? alpha*ease(.59,.83,t) : alpha;
       }
-      if (focus) landCrest(scene.byElement.get(dial),t,y,stampX,stampY,stampScale);
-      handoff(scene,t,lift,y);
+      if (focus) landCrest(scene.byElement.get(dial),t,scroll,stampX,stampY,stampScale);
+      handoff(scene,t,lift,scroll);
     }
 
     // Tabbing can reach an item on the far side of the camera. Bring
@@ -571,6 +578,7 @@
       main.removeEventListener('focusin',focus);
       path.kill();
       reset();
+      main.style.removeProperty('--room-travel');
       space.remove();
       joins.remove();
       box.remove();

@@ -118,6 +118,7 @@
   window.PortfolioScenes = {
     whenNear, whenStill, noteScroll, moving, warmOnReturn, arrived,
     setCovered, onVisibility,
+    scrollTimeline: CSS.supports('animation-timeline: scroll(root y)'),
     get hidden() { return covered || document.hidden; },
   };
 })();
